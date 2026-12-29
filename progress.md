@@ -15,7 +15,7 @@ Last updated: 2026-12-29, evening (after commit 2b97603).
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. 1e897bd adds the repository link to the report. The next commit holds report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook (clean, no outputs), `scripts/run_folder.py` and `scripts/report_view.py` |
 | Deadline | End of December 2026 |
-| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The commit hash in the report is that of the commit made after these edits (a commit that changes only `reports/` keeps the code version) |
+| Next step | The author reads and edits `reports/main.tex` (placeholders left: name, student ID, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The report cites commit c1193ec; update `\commitid` only if the code or the results change (a later commit that changes only `reports/` or the records does not matter) |
 
 ## 2. Waiting on the author
 
@@ -279,6 +279,12 @@ Findings (checked; none is a code bug):
   most 0.13 bp" across trees, which is the half-width of the 95% interval of the mean; it now gives the
   standard deviation across trees, at most 0.28 bp (`results/e3c/raw.csv`). Recompiled. The report copy in the
   run folder still has the old sentence.
+- **Report, declaration and commit hash** (the author's request, 2026-12-29): `\commitid` is c1193ec; the AI
+  declaration names claude-opus-5-6 (extension 2.1.358) as tool c, with its tasks, and says that Grinold (1994)
+  was added by the tool and checked on Crossref only. The declaration now says that the test rerun reproduced the
+  first attempt for the six methods that had completed (SP-MS had crashed, I22). Recompiled.
+- **Second check of the full run** (the author's request): 134 raw files (CSV, Parquet, NPZ; 4.2 million values, solve
+  times left out) compared with `results/` by exact equality: no difference.
 
 ## 6. Verification record
 
