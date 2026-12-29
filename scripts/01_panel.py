@@ -1,7 +1,8 @@
 """Step 01: build the daily panel and the calendar from the frozen raw files (spec 01).
 
 Usage:  uv run python scripts/01_panel.py
-Writes data/processed/panel.parquet and data/processed/calendar.parquet.
+Writes data/processed/panel.parquet and data/processed/calendar.parquet, and removes the signals
+saved from an earlier panel (they are named after the parameters, not after the data).
 """
 
 import logging
@@ -17,6 +18,8 @@ if __name__ == "__main__":
     cfg = default_config()
     panel = build_panel(RawData.from_files(), cfg)
     save_panel(panel)
+    for old in PROCESSED.glob("signals_*.npz"):
+        old.unlink()  # the next step computes them again, in a few seconds
     cal = panel.calendar(cfg)
     pd.DataFrame(
         {

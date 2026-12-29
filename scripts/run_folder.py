@@ -122,13 +122,18 @@ def step(ctx, name: str, *functions) -> None:
 
 
 def replay_test(ctx) -> None:
-    """Freeze this run's settings and replay the single test run (2020-2026) in the run folder.
+    """Freeze this run's settings and replay the test run (2020-2026) in the run folder.
 
-    The test period was used once, with the submitted settings. It is replayed only if this run
-    selected exactly the same settings: with other settings it would be a second look at the test.
+    The test period was judged with one set of settings, the submitted ones. It is replayed only if
+    the code is the submitted version and this run selected exactly the same settings: anything else
+    would be a second look at the test.
     """
     from spmm.experiments import common, e4
 
+    submitted = json.loads((SUBMITTED / "selected.json").read_text())["code_version"]
+    if (version_now := common.code_version()) != submitted:
+        print(f"test period not run: code version {version_now}, submitted version {submitted}")
+        return
     settings = compare_settings(paths.RESULTS)
     if not settings["same"].all():
         print("test period not run: this run selected other settings than the submitted ones")
@@ -151,8 +156,8 @@ def compare_settings(root: Path) -> pd.DataFrame:
 def compare_tables(folder: Path) -> pd.DataFrame:
     """Every CSV table of this run against the submitted one; solve times are left out.
 
-    A number counts as different when it differs by more than 1e-6 and by more than 1e-6 of
-    its own size.
+    A number counts as different when it differs by more than one millionth of the largest number
+    of its column. So a change of a small score is seen, and rounding noise around zero is not.
     """
     rows = []
     for ref_path in sorted((SUBMITTED / "tables").glob("*.csv")):
@@ -169,11 +174,12 @@ def compare_tables(folder: Path) -> pd.DataFrame:
         for col in [c for c in ref.columns if not c.startswith("time")]:
             if pd.api.types.is_numeric_dtype(ref[col]) and pd.api.types.is_numeric_dtype(new[col]):
                 a, b = ref[col].to_numpy(float), new[col].to_numpy(float)
+                tolerance = 1e-6 * np.nanmax([1e-6, *np.abs(a)])
                 unequal = ~((a == b) | (np.isnan(a) & np.isnan(b)))  # empty cells match each other
                 a, b = a[unequal], b[unequal]
                 gap = np.abs(a - b)  # NaN when only one side is empty: counted as different
                 row["numbers"] += len(ref)
-                row["different"] += int(np.sum(~(gap <= 1e-6 * np.maximum(1.0, np.abs(a)))))
+                row["different"] += int(np.sum(~(gap <= tolerance)))
                 row["largest difference"] = max(row["largest difference"], float(np.nanmax([0.0, *gap])))
             else:
                 same_text &= bool((ref[col].astype(str) == new[col].astype(str)).all())

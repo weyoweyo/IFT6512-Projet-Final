@@ -1,7 +1,8 @@
 % Final report, IFT6512 Programmation stochastique (Autumn 2026).
-% Compile with pdflatex + bibtex (Overleaf: upload this folder; main document main.tex).
-% Every number in Tables 2-9 is \input from tables/, written by scripts/91_report_tables.py
-% from results/tables/*.csv; figures/ is written by scripts/92_report_figures.py from results/.
+% Compile with tectonic, or with pdflatex + bibtex (Overleaf: upload this folder; main document main.tex).
+% The numbers of Tables 2 and 4-10 are read from tables/, written by scripts/91_report_tables.py from
+% results/tables/*.csv; figures/ is written by scripts/92_report_figures.py from results/. The numbers
+% inside the sentences are recomputed by scripts/93_report_numbers.py (tables/text_numbers.csv).
 \documentclass[10pt,a4paper]{article}
 
 % ---------------------------------------------------------------- fill in before submission
@@ -26,6 +27,8 @@
 \usepackage[font=small,labelfont=bf,skip=3pt]{caption}
 \usepackage{titlesec}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Stochastic Programming for a Multi-Strategy, Multi-Asset Portfolio},
+  pdfsubject={IFT6512 Programmation stochastique, final report}}
 \usepackage{url}
 \usepackage{placeins}
 
@@ -66,19 +69,22 @@ IFT6512 Programmation stochastique --- final report (rapport final)\\[2pt]
 
 \noindent\textbf{Summary.} A fund holds 30 instruments and follows five simple trading rules. Each
 week it must decide what to buy and sell. Next week is uncertain, and a bad week can force the fund
-to sell at a bad moment, when selling is expensive. \emph{Stochastic programming} takes decisions by
+to sell at a bad moment. \emph{Stochastic programming} takes decisions by
 looking at many possible futures at once. I compare seven ways to take the weekly decision: three
 simple methods and four stochastic programming models. I choose every setting on the years
-2013--2019, then test the frozen settings once on 2020--2026. The main findings are:
-(1) a model that only cares about the average gain picks the same portfolio whether it looks at many
-possible weeks or only at the average week, so the many futures add almost nothing (the
-\emph{value of the stochastic solution}, VSS, is almost zero); once the model also cares about the
-worst weeks (with a CVaR term), the many futures matter;
+2013--2019, then test the frozen settings on 2020--2026. The main findings are:
+(1) a model that only cares about the average gain picks almost the same portfolio whether it looks at
+many possible weeks or only at the average week: the \emph{value of the stochastic solution} (VSS) is
+almost zero, because forced sales are cheap. Once the model also cares about the worst weeks (with a penalty on the average of the worst
+losses, the CVaR), the many futures matter;
 (2) the methods that care about bad weeks start only 0\% to 6.5\% of test weeks above a risk limit,
-against 36\% to 48\% for the methods that look only at the average or do not optimize;
-(3) for the model that plans several weeks ahead, the SDDP algorithm finds the exact best plan in
-under 3 seconds, while progressive hedging often stops far from it;
-(4) the trading rules lost most of their past edge after 2012, so no method made much money.
+against 36\% to 48\% for the methods that care only about the average or do not optimize;
+(3) planning several weeks ahead gave no reliable gain: the advice of that model, and its result, change with the
+random draw of the scenarios. To solve it, the algorithm SDDP (stochastic dual dynamic programming) finds the best plan in
+under 3 seconds; progressive hedging with an adaptive penalty can stop far from it when the CVaR is penalized;
+(4) the trading rules lost most of their past edge after 2012. Only one method of seven earned more than
+cash in 2013--2019, and two in 2020--2026. The chance-constrained model gave the best test result
+(8.6\% per year), but one path of seven years is too short to call this proof.
 The source code of this project is available at \repourl.
 
 % =================================================================================================
@@ -89,9 +95,9 @@ instruments: shares of US sector funds, country funds and commodity funds, which
 stock exchange (exchange-traded funds, ETFs), and futures contracts on two stock indexes and four US
 government bonds (Table~\ref{tab:instruments}). Five trading rules, which I call \emph{sleeves}, say
 which instruments look attractive: BETA, TREND, CARRY, COUNTRY and SECTOR. Every Wednesday after the
-market closes, the fund decides what to buy and sell. The result is one combined portfolio (the
-\emph{book}). The fund may borrow to hold more than its own money (\emph{leverage}), it pays a cost
-on every trade, and it must respect 24 risk limits.
+market closes (or on the last trading day before it), the fund decides what to buy and sell. The result
+is one combined portfolio (the \emph{book}). Futures let the fund hold more than its own money (\emph{leverage}); it pays a cost
+on every trade and must respect 24 risk limits.
 
 \textbf{Why stochastic programming.} The classic method, mean--variance optimization, uses expected
 returns and a covariance matrix \citep{Markowitz1952,Kolm2014}. It does not model what the fund will
@@ -106,10 +112,10 @@ program goes further and plans several weeks ahead.
 4 times. Next week the market falls by 10\%. The fund loses $0.3$ of its money, so it now holds
 $2.7$ for $0.7$ of money: almost 3.9 times. If the market also becomes twice as nervous, the
 limit counts every position twice, so the fund may now hold only about 2 times its money. It
-must sell about half of its positions, in a nervous market, where selling costs more. A model that
+must sell about half of its positions in a nervous market, where selling costs more. A model that
 looks only at the \emph{average} next week never sees this week. A two-stage model looks at many
-possible next weeks (\emph{scenarios}), including bad ones, and adds the cost of these forced sales
-to today's choice.
+possible next weeks (\emph{scenarios}), bad ones included, and adds the cost of these sales to today's
+choice.
 
 \textbf{What is new.} Stochastic programming has been used for bonds, insurance and asset allocation
 \citep{Carino1994,Dantzig1993} and for leveraged portfolios \citep{Valladao2018}. I did not find a
@@ -124,15 +130,15 @@ experiment:
 average week?} I build a two-stage model of the combined book, with forced selling as recourse, and
 measure the value of the stochastic solution (VSS) and of perfect information (EVPI) on 365 weeks
 (Sections~\ref{sec:ts} and~\ref{sec:vss}).
-\item \emph{Which way of controlling risk works best?} I compare, on the same data and limits, a cap
-on the probability of breaking a limit (chance constraint), a penalty on the worst losses (CVaR) and
-planned forced trades (Sections~\ref{sec:cc}, \ref{sec:e1} and~\ref{sec:lam}).
+\item \emph{Which way of controlling risk works best?} I compare a cap on the probability of breaking
+a limit (chance constraint), a penalty on the worst losses (CVaR) and planned forced trades
+(Sections~\ref{sec:cc}, \ref{sec:e1} and~\ref{sec:lam}).
 \item \emph{Does planning several weeks ahead help, and which algorithm solves this best?} A
 multistage model moves money between the five sleeves and cash; I solve it with the full scenario
 tree, progressive hedging and SDDP (Sections~\ref{sec:ms}, \ref{sec:alg}, \ref{sec:e3a}
 and~\ref{sec:e3b}).
 \item \emph{Do these models do better than simple methods, after all costs?} A weekly backtest of
-seven methods on 2013--2019 and, once, on 2020--2026 (Section~\ref{sec:final}).
+seven methods on 2013--2019, to choose the settings, and on 2020--2026, to test them (Section~\ref{sec:final}).
 \end{enumerate}
 
 \begin{center}
@@ -144,20 +150,23 @@ seven methods on 2013--2019 and, once, on 2020--2026 (Section~\ref{sec:final}).
 \textbf{NAV} (net asset value): the money the fund owns. \textbf{bp} (basis point): 0.01\%; 100\bp{} $=$ 1\%.
 \textbf{Volatility}: the standard deviation of returns, per year; it measures how much returns move.
 \textbf{Long / short}: a long position gains when the price rises; a short position gains when it falls.
-\textbf{Leverage}: total positions divided by NAV. \textbf{Margin}: the cash a futures contract
+\textbf{Leverage}: total positions divided by NAV; in the limits and the results it is
+\emph{risk-weighted}: an instrument with twice the volatility counts twice (Section~\ref{sec:limits}).
+\textbf{Turnover}: the value of all trades divided by NAV. \textbf{Margin}: the cash a futures contract
 requires, a small share of its value. \textbf{Drawdown}: the loss from the highest NAV so far.
 \textbf{VIX}: a daily index of expected stock-market volatility; I call a week \emph{stress} when the
 VIX is at least 25 when the decision is taken, and \emph{calm} otherwise.
 \textbf{Sharpe ratio}: mean excess return divided by its volatility, per year.
-\textbf{VaR}$_\beta$: the loss that is exceeded with probability $1-\beta$.
-\textbf{CVaR}$_\beta$: the average loss in the worst $1-\beta$ share of cases \citep{Rockafellar2000}.
-\textbf{Scenario}: one possible future week. \textbf{Validation / test}: the years used to choose
-settings (2013--2019) and the years used only once, at the end, to judge them (2020--2026).
-\textbf{Optimization model}: a list of choices, a goal to make as small as possible, and rules
-(\emph{constraints}) that the choices must respect; a \emph{solver} (here HiGHS or Clarabel) finds
-the best choices. \textbf{Linear program (LP)}: a model whose goal and rules are sums of choices
-times numbers; solvers find its exact best answer quickly. \textbf{MILP}: an LP in which some choices
-must be 0 or 1; it is harder to solve. \textbf{Stage}: a moment when a decision is taken.
+\textbf{VaR}$_\beta$ (value at risk): the loss that is exceeded with probability $1-\beta$.
+\textbf{CVaR}$_\beta$ (conditional value at risk): the average loss in the worst $1-\beta$ share of cases
+\citep{Rockafellar2000}. \textbf{Scenario}: one possible future week. \textbf{Validation / test}: the years
+used to choose settings (2013--2019), and the years kept aside to judge them at the end (2020--2026).
+\textbf{Optimization model}: choices, a goal to make as small as possible, and rules (\emph{constraints})
+that the choices must respect; a \emph{solver} (here HiGHS or Clarabel) finds the best choices.
+\textbf{LP} (linear program): a model whose goal and rules are sums of choices times numbers; solvers find
+its exact best answer quickly. \textbf{MILP} (mixed-integer linear program): an LP in which some choices
+must be 0 or 1; it is harder to solve. \textbf{QP} (quadratic program): an LP whose goal also contains
+squares and products of choices. \textbf{Stage}: a moment when a decision is taken.
 \textbf{Recourse}: a decision taken later, after the uncertain values are known.
 \end{minipage}}
 \end{center}
@@ -172,14 +181,16 @@ must be 0 or 1; it is harder to solve. \textbf{Stage}: a moment when a decision 
 \caption{The 30 instruments. Symbols are those of Yahoo Finance. ``Full payment'': the fund pays
 the whole value of an ETF; a futures contract needs only margin.}
 \label{tab:instruments}
-\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xl@{}}
 \toprule
 Type & Instruments & Position and return \\
 \midrule
-US sector ETFs & XLK, XLF, XLE, XLV, XLI, XLP, XLY, XLU, XLB & full payment; total return \\
-Country ETFs & EWC (Canada), EWG (Germany), EWU (UK), EWA (Australia), EWH (Hong Kong), EWS
-(Singapore), EWT (Taiwan), EWY (South Korea), FXI (China) & full payment; currency not hedged \\
-Commodity ETFs & GLD, SLV (hold metal); USO, UNG, DBB, DBA (hold futures) & full payment; after fund fees \\
+US sector ETFs & XLK technology, XLF finance, XLE energy, XLV health care, XLI industry, XLP everyday
+goods, XLY other consumer goods, XLU utilities, XLB materials & full payment; total return \\
+Country ETFs & EWC Canada, EWG Germany, EWU UK, EWA Australia, EWH Hong Kong, EWS Singapore, EWT Taiwan,
+EWY South Korea, FXI China & the same, currency not hedged \\
+Commodity ETFs & GLD gold, SLV silver (hold the metal); USO oil, UNG natural gas, DBB industrial metals,
+DBA farm products (hold futures) & the same, after fund fees \\
 Index futures & ES (S\&P 500), NKD (Nikkei 225 in US dollars) & margin only; price change \\
 Treasury futures & ZT, ZF, ZN, ZB (2, 5, 10 and 30 years) & margin only; price change \\
 \bottomrule
@@ -188,10 +199,10 @@ Treasury futures & ZT, ZF, ZN, ZB (2, 5, 10 and 30 years) & margin only; price c
 
 \textbf{Sources.} Daily prices, dividends and trading volume of the 30 instruments, and the VIX,
 come from Yahoo Finance \citep{YahooFinance}. The Treasury-bill rate comes from the Kenneth French
-Data Library \citep{FrenchLibrary}. I use the \emph{monthly} file, because the daily file is rounded
-to 0.01\% per day, which is 2.5\% per year when the true rate was 1.6\%. The Federal Reserve
-zero-coupon curve \citep{Gurkaynak2007} gives bond yields for the CARRY rule. The data are frozen with
-a list of file hashes, and a script downloads them again.
+Data Library \citep{FrenchLibrary}. I use the \emph{monthly} file: the daily file is rounded to 0.01\% per
+day, which gives 2.5\% per year for December 2019 instead of 1.7\%. The Federal Reserve zero-coupon curve
+\citep{Gurkaynak2007} gives bond yields for the CARRY rule. The data are frozen with a list of file
+hashes, and a script downloads them again.
 
 \textbf{Returns.} For an ETF, the excess return is the total return (with dividends) minus the
 bill rate. For a future, the excess return is the change in price, because a future needs no cash
@@ -199,14 +210,15 @@ beyond margin. Yahoo's futures series jump on the day the contract is replaced b
 times a year). This jump is not a real gain, so I replace the return of the two affected days by a
 return built from a similar instrument.
 
-\textbf{Calendar.} The data run from 1 May 2007 to 30 October 2026 (4,908 trading days). The fund
+\textbf{Calendar.} The study runs from 1 May 2007 to 30 October 2026 (4,908 trading days); older
+prices, where they exist, only start the volatility and signal estimates. The fund
 decides after the close of the last trading day from Monday to Wednesday of each week, and trades at
 the next day's close. I split the decisions into three periods, and the models may only use data
 known on the decision day:
 \begin{itemize}
 \item burn-in, 2007--2012 (296 decisions): first estimates only;
 \item validation, 2013--2019 (365 decisions): checking the models and choosing all settings;
-\item test, 2020--2026 (356 decisions): used once, at the end, with frozen settings.
+\item test, 2020--2026 (356 decisions): used only at the end, with frozen settings.
 \end{itemize}
 Stress weeks are 33\% of burn-in decisions but only 3\% (11 decisions) of validation decisions.
 
@@ -230,69 +242,69 @@ floor, so that a very quiet period does not make a position huge.
 
 \textbf{Step 2: scores.} Each sleeve $k$ gives every instrument a score $Z^k_{i,t}\in[-2,2]$: positive
 means ``buy'', negative means ``sell'', and 0 means no opinion or not covered by the sleeve. Two tools are shared. The first is the
-risk-adjusted gain between $b$ and $a$ trading days ago,
-$g_i(a,b)=\frac{1}{\sqrt{b-a}}\sum_{d=t-b+1}^{t-a}r_{i,d}/\varsigma_{i,d}$. The second is the rank score
-$G$: sort $m$ instruments from worst (rank 1) to best (rank $m$) and give rank $q$ the score
-$\Phi^{-1}\bigl((q-0.5)/m\bigr)$, where $\Phi$ is the standard normal distribution function. The middle
+risk-adjusted gain between $d_2$ and $d_1$ trading days ago,
+$g_i(d_1,d_2)=\frac{1}{\sqrt{d_2-d_1}}\sum_{d=t-d_2+1}^{t-d_1}r_{i,d}/\varsigma_{i,d}$. The second is the rank score
+$\mathrm{rk}$: sort $m$ instruments from worst (place 1) to best (place $m$) and give each the score
+$\Phi^{-1}\bigl((\text{place}-0.5)/m\bigr)$, where $\Phi$ is the standard normal distribution function. The middle
 instrument gets 0, and the scores of a group add up to zero.
 \begin{itemize}
 \item \textbf{BETA} (21 instruments: all but the sector ETFs) holds everything long, with a fixed
 share of the risk for each instrument \citep{Maillard2010}. Equities, bonds and commodities get one
-third of the risk each, split equally inside the class ($b_i$). I solve $y_i(C_ty)_i=b_i$ for $y>0$,
+third of the risk each, split equally inside the class. I solve $y_i(C_ty)_i=\text{share}_i$ for $y>0$,
 where $C_t$ is the correlation matrix of the last 504 days, shrunk as in \citet{Ledoit2004}.
-The score is $y_i$ divided by the root mean square of $y$, capped at 2.
+The score is $y_i$ over the root mean square of $y$, capped at 2.
 \item \textbf{TREND} (12: index and Treasury futures, commodity ETFs) buys what rose over the last 1,
 3 and 12 months and sells what fell \citep{Moskowitz2012}. The score is
 $\bigl[g_i(0,21)+g_i(0,63)+g_i(0,252)\bigr]/(3\times0.798)$, cut at $\pm2$; dividing by 0.798 gives it a
 standard deviation of 1 when there is no trend.
 \item \textbf{CARRY} (19: equity markets, Treasury futures, GLD, SLV, USO, UNG) buys what should earn
-most if prices and yields do not move \citep{Koijen2018}. The yearly carry $c_i$ is: for equities, the
+most if prices and yields do not move \citep{Koijen2018}. The yearly carry is: for equities, the
 dividend yield minus the bill rate (for NKD, minus the Japanese policy rate instead, plus a currency
 correction); for bonds, the yield minus the three-month yield, plus the gain from moving down the
 yield curve, scaled to the futures contract; for
 gold and silver, minus the bill rate and the fund fee; for oil and gas, what replacing the futures
-contracts earned over the last year. The score is $G(c_i/(\sqrt{52}\,\hat\sigma_{i,t}))$ inside
+contracts earned over the last year. The score is $\mathrm{rk}\bigl(\text{carry}_i/(\sqrt{52}\,\hat\sigma_{i,t})\bigr)$ inside
 each of the three classes.
 \item \textbf{COUNTRY} (11 stock markets) prefers markets with recent gains (\emph{momentum},
-$g_i(21,252)$) that were weak in the four years before (\emph{value}, $-g_i(252,1260)$)
-\citep{Asness2013}. The score is $G$ of the average of the two rank scores.
+$g_i(21,252)$) after four weak years (\emph{value}, $-g_i(252,1260)$)
+\citep{Asness2013}. The score is $\mathrm{rk}$ of the average of the two rank scores.
 \item \textbf{SECTOR} (9 US sectors) buys the sectors that rose most \citep{Moskowitz1999}. The score is
-$G$ of the average of the rank scores of $g_i(0,126)$ and $g_i(0,252)$ (6 and 12 months).
+$\mathrm{rk}$ of the average of the rank scores of $g_i(0,126)$ and $g_i(0,252)$ (6 and 12 months).
 \end{itemize}
 
 \textbf{Step 3: information coefficient (IC).} The IC says how much a score is worth. For each past
-decision week $j$, let $u_{i,j}=R_{i,j}/\hat\sigma_{i,j}$ be the realized excess return of the holding
+decision week $j$, let $\tilde R_{i,j}=R_{i,j}/\hat\sigma_{i,j}$ be the realized excess return of the holding
 week, $R_{i,j}$, divided by the volatility forecast made before it. The raw IC of sleeve $k$ is the
-slope of a regression of $u$ on $Z^k$ without intercept, over all $n_t$ past weeks and all
+slope of a regression of $\tilde R$ on $Z^k$ without intercept, over all $n_t$ past weeks and all
 instruments of the sleeve ($U_k$):
 \begin{equation}
-\mathrm{IC}^{\mathrm{raw}}_{k,t}=\frac{\sum_j\sum_{i\in U_k}Z^k_{i,j}\,u_{i,j}}{\sum_j\sum_{i\in U_k}(Z^k_{i,j})^2},
+\mathrm{IC}^{\mathrm{raw}}_{k,t}=\frac{\sum_j\sum_{i\in U_k}Z^k_{i,j}\,\tilde R_{i,j}}{\sum_j\sum_{i\in U_k}(Z^k_{i,j})^2},
 \qquad
-\mathrm{IC}_{k,t}=\max\Bigl\{0,\;\theta_t\,\mathrm{IC}^{\mathrm{raw}}_{k,t}+(1-\theta_t)\,\tfrac15\sum_{l=1}^{5}\mathrm{IC}^{\mathrm{raw}}_{l,t}\Bigr\},
-\quad \theta_t=\frac{n_t}{n_t+520}.
+\mathrm{IC}_{k,t}=\max\Bigl\{0,\;\frac{n_t\,\mathrm{IC}^{\mathrm{raw}}_{k,t}+520\,\overline{\mathrm{IC}}_t}{n_t+520}\Bigr\},
+\qquad \overline{\mathrm{IC}}_t=\frac15\sum_{l=1}^{5}\mathrm{IC}^{\mathrm{raw}}_{l,t}.
 \label{eq:ic}
 \end{equation}
 An IC of 0.03 means that a score of 1 predicted, on average, a gain of 0.03 weekly standard deviations.
 The sums start in June 2008 and use only weeks that are finished at date $t$, so the forecast never
 sees the future. One sleeve's own history is short and noisy, so the second formula pulls each
-IC toward the average of the five; a sleeve's own result counts for more than half only after 520
-weeks (ten years). An IC below zero is set to zero: a rule that failed is ignored, not traded in reverse.
+IC toward the average of the five, $\overline{\mathrm{IC}}_t$; a sleeve's own value weighs more than this average only
+after 520 weeks (ten years). An IC below zero is set to zero: a rule that failed is ignored, not traded in reverse.
 
 \textbf{Step 4: the forecast.} Following the rule ``alpha is volatility times IC times score''
 \citep{Grinold1994},
 \begin{equation}
-\alpha_{i,t}=\vartheta\,\hat\sigma_{i,t}\sum_{k=1}^{5}w_{k,t}\,\mathrm{IC}_{k,t}\,Z^k_{i,t}.
+\alpha_{i,t}=\vartheta\,\hat\sigma_{i,t}\sum_{k=1}^{5}q_{k,t}\,\mathrm{IC}_{k,t}\,Z^k_{i,t}.
 \label{eq:alpha}
 \end{equation}
 The score gives the direction and strength, the IC turns it into a number of standard deviations, and
 $\hat\sigma_{i,t}$ turns that into a return. The factor $\vartheta=0.5$, fixed in advance and not tuned,
 cuts every forecast by half, because the rules overlap and their past results flatter them. The
-weights are $w_{k,t}=1$ (not $1/5$, which made the forecast five times smaller and left the book empty
+weights are $q_{k,t}=1$ (not $1/5$, which made the forecast five times smaller and left the book empty
 in almost every week), or come from the multistage model (Section~\ref{sec:ms}).
 
 \textbf{Example.} On 2 January 2013, the S\&P~500 future (ES) has $\hat\sigma=2.615\%$ per week, and
-$n_t=238$, so $\theta_t=0.314$. For TREND, $\mathrm{IC}^{\mathrm{raw}}=0.0509$ and the average of the five
-is $0.0278$, so $\mathrm{IC}=0.314\times0.0509+0.686\times0.0278=0.0351$. The other sleeves
+$n_t=238$. For TREND, $\mathrm{IC}^{\mathrm{raw}}=0.0509$ and the average of the five
+is $0.0278$, so $\mathrm{IC}=(238\times0.0509+520\times0.0278)/758=0.0351$. The other sleeves
 are computed in the same way:
 \begin{center}\small
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -310,8 +322,8 @@ want to buy, while CARRY and COUNTRY disagree and reduce the forecast. This fore
 volatility of 2.6\%, which is why the way a model handles risk matters so much.
 
 Table~\ref{tab:sleeves} shows each sleeve alone, scaled to 10\% volatility. The rules worked well
-before 2013 (BETA, TREND and CARRY had Sharpe ratios of 0.8 to 1.5). In 2013--2019 they almost all
-stopped working, and CARRY lost money. After trading costs, only BETA kept a positive Sharpe ratio.
+before 2013 (BETA, TREND and CARRY had Sharpe ratios of 0.8 to 1.5). In 2013--2019 most of them
+stopped working, and CARRY and COUNTRY lost money. After trading costs, only BETA kept a positive Sharpe ratio.
 This sets the scene for everything that follows: the methods compared below must work with weak
 forecasts.
 
@@ -338,31 +350,32 @@ I measure each position $x_i$ as a share of NAV (positive: long; negative: short
 $x^+_i\ge 0$ and $x^-_i\ge 0$. A book is allowed when $B^+x^++B^-x^-\le\one$, where each of the 24
 rows is one limit divided by its cap:
 \begin{itemize}
-\item \textbf{leverage} (1 row): $\sum_i\omega_i(x^+_i+x^-_i)\le 4$, with $\omega_i$ = volatility of
-$i$ divided by 15\%, so that risky instruments count more;
+\item \textbf{leverage} (1 row): $\sum_i\omega_i(x^+_i+x^-_i)\le 4$, where $\omega_i$ is the volatility of
+$i$ divided by 15\%;
 \item \textbf{capital} (1 row): the cash used, $\sum_i(m^+_ix^+_i+m^-_ix^-_i)\le 0.9$, where an ETF
 uses its full value long ($m^+_i=1$) and half short, and a future uses its margin (0.6\% to 6\% of
-its value), so 10\% of NAV always stays in cash;
+its value), so a new book leaves at least 10\% of NAV in cash;
 \item \textbf{net exposure} (22 rows): long minus short, both ways, for equities, bonds and
 commodities (risk-weighted, at most 1.5) and for eight foreign currencies (at most 0.5 each).
 \end{itemize}
-Three caps per instrument are added: a trade is at most 10\% of the instrument's usual daily dollar
-volume ($\bar v_i$), a position at most five such trades ($\bar x_i$), and at most 0.5 unit of
-risk-weighted exposure in one instrument. Without this last cap the models put the whole leverage
-budget into two or three futures.
+Two caps per instrument are added. A trade is at most 10\% of the instrument's usual daily dollar volume (the
+median of 60 days): $\bar v_i$. A position is at most five such trades, and at most 0.5 unit of risk-weighted
+exposure: $\bar x_i$ is the smaller of the two. Without the second part, the models put most of the book in
+a few instruments.
 
-\textbf{Costs.} Each trade pays half the bid--ask spread plus a fee, $c_i$ per unit traded, plus a
-market-impact cost that grows with the square root of the trade size \citep{Toth2011}. The
-optimization models use a linear version of this impact. Short ETF positions pay 0.5\% per year.
-Today's limits get a slack variable with a large penalty, so the weekly problem always has a solution
-even after a shock.
+\textbf{Costs.} Each trade pays half the bid--ask spread, a fee, and a market impact that grows with the
+square root of the trade size \citep{Toth2011}: $0.7\times$ daily volatility
+$\times\sqrt{\text{trade}/\text{daily volume}}$ per unit traded. The backtest charges this full cost. The
+optimization models use one constant cost per unit, $c_i$, with the impact of a trade of 1\% of NAV (at most 10\% of
+the daily volume), to stay linear. Short ETF positions pay 0.5\% per year ($f_i$ per week).
+Today's limits get a slack variable with a large penalty, so the weekly problem always has a solution.
 
 % =================================================================================================
 \section{Scenarios: possible next weeks}
 \label{sec:scen}
 
 The models need a set of possible next weeks. I build them from the past, as in filtered historical
-simulation \citep{BaroneAdesi1999}. Every past day $d$ gives one scenario. I take the standardized
+simulation \citep{BaroneAdesi1999}. Every past day $d$ since July 2007 gives one scenario. I take the standardized
 returns $e_{i,d}=r_{i,d}/\varsigma_{i,d}$ of six consecutive days (one day between decision and trade,
 then five days of holding). I rescale them to today's volatility and let the volatility react, day by
 day: starting from $\varsigma^{(1)}_i=\varsigma_{i,t+1}$, for $j=1,\dots,6$,
@@ -386,51 +399,86 @@ probability
 where $\chi$ is the logarithm of the VIX, $b$ says how close the VIX must be and $\tau$ (in days) how
 fast old weeks lose weight \citep{Bertsimas2020,Kannan2025}. I chose $b=0.15$ and $\tau=\infty$ (no age
 discount) on validation, because this choice gave the most accurate weekly VaR forecasts for the
-portfolio of the equal-risk rule (method B1, Section~\ref{sec:base}); all 16 pairs tried were within 4\% of each other.
+portfolio of the equal-risk rule (method B1, Section~\ref{sec:base}). The 16 pairs tried were within 4\% of each
+other, and the best one is still a little too calm: 8.5\% of the weeks, not 5\%, were worse than its 5\% VaR forecast.
 
-\textbf{Re-centring.} The weighted mean of the past weeks can be as large as 98\bp{} per week, while the
-forecasts $\alpha$ are about 3\bp. An optimizer would trade this historical average, not the forecast.
+\textbf{Re-centring.} On the 24 dates of Section~\ref{sec:setup}, the weighted mean of the past weeks is
+25\bp{} per instrument on average (up to 250\bp), while the forecasts $\alpha$ are about 2\bp. An
+optimizer would trade this historical average, not the forecast.
 So I shift every scenario so that the weighted mean return equals $\alpha_t$: the scenarios give the
 \emph{spread} of outcomes, the forecast gives their \emph{center}.
 
-\textbf{Sampling.} The pool $P_t=\sum_d\psi_d\delta_{\xi_d}$ has up to about 4,900 scenarios
-$\xi_d=(r_d,\sigma_d)$. The models use a sample of $N$ scenarios with probability $1/N$ each. In the
+\textbf{Sampling.} The \emph{pool} $P_t$ is the set of all these scenarios $\xi_d=(r_d,\sigma_d)$ with their
+probabilities $\psi_d$; it grows from 1,372 scenarios at the start of validation to 3,129 at its end. The
+models use a sample of $N$ scenarios drawn from the pool, with probability $1/N$ each. In the
 \emph{mean-matched} sample, I shift the sample so that its mean is exactly $\alpha_t$. Every random
 draw uses a seed built from the date, the experiment and the replication.
 
 % =================================================================================================
 \section{Optimization models and algorithms}
 
-Except for the simple rule B1, the methods in this section are optimization models. They choose today's trades so that a goal
-(cost minus expected gain, sometimes plus a risk term) is as small as possible, while the limits of
-Section~\ref{sec:limits} hold. They differ in how they treat next week: not at all, through its
-average, or through many scenarios.
+The report compares seven methods (Table~\ref{tab:methods}): three simple ones (Section~\ref{sec:base}) and four
+stochastic programs (Sections~\ref{sec:cc} to~\ref{sec:ms}). All of them except the equal-risk rule (B1) are
+optimization models. They choose today's trades so that a goal (cost minus expected gain, sometimes plus a risk
+term) is as small as possible, while the limits of Section~\ref{sec:limits} hold. They differ in how they
+see next week: as one average, or as many scenarios.
 
-The report compares seven methods (Table~\ref{tab:methods}, Section~\ref{sec:methods}). Three are
-simple methods (Section~\ref{sec:base}): the \emph{equal-risk rule} (B1), the \emph{mean-value model} (B2) and the
-\emph{mean--variance model} (B3). Four are stochastic programs: the \emph{chance-constrained model}
-(CC, Model~1), the \emph{risk-neutral two-stage model} (SP, Model~2 with $\lambda=0$), the
-\emph{two-stage model with CVaR} (SP-CVaR, Model~2 with $\lambda>0$) and the \emph{two-stage model
-guided by the multistage model} (SP-MS, Models~3 and~2). The short codes are used in the tables and
-figures.
+\begin{table}[tbp]
+\centering\footnotesize
+\caption{The seven methods. The short codes are used in the tables and figures.}
+\label{tab:methods}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}Xll@{}}
+\toprule
+Code & Name & What it does each week & Sees next week as & Dislikes risk \\
+\midrule
+B1 & equal-risk rule & equal risk from the five sleeves; no optimization & covariance & fixed target \\
+B2 & mean-value model & Model 2 with a single scenario, the average week & its average & no \\
+B3 & mean--variance model & expected gain minus a penalty on the variance & average, covariance & yes \\
+CC & chance-constrained model & Model 1: share of broken scenarios at most $\varepsilon$ & scenarios & yes \\
+SP & risk-neutral two-stage model & Model 2 with $\lambda=0$: plans forced trades & scenarios & no \\
+SP-CVaR & two-stage model with CVaR & Model 2 with $\lambda>0$: also dislikes large losses & scenarios & yes \\
+SP-MS & two-stage model guided by the multistage model & SP-CVaR with sleeve weights and a leverage cap chosen by Model 3 & tree, scenarios & yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-The fund's NAV today is set to 1. Notation: $x_0\in\R^{30}$ is the book held now; $u^\pm$
-are today's buys and sells; $x^\pm$ the long and short positions after trading; $c$ the cost per
-unit traded; $\bar r=\sum_sp_sr_s$ the mean return of the scenarios; $\circ$ is the product element
-by element. In scenario $s$, with no new trade, NAV and limit use become
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textbf{Notation.} Positions, trades and costs are shares of today's NAV, which is set to 1.} \\
+\midrule
+$x_0$ & book held now (30 instruments) & $s,\;p_s$ & scenario; its probability \\
+$x^+,x^-$ & long and short positions after today's trades & $r_s,\;\sigma_s$ & returns of the week; volatility multiplier \\
+$u^+,u^-$ & today's buys and sells & $\bar r,\;\bar\sigma$ & their means over the scenarios \\
+$\bar x,\;\bar v$ & largest position, largest trade allowed & $V_s$ & NAV after the week, before new trades \\
+$B^+,B^-$ & the 24 limits, each divided by its cap & $G_s$ & limit use minus what is allowed ($\le 0$: respected) \\
+$c,\;f$ & cost per unit traded; weekly fee per unit short & $v^+_s,v^-_s$ & forced buys and sells after the week \\
+$\alpha_t,\;\hat\Sigma_t$ & forecast (\ref{eq:alpha}); weekly covariance & $g^+_s,g^-_s$ & long and short positions after the forced trades \\
+$\zeta_0,\;\zeta_s$ & part of each limit still broken today, after the week & $\ell_s$ & loss of the week, with the cost of forced trades \\
+$M_0,\;M$ & penalties on $\zeta_0$ and $\zeta_s$ & $\eta,\;z_s$ & a loss threshold; the loss above it (for the CVaR) \\
+$\lambda,\lambda_{mv},\lambda_{ms}$ & weight of risk in Model 2, in B3, in Model 3 & $\varepsilon,\;\delta_s$ & allowed share of broken scenarios; 1 if $s$ is broken \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+In scenario $s$, with no new trade, NAV and limit use become
 \begin{equation}
 V_s=1+r_s^\top(x^+-x^-)-c^\top(u^++u^-)-f^\top x^-,\qquad
 G_s=B^+[(1+r_s)\circ x^+]+B^-[(1+r_s)\circ x^-]-V_s\one_{\sigma_s},
 \label{eq:V}
 \end{equation}
-where $f$ is the short fee and $\one_{\sigma_s}$ has $1/\sigma_s$ in the leverage row and 1 elsewhere
-(if volatility rises, less leverage is allowed). All limits hold in scenario $s$ when $G_s\le 0$.
+where $\circ$ is the product element by element, $\one$ a vector of ones, and $\one_{\sigma_s}$ the same
+vector with $1/\sigma_s$ in the leverage row (if volatility rises, less leverage is allowed; if it falls, more). All limits
+hold in scenario $s$ when $G_s\le 0$.
 Today's constraints, common to all models, are
 \begin{equation}
 x^+-x^-=x_0+u^+-u^-,\qquad B^+x^++B^-x^-\le\one+\zeta_0,\qquad x^++x^-\le\bar x,\qquad u^++u^-\le\bar v,
 \label{eq:today}
 \end{equation}
-with all variables $\ge 0$ and a penalty $M_0=1$ on the slack $\zeta_0$.
+with all variables $\ge 0$ and a penalty $M_0=1$ on $\zeta_0$. (A position above its cap $\bar x$ is cut as fast
+as $\bar v$ allows.)
 
 \subsection{Three simple methods: B1, B2 and B3}
 \label{sec:base}
@@ -438,27 +486,27 @@ with all variables $\ge 0$ and a penalty $M_0=1$ on the slack $\zeta_0$.
 These three methods are the points of comparison. They use the same scores, limits and
 costs as the stochastic programs, but they do not look at many possible futures.
 
-\textbf{B1, the equal-risk rule,} uses no optimization and no forecast $\alpha$, only the scores. Each
+\textbf{B1, the equal-risk rule,} uses no optimization and no forecast $\alpha$, only the scores and the covariance. Each
 sleeve $k$ is first turned into a portfolio with a volatility of 10\% per year,
 $h^k_i=0.10\,Z^k_{i,t}\big/\bigl(\sqrt{52}\,\hat\sigma_{i,t}\sqrt{(Z^k_t)^\top C_tZ^k_t}\bigr)$, so a calm
-instrument gets a larger position than a nervous one. With the weekly covariance
+instrument gets a larger position than a nervous one. With their sum $h=\sum_kh^k$ and the weekly covariance
 $\hat\Sigma_t=\mathrm{diag}(\hat\sigma_t)\,C_t\,\mathrm{diag}(\hat\sigma_t)$, the book is then built in four steps:
 \begin{equation}
-x^{(1)}=\frac{0.10/\sqrt{52}}{\sqrt{h^\top\hat\Sigma_th}}\,h\,\text{ with }h=\sum_{k=1}^5h^k,\quad\;
-x^{(2)}=[x^{(1)}]_{\pm\bar x},\quad\;
-x^{(3)}=\frac{x^{(2)}}{\max\{1,\,q(x^{(2)})\}},\quad\;
+x^{(1)}=\frac{0.10/\sqrt{52}}{\sqrt{h^\top\hat\Sigma_th}}\,h,\qquad
+x^{(2)}=[x^{(1)}]_{\pm\bar x},\qquad
+x^{(3)}=\frac{x^{(2)}}{\max\{1,\,\mathrm{use}(x^{(2)})\}},\qquad
 x=x_0+[x^{(3)}-x_0]_{\pm\bar v},
 \label{eq:b1}
 \end{equation}
-where $[\,\cdot\,]_{\pm a}$ cuts each entry to the interval $[-a,a]$ and $q(x)$ is the largest entry of
+where $[\,\cdot\,]_{\pm a}$ cuts each entry to the interval $[-a,a]$ and $\mathrm{use}(x)$ is the largest entry of
 $B^+x^++B^-x^-$ (above 1, a limit is broken). In words: add the five sleeves with equal risk and scale the
 sum to 10\% volatility; cut positions that are too large; if a limit is still broken, shrink the whole book by
 the same factor; trade toward it as far as liquidity allows. B1 shows what the trading rules give without any
 optimization.
 
-\textbf{B2, the mean-value model,} is an LP that plans for one single future, the average week. It is
-Model~2 (Section~\ref{sec:ts}) with $\lambda=0$ and one scenario $(\bar r,\bar\sigma)$, the mean of the
-week's sample, where $\bar r=\alpha_t$ because of the re-centring:
+\textbf{B2, the mean-value model,} is an LP that plans for a single future, the average week. It is Model~2
+(Section~\ref{sec:ts}) with $\lambda=0$ and one scenario $(\bar r,\bar\sigma)$, the mean of the week's sample
+(mean-matched, so $\bar r=\alpha_t$):
 \begin{align}
 \min\;&c^\top(u^++u^-)+f^\top x^--\alpha_t^\top(x^+-x^-)+\bar\sigma\,c^\top(v^++v^-)+M\one^\top\zeta+M_0\one^\top\zeta_0
 \label{eq:b2}\\
@@ -468,8 +516,7 @@ Here $v^\pm$ are the forced trades and $\zeta$ the broken limits of the average 
 week will be average, so it keeps almost no margin for a bad week. The comparison of B2 with SP is
 the VSS seen in a backtest: same model, same forecast, one scenario against many.
 
-\textbf{B3, the mean--variance model,} is the classic method of \citet{Markowitz1952}, a quadratic program (QP)
-solved with Clarabel:
+\textbf{B3, the mean--variance model,} is the classic method of \citet{Markowitz1952}, a QP solved with Clarabel:
 \begin{equation}
 \min\;c^\top(u^++u^-)+f^\top x^--\alpha_t^\top x+\frac{\lambda_{mv}}{2}\,x^\top\hat\Sigma_t\,x+M_0\one^\top\zeta_0
 \quad\text{s.t. (\ref{eq:today})},\quad x=x^+-x^-.
@@ -494,14 +541,15 @@ G_s\le\bar M\delta_s\one,\;\; \delta_s\in\{0,1\},\;\; \sum_sp_s\delta_s\le\varep
 \end{equation}
 \howto{How to read it.} The objective is the trading cost and the short fee minus the expected gain. If $\delta_s=0$, all
 limits must hold in scenario $s$; if $\delta_s=1$, the model gives up on that scenario. At most a
-share $\varepsilon$ of the scenarios may be given up. $\bar M$ is a large enough constant.
+share $\varepsilon$ of the scenarios may be given up. $\bar M$ is a constant large enough to switch a limit
+off, computed for each scenario and each limit.
 \textbf{Form A} is this mixed-integer program (MILP), the sampled form of \citet{Luedtke2008}.
 \textbf{Form B} replaces the constraint on $\delta$ by the safer convex condition
 $\mathrm{CVaR}_{1-\varepsilon}(\max_jG_{s,j})\le 0$ \citep{Nemirovski2007}, written as
 $\tilde\eta+\frac1\varepsilon\sum_sp_s\tilde z_s\le 0$, $G_s\le(\tilde\eta+\tilde z_s)\one$,
-$\tilde z_s\ge 0$; it is a linear program (LP). After solving, I check the breach probability of the
-chosen book on the whole pool $P_t$, which the model did not see. Used every week in the backtest,
-Model~1 is the method \textbf{CC}, the chance-constrained model.
+$\tilde z_s\ge 0$ (the first one with a slack, penalized by $M_0$). It is an LP, and its solution is the starting
+point of Form~A. After solving, I check the breach probability of the chosen book on the whole pool $P_t$, most of
+which the model did not see. Used every week, Model~1 is the method \textbf{CC}.
 
 \subsection{Model 2: two stages with forced trades (recourse)}
 \label{sec:ts}
@@ -522,52 +570,54 @@ B^+g^+_s+B^-g^-_s\le V_s\one_{\sigma_s}+\zeta_s,\notag\\
 \howto{How to read it.} The first term is the expected loss, including the cost of forced trades, plus a
 penalty $M=0.05$ for any limit still broken. The second term is $\lambda$ times the CVaR of the loss,
 written with the variables $\eta$ and $z_s$ of \citet{Rockafellar2000}; $\beta=0.95$. The constraints
-move each position with its return, add the forced trades, apply the new (tighter) limits, and cap the
-forced trades by the market's liquidity. Because $\zeta_s$ can absorb any breach, every first-stage
-book has a feasible recourse. With $\lambda=0$ (method \textbf{SP}, the risk-neutral two-stage model) the
-model only cares about the average loss, but it still pays for forced trades; with $\lambda>0$ (method
-\textbf{SP-CVaR}, the two-stage model with CVaR) it also dislikes large losses.
+move each position with its return, add the forced trades, apply next week's limits (leverage at most $4/\sigma_s$:
+tighter if volatility rose, looser if it fell), and cap the forced trades by the market's liquidity. Because
+$\zeta_s$ can absorb any breach, every first-stage book has a feasible recourse. With $N=100$ scenarios and
+$\lambda>0$, the LP has 14,745 variables and 8,714 constraints. With $\lambda=0$ (method \textbf{SP}, the
+risk-neutral two-stage model) the model only cares about the average loss, forced trades included; with
+$\lambda>0$ (method \textbf{SP-CVaR}, the two-stage model with CVaR) it also dislikes large losses.
 
-\textbf{Value of information.} With $\lambda=0$: \textbf{RP} is the optimal value of (\ref{eq:ts}).
-The \emph{mean-value} problem replaces all scenarios by their mean $(\bar r,\bar\sigma)$; \textbf{EEV} is
-the expected cost of its book under all scenarios. \textbf{WS} (wait-and-see) is the expected cost if
-the fund knew the scenario before choosing. Then $\text{VSS}=\text{EEV}-\text{RP}\ge 0$ is what
-scenarios add over their mean, and $\text{EVPI}=\text{RP}-\text{WS}\ge 0$ is what perfect foresight
-would be worth \citep[Chapter~4]{Birge2011}. I also report $\text{VSS}_\lambda$, the same difference
-with the CVaR term at the chosen $\lambda$. In plain words, the VSS answers ``how much do I lose if I
-plan for the average week only?'', and the EVPI answers ``how much would a perfect forecast of next
-week be worth?''.
+\textbf{Value of information.} With $\lambda=0$, \textbf{RP} (recourse problem) is the optimal value of (\ref{eq:ts}).
+The \emph{mean-value} problem replaces all scenarios by their mean $(\bar r,\bar\sigma)$; \textbf{EEV} (expected
+result of the mean-value solution) is the expected cost of its book under all scenarios. \textbf{WS} (wait-and-see)
+is the expected cost if the fund knew the scenario before choosing. Then $\text{VSS}=\text{EEV}-\text{RP}\ge 0$ is
+what scenarios add over their mean, and the expected value of perfect information, $\text{EVPI}=\text{RP}-\text{WS}\ge
+0$, is what perfect foresight would be worth \citep[Chapter~4]{Birge2011}. I also report $\text{VSS}_\lambda$: the
+book of the mean-value problem and the best book are both judged with the CVaR term at the chosen $\lambda$. In plain
+words, the VSS answers ``how much do I lose if I plan for the average week only?'', and the EVPI ``how much
+would a perfect forecast of next week be worth?''.
 
-\textbf{Sample size.} The true problem uses the whole pool $P_t$; I solve it with $N$ sampled
-scenarios (sample average approximation, SAA). The sampled optimum $\hat v_N$ is too optimistic on
+\textbf{Sample size.} The true problem (optimum $v^*$) uses the whole pool $P_t$; I solve it with $N$ sampled
+scenarios (sample average approximation, SAA). For a plain sample, the sampled optimum $\hat v_N$ is too optimistic on
 average, $\mathbb{E}[\hat v_N]\le v^*\le F(\hat x_N)$, where $F$ is the true cost of the sampled
-solution \citep{Mak1999,Shapiro2021}. Because $P_t$ is finite, I can compute $v^*$ and $F(\hat x_N)$
-exactly, so the \emph{gap} $F(\hat x_N)-v^*$ measures the loss due to sampling. In plain words: a
-model that sees only a few scenarios may take a pattern that is pure luck for a real chance of gain,
+solution \citep{Mak1999,Shapiro2021}. Because $P_t$ is finite, I can compute $v^*$ and $F(\hat x_N)$ on the whole
+pool, so the \emph{gap} $F(\hat x_N)-v^*$ measures the loss due to sampling. In plain words: a
+model that sees only a few scenarios may take pure luck for a real chance of gain,
 so it promises more than its book will give.
 
 \subsection{Model 3: several weeks, five sleeves and cash (multistage)}
 \label{sec:ms}
 
 This model takes a different decision: how much money to give each sleeve $k=1,\dots,5$ and cash
-($k=0$), over $H$ weeks. Each sleeve is run alone at constant volatility; $R_{k,l}$ is its return at
-node $l$ of a scenario tree and $R_0$ is the cash return.
+($k=0$), over $H$ weeks. Each sleeve is run alone at 10\% volatility; $R_{k,l}$ is its return in the week
+that leads to node $l$ of a scenario tree, and $R_0$ is the cash return.
 
 \textbf{The tree.} A \emph{scenario tree} is like a family tree of possible futures: from today there
 are 8 possible next weeks, from each of them 8 possible weeks after, and so on. A path from today to
 the last week is one possible future. The VIX defines two market states, calm and stress. A two-state Markov chain,
 estimated on past weeks, gives the chance of moving from one state to the other. For each stage and
-each parent state I draw one set of 8 equally sized outcomes: 4 past weeks that led to calm and 4 that
+each parent state I draw one set of outcomes: 4 past weeks that led to calm and 4 that
 led to stress, with probabilities from the chain (so the stress branch is never missing). I shift
-each set so that its mean equals the model's forecast for each sleeve, and I redraw a set if some
-mix of sleeves could never lose (an \emph{arbitrage}, \citealp{Klaassen2002}). With $H=3$ the tree has
-$8^3=512$ paths and 585 nodes; other horizons use about 500 paths.
+each set so that its mean equals the forecast (\ref{eq:alpha}) of each sleeve alone, as in the moment matching of
+\citet{Hoyland2001}; this forecast is \emph{before} the sleeve's own trading costs, a weakness shown in Section~\ref{sec:e3b}.
+I redraw a set if some mix of sleeves could never lose (an \emph{arbitrage}, \citealp{Klaassen2002}). This describes $H=3$: $8^3=512$ paths
+and 585 nodes. For $H=1$, 2 and 4 the sets have 512, 22 to 23, and 4 to 5 outcomes, so that every tree has 500 to 512 paths.
 
 \textbf{The model.} At node $l$ (parent $\mathrm{pa}(l)$, probability $p_l$, leaves $\mathcal N_H$), the
 fund moves $y^+_{k,l}$ into and $y^-_{k,l}$ out of sleeve $k$ at a cost $\kappa_k$ per unit; $w_{k,l}\ge
 0$ is the money in sleeve $k$ and $w_{0,l}$ the cash, which may be negative (sleeves use futures and
-margin, so their money is risk capital, not cash paid). With $W_l=\sum_{k=0}^5w_{k,l}$ and today's
-wealth $W_0$:
+margin, so their money is risk capital, not cash paid). With $W_l=\sum_{k=0}^5w_{k,l}$, today's
+wealth $W_0$ and the set of all nodes $\mathcal N$ (at the root, the incoming money is today's allocation):
 \begin{align}
 \min\;&\sum_{l\in\mathcal N_H}p_l\,(W_0-W_l)+\lambda_{ms}\Bigl[\eta+\frac{1}{1-\beta}\sum_{l\in\mathcal N_H}p_lz_l\Bigr]
 \label{eq:ms}\\
@@ -575,118 +625,120 @@ wealth $W_0$:
 w_{0,l}=(1+R_0)\,w_{0,\mathrm{pa}(l)}-\sum_{k=1}^5\bigl[(1+\kappa_k)y^+_{k,l}-(1-\kappa_k)y^-_{k,l}\bigr],\notag\\
 &\sum_{k=1}^5\gamma_kw_{k,l}\le 4\,W_l\quad(l\in\mathcal N),\qquad z_l\ge W_0-W_l-\eta,\;\;z_l\ge0\quad(l\in\mathcal N_H).\notag
 \end{align}
-\howto{How to read it.} The objective is the expected loss of wealth after $H$ weeks plus $\lambda_{ms}$
-times its CVaR. The constraints let each sleeve grow with its return, pay for moves through cash, and
-limit leverage at every node ($\gamma_k$ is the risk-weighted exposure per unit of money in sleeve
-$k$). Each node has one decision, based only on what is known there. This is
-\emph{non-anticipativity}: the model cannot use next week's returns \citep[Section~3.4]{Birge2011}.
+\howto{How to read it.} The objective is the expected loss after $H$ weeks plus $\lambda_{ms}$ times its CVaR.
+The constraints let each sleeve grow with its return, pay for moves through cash, and limit leverage at
+every node ($\gamma_k$ is the risk-weighted exposure per unit of money in sleeve $k$). Each node has one
+decision, based only on what is known there. This is \emph{non-anticipativity}: the model cannot use next week's
+returns \citep[Section~3.4]{Birge2011}.
 
-\textbf{From the tree to the book (method SP-MS, the two-stage model guided by the multistage
-model).} Let $a_k$ be the root allocation. SP-MS uses the
-weights $w_{k,t}=a_k/\bar a$ (with $\bar a$ the mean of the $a_k$) in the forecast (\ref{eq:alpha}),
-and the leverage cap $\min\{4,\max(\sum_k\gamma_ka_k,\,0.05)\}$ in the two-stage model, with the same
-CVaR weight $\lambda$ as the two-stage model with CVaR (SP-CVaR). The cap is
-needed because the two-stage model does not change its book if all forecasts are multiplied by the
-same number, so weights alone could not tell it to take less risk.
+\textbf{From the tree to the book (method SP-MS).} Let $a_k=w_{k,\text{root}}/W_0$ be the root allocation and
+$\bar a$ the mean of the $a_k$. SP-MS is the model SP-CVaR with two changes: the forecast (\ref{eq:alpha}) uses the
+weights $q_{k,t}=a_k/\bar a$, and the leverage cap is $\min\{4,\max(\sum_k\gamma_ka_k,\,0.05)\}$. The weights say
+which sleeves to prefer, but they stay the same if all the $a_k$ are divided by two; the cap says how much risk to
+take in total. If the root holds only cash, the weights are 0 and the cap is 0.05: the book is almost closed.
 
 \subsection{Algorithms for the multistage model}
 \label{sec:alg}
 
-\textbf{Extensive form (EF).} The whole tree is written as one LP (about 9,900 variables for $H=3$).
-HiGHS solves it exactly in under a second; it is the reference. Large trees make this LP too big, so
+\textbf{Extensive form (EF).} The whole tree is written as one LP (9,873 variables and 4,607 constraints for
+$H=3$). HiGHS solves it in under a second; it is the reference. Large trees make this LP too big, so
 two \emph{decomposition} methods split the problem into small pieces.
 
 \textbf{Progressive hedging (PH)} \citep{Rockafellar1991} gives each path $s$ its own copy $X_s$ of
-the decisions and solves the paths separately. Paths that share a node must agree there. At iteration
-$\nu$, PH solves for each path
+the decisions and solves the paths separately. Paths that share a node must agree there. Let $f_s$ be the objective
+of Model~3 on path $s$ alone and $\mathcal X_s$ its constraints. At iteration $\nu$, PH solves for each path
 \begin{equation}
 X^{\nu+1}_s\in\arg\min_{X\in\mathcal X_s}\;f_s(X)+(\pi^\nu_s)^\top X+\frac{\rho^\nu}{2}\bigl\|X-\hat X^\nu_s\bigr\|^2,
 \label{eq:ph}
 \end{equation}
-then sets $\hat X^{\nu+1}$ to the probability-weighted average at each shared node and updates the
-prices $\pi^{\nu+1}_s=\pi^\nu_s+\rho^\nu(X^{\nu+1}_s-\hat X^{\nu+1}_s)$. It stops when the normalized
-disagreement is below $10^{-5}$, or after 500 iterations. I test a fixed penalty
-$\rho\in\{0.1,1,10\}\times\rho_{\text{ref}}$ and the adaptive rule of \citet{Zehtabian2016}, which
+where the prices $\pi_s$ and the penalty act only on the shared decisions: $\eta$ and the nodes before the last week.
+It then sets $\hat X^{\nu+1}$ to the probability-weighted average at each shared node and updates the prices,
+$\pi^{\nu+1}_s=\pi^\nu_s+\rho^\nu(X^{\nu+1}_s-\hat X^{\nu+1}_s)$. It stops when the new plans are close to
+the last averages, or after 500 iterations. With $\mathbb{E}$ the weighted mean over paths and $X^0_s$ the
+best plan of path $s$ alone, the test and the reference penalty are
+\begin{equation}
+\frac{\mathbb{E}\|X^{\nu+1}_s-\hat X^\nu_s\|^2}{\max\{1,\,\mathbb{E}\|\hat X^\nu_s\|^2\}}\le 10^{-10},\qquad
+\rho_{\text{ref}}=\frac{\max\{1,\;0.2\,|\mathbb{E}f_s(X^0_s)|\}}{\max\{1,\;\mathbb{E}\|X^0_s-\hat X^0_s\|^2\}}.
+\label{eq:phstop}
+\end{equation}
+This $\rho_{\text{ref}}$ is a starting value proposed by \citet{Zehtabian2016}. I test a fixed penalty of 0.1, 1 or 10
+times $\rho_{\text{ref}}$, and the adaptive rule of the same paper, started from 0.1, 1 or 5 times $\rho_{\text{ref}}$, which
 raises or lowers $\rho$ depending on whether the paths disagree more than the averages move. I solve
-all path problems as one block-diagonal quadratic program with Clarabel \citep{Goulart2026}. In plain
+all path problems as one block-diagonal QP with Clarabel \citep{Goulart2026}. In plain
 words: PH plans each possible future alone, then asks the plans to agree wherever the futures still
 look the same, and repeats; the penalty $\rho$ says how hard it pushes them to agree.
 
-\textbf{SDDP} \citep{Pereira1991,Shapiro2011} solves the problem stage by stage. It approximates the
-expected future cost by linear cuts $\theta_h\ge e-E^\top(w_h,\eta)$ built from the dual solutions of
-later stages. The first-stage value is a \emph{lower bound}. Because the tree is small, I can also
+\textbf{SDDP} (stochastic dual dynamic programming, \citealp{Pereira1991,Shapiro2011}) solves the problem stage
+by stage. It approximates the expected future cost after node $l$ by linear cuts
+$\theta_l\ge e-E^\top(w_l,\eta)$, built from the dual solutions of the next stage on 8 simulated paths per
+iteration. The first-stage value is a \emph{lower bound}. Because the tree is small, I can also
 compute the exact cost of the current policy on the whole tree, an \emph{upper bound}. Nodes with the
 same stage and market state share the same next outcomes, so they share cuts
 \citep{Lohndorf2019}. SDDP stops when the two bounds are within 0.01\bp. In plain words: SDDP goes
 forward in time to try a plan, then backward to learn, at each week, a simple estimate of what the
-rest of the future will cost; this estimate is never too high, so when the true cost of the plan
-meets it, the plan is the best one.
+rest of the future will cost; this estimate is never too high, so when the true cost of a plan meets it,
+the plan is optimal.
 
 \textbf{Check on a known problem.} On the farmer problem of \citet[Chapter~1]{Birge2011}, my code
-finds the optimum $-108{,}390$ with the planting plan (170, 80, 250); PH (fixed and adaptive) and SDDP
-reach the same value.
+finds the optimum $-108{,}390$ and the plan (170, 80, 250); PH (fixed and adaptive) and SDDP find it too.
 
-\subsection{The seven methods and the backtest}
+\subsection{The weekly backtest and the choice of settings}
 \label{sec:methods}
-
-\begin{table}[tbp]
-\centering\small
-\caption{The seven methods compared in the backtest.}
-\label{tab:methods}
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.0cm}X>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.0cm}@{}}
-\toprule
-Code & Name & What it does each week & Next week seen through & Cares about bad weeks \\
-\midrule
-B1 & equal-risk rule & no optimization: equal risk from the five sleeves, 10\% volatility; if a limit
-is broken, all positions shrink by the same factor & not at all & no \\
-B2 & mean-value model & Model 2 with one scenario: the average week & its average & no \\
-B3 & mean--variance model & expected gain minus a penalty on the variance & average and covariance & yes (variance) \\
-CC & chance-constrained model & Model 1: at most a share $\varepsilon$ of scenarios may break a limit & many scenarios & yes (chance constraint) \\
-SP & risk-neutral two-stage model & Model 2 with $\lambda=0$: plans forced trades & many scenarios & no \\
-SP-CVaR & two-stage model with CVaR & Model 2 with $\lambda>0$: plans forced trades, penalizes the worst losses & many scenarios & yes (CVaR) \\
-SP-MS & two-stage model guided by the multistage model & Model 3 chooses the sleeve weights and the
-leverage cap, then Model 2 as in SP-CVaR & scenarios and a tree & yes (CVaR) \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Table~\ref{tab:methods} lists the seven methods: the three simple ones of Section~\ref{sec:base} and four
-stochastic programs.
 
 \textbf{Backtest.} Every week, each method sees only the data up to the decision day and picks a book.
 The trade happens at the next close and pays the full cost: spread, fee, square-root impact, short fee
-and the cost of rolling futures. Cash earns the bill rate. I keep the books and profits day by day; the
-daily accounts add up to the NAV to within \$0.000001.
+and the change of futures contracts. Cash earns the bill rate. The daily accounts add up to the NAV to within \$0.000001.
 
 \textbf{How settings are chosen.} On validation, I compare candidates with a score $S$ built from the
-mean weekly excess return $m$ and the CVaR of the weekly loss $C$: $S=m/C$ when $m\ge 0$ and $S=m\cdot
-C$ when $m<0$. For losing candidates, the plain ratio $m/C$ would wrongly prefer the riskier one.
-A candidate is allowed only if its volatility is at least half of that of the equal-risk rule (B1), so
-that ``always hold cash''
-cannot win. All validation runs are written in a log before they start (27 runs). Then the settings
-are frozen with the code version, and the test period is run once.
+mean weekly excess return and the CVaR of the weekly loss: $S=\text{mean}/\text{CVaR}$ when the mean is positive, and
+$S=\text{mean}\times\text{CVaR}$ when it is negative. For losing candidates, the plain ratio would wrongly prefer the
+riskier one. A candidate is allowed only if its volatility is at least half of that of the equal-risk rule (B1), or, for
+Model~3 alone, of an equal mix of the five sleeves, so that ``always hold cash'' cannot win. Each validation backtest
+of a full book is written in a log before it starts: 27 to choose the settings and compare the methods, and later 20 to
+measure the luck of the draw (Section~\ref{sec:final}). Then the settings are frozen with the code version, and
+the methods are judged on the test period (Section~\ref{sec:final} tells how this was done).
 
 % =================================================================================================
 \section{Experiments}
 
 \subsection{Set-up}
+\label{sec:setup}
 
-\textbf{Software.} Python 3.12.13; HiGHS 1.16.1 \citep{Huangfu2018} for LPs and MILPs (dual simplex;
-the interior-point method without crossover stopped 8.6\bp{} from the optimum on the largest LP);
-Clarabel 0.11.1 for quadratic programs; numpy 2.6, pandas 3.1.2 and scipy 1.18.1. Machine: Apple M4,
-8 cores, 16~GB. All seeds are fixed. 115 automatic tests check every formula on hand-computed cases.
+\textbf{Software.} Python 3.12.13; HiGHS 1.16.1 \citep{Huangfu2018} for LPs and MILPs (dual simplex: on a
+two-stage LP with 1,372 scenarios, the interior-point method without crossover stopped 8.6\bp{} from the optimum);
+Clarabel 0.11.1 for QPs; numpy 2.6, pandas 3.1.2 and scipy 1.18.1. Machine: Apple M4,
+8 cores, 16~GB; the whole study takes about two hours. All seeds are fixed. 115 automatic tests
+check the main formulas on hand-computed cases. The repository (address in the summary; commit \commitid) holds the
+code, the data script and a README that gives the script behind each table and figure.
 
-\textbf{Code.} The repository \mbox{\repourl} (commit \commitid) holds the code, the data script and a README that gives the script
-behind each table and figure.
+\textbf{The 24 dates.} Some experiments are costly, so they use 24 validation dates, on which the fund starts from
+cash: 12 calm dates (the first decision of January and of July, 2013--2018) and the 12 dates with the highest VIX
+(only 11 dates of 2013--2019 have a VIX of 25 or more; the twelfth has 24.5).
 
-\textbf{Test dates.} Some experiments are costly, so they use 24 validation dates: 12 calm dates
-(1~January and 1~July of 2013--2018) and the 12 dates with the highest VIX (only 11 dates of 2013--2019
-have a VIX of 25 or more; the twelfth has 24.5).
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{Parameters fixed in advance} (not tuned), and the reason for each value} \\
+\midrule
+memory of the volatility, $\phi$ & 0.94 & usual value; the best of 0.90, 0.94, 0.97 for 19 of 30 instruments (2008--2012) \\
+forecast cut $\vartheta$; prior weeks & 0.5; 520 & past results flatter the rules; the history of one sleeve is short (Section~\ref{sec:alpha}) \\
+CVaR level $\beta$ & 0.95 & the worst week out of 20; a higher level would rest on too few scenarios \\
+penalties $M$; $M_0$ & 0.05; 1 & 10\% over a limit costs 50\bp, more than repairing it; today's limits first \\
+the 24 limits & Section~\ref{sec:limits} & my assumption of a prudent policy for a leveraged fund \\
+largest trade; position & 10\% of volume; 5 trades & a trade fits in one day; a position can be closed in five weeks \\
+impact factor; short fee & 0.7; 0.5\% & my assumptions; the square-root form follows \citet{Toth2011} \\
+$N$ in Model 1 & 250 & at $\varepsilon=1\%$, two scenarios may be given up \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
-\textbf{Chosen settings.} $b=0.15$, $\tau=\infty$; chance constraint Form A with $\varepsilon=0.01$;
-$N=100$ (mean-matched); $\lambda=0.05$; $\lambda_{mv}=2$; $H=4$ and $\lambda_{ms}=0.05$. Four of
-these are at the edge of their list of candidates ($\varepsilon$, $\lambda_{mv}$, $H$, $\lambda_{ms}$).
-I kept the lists fixed in advance: widening them after seeing the winners would tune on noise.
+\textbf{Settings chosen on validation} (candidates in parentheses). $b=0.15$ (0.15, 0.30, 0.50, $\infty$) and
+$\tau=\infty$ (504, 1,260, 2,520 days, $\infty$); Form A with $\varepsilon=0.01$ (0.01, 0.05, 0.10); $N=100$,
+mean-matched (100 to 2,000); $\lambda=0.05$ (0.02, 0.05, 0.1, 0.2; the method SP has $\lambda=0$); $\lambda_{mv}=2$ (2, 5, 10, 20, 50); $H=4$
+(1 to 4) and $\lambda_{ms}=0.05$ (0, 0.01, 0.02, 0.05). All of them except $\lambda$ are at the edge of their
+list, so a longer list might have given another choice. I kept the lists fixed in advance: widening them after
+seeing the winners would tune on noise.
 
 \subsection{Chance constraint (24 dates)}
 \label{sec:e1}
@@ -694,8 +746,8 @@ I kept the lists fixed in advance: widening them after seeing the winners would 
 \begin{table}[tbp]
 \centering\small
 \caption{Chance constraint on the 24 dates, $N=250$. Breach probability of the chosen book on the
-whole pool (scenarios not used by the model); cost of the constraint = loss of objective compared with
-no chance constraint (bp of NAV); median solve time. Script: \texttt{12\_e1.py}.}
+whole pool (1,372 to 2,878 scenarios, from which the model used 250 draws); cost of the constraint = loss of objective
+compared with no chance constraint (bp of NAV); means over the dates; median solve time. Script: \texttt{12\_e1.py}.}
 \label{tab:chance}
 \begin{tabular}{@{}ll*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}@{}}
 \toprule
@@ -708,14 +760,17 @@ Form & $\varepsilon$ & calm & stress & calm & stress & calm & stress \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:chance} shows that both forms keep the true breach probability below $\varepsilon$ on
-scenarios they did not see. Form B (CVaR) is safer, as theory says: its breach probability is about
-half of Form A's, and it costs about twice as much. The constraint is cheap: less than 0.3\bp{} of NAV
-per week. Form A takes 0.3 to 2.7 seconds, Form B 0.04 seconds. Form A is fast enough for the weekly
-backtest, so I keep it. Breaches are 2 to 3 times more likely on stress dates, because a stress week
-gives more scenarios with large moves.
+Without the constraint, the chosen book breaks a limit with probability 15\% on calm dates and 29\% on stress
+dates. Table~\ref{tab:chance} shows that both forms bring this probability below $\varepsilon$ on average. The
+guarantee is not perfect date by date, because 250 scenarios do not show every bad week: Form A is above
+$\varepsilon$ on 5, 4 and 1 of the 24 dates (for $\varepsilon=1\%$, 5\% and 10\%), Form B on 2, 0 and 0. Form B
+(CVaR) is safer, as theory says: its breach probability is a third to a half of Form A's, for a cost 20\% to
+60\% higher. The constraint is cheap: on average at most 0.3\bp{} of NAV per week. Form A takes 0.3 to 2.7 seconds, Form B
+0.04 seconds; Form A is fast enough for the weekly backtest, so I keep it. Breaches are about 2 to 4 times more
+likely on stress dates, because the past weeks that look like a stress week contain more large moves.
 
 \subsection{Sample size}
+\label{sec:saa}
 
 \begin{table}[tbp]
 \centering\small
@@ -736,29 +791,31 @@ $N$ & $\hat v_N$ & mean gap & largest gap & time (s) & $\hat v_N$ & mean gap & t
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.62\linewidth]{figures/figure1_saa.pdf}
+\includegraphics[width=0.54\linewidth]{figures/figure1_saa.pdf}
 \caption{Mean gap between the cost of the sampled book and the true optimum, against the number of
 sampled scenarios $N$, for a plain and a mean-matched sample (Table~\ref{tab:saa}). Scripts:
 \texttt{11\_e2a.py}, \texttt{92\_report\_figures.py}.}
 \label{fig:saa}
 \end{figure}
 
-On these dates the best book at $\lambda=0.05$ is empty: the true optimum is $v^*=0$. With a plain
+On these dates the best book at $\lambda=0.05$ is empty: the true optimum is $v^*=0$ (Section~\ref{sec:lam}
+explains why). With a plain
 sample (Table~\ref{tab:saa} and Figure~\ref{fig:saa}), the sample mean differs from the forecast by
 chance. The model then sees gains that do not exist, takes positions, and reports $\hat v_N=-40.7\bp$
 at $N=100$. Its book really costs 41\bp{} on the whole pool. This is the optimism of SAA
 \citep{Mak1999}. The bias falls fast with $N$: $-14.3$, $-3.7$, $-0.4$ and $-0.02\bp$ for $N=250$ to
-2,000, while the solve time grows from 0.1 to 6.5 seconds. The mean-matched sample removes the
+2,000, while the mean solve time grows from 0.1 ($N=100$) to 6.5 seconds ($N=2{,}000$). The mean-matched sample removes the
 problem: its mean is the forecast, so the model sees no false gain, and the gap is zero at every $N$.
 I choose the smallest $N$ with a mean gap below 0.5\bp{} and a time below 10 seconds: $N=100$, mean-matched.
-On these dates the test says little about $N$ when the book is \emph{not} empty; this is a limit.
+The test says little about $N$ when the book is \emph{not} empty, and with $N=100$ the CVaR term rests on the
+five worst scenarios; this is a limit.
 
 \subsection{Value of the stochastic solution and of perfect information}
 \label{sec:vss}
 
 \begin{table}[tbp]
 \centering\small
-\caption{VSS and EVPI on the 365 validation weeks, bp of NAV per week. ``Whole pool'': both books judged on all scenarios of $P_t$, not on the sample used to choose them.
+\caption{VSS and EVPI on the 365 validation weeks, starting from the book held by SP, bp of NAV per week. ``Whole pool'': both books judged on all scenarios of $P_t$, not on the sample used to choose them.
 Bottom: the 24 dates at three fund sizes; ``forced'': share of scenarios in which the two-stage book
 must trade after the shock. Script: \texttt{14\_e2b\_e2d.py}.}
 \label{tab:vss}
@@ -776,58 +833,72 @@ Fund size & VSS calm & VSS stress & EVPI calm & EVPI stress & forced calm & forc
 \end{table}
 
 Table~\ref{tab:vss} gives the main answer of this project. With $\lambda=0$, \textbf{the VSS is almost
-zero}: its median is $10^{-12}\bp$, and it is above 0.01\bp{} in only 12\% of weeks. The order
+zero}: its median is $10^{-12}\bp$ (rounding error), and it is above 0.01\bp{} in only 12\% of weeks. The order
 $\text{WS}\le\text{RP}\le\text{EEV}$ holds in all 365 weeks, as theory requires. The reason is simple.
 When the model only cares about the average gain, the gain of a book depends only on the average
-return of each instrument, and the scenarios are built so that this average is the forecast. So
-every book has the same expected gain under the many scenarios as under their mean. The only
-difference comes from forced trades, and these are rare and cheap: at \$100 million, the two-stage book
-needs a forced trade in 14\% of calm scenarios and 29\% of stress scenarios, and these trades are small. At larger fund sizes (\$1 and 5 billion) the VSS stays near zero: the liquidity caps make the
-book smaller, so it is further from the limits after a shock (no forced trade at all at \$5 billion). As a result, the risk-neutral two-stage model (SP) and the mean-value model (B2) choose the same book.
+return of each instrument, and the mean-value problem keeps exactly this average. So
+every book has the same expected gain under the many scenarios as under their mean: as long as no limit is
+broken, the loss $\ell_s$ is a linear function of $r_s$, and its mean is the loss of the mean scenario. Only
+forced trades break this equality, and they are small and cheap. At \$100 million, the two-stage book
+needs one in 14\% of calm scenarios and 29\% of stress scenarios, but in the backtest the cheapest trades that bring
+the SP book back inside its limits cost only about 10\bp{} of NAV per \emph{year}. At larger fund sizes (\$1 and 5
+billion) the VSS stays near zero: the liquidity caps make the
+book smaller, so it is further from the limits after a shock (no forced trade at all at \$5 billion). As a
+result, the risk-neutral two-stage model (SP) and the mean-value model (B2) choose almost the same book: in the
+backtest, their weekly returns have a correlation of 0.996.
 
 With the CVaR term ($\lambda=0.05$), the scenarios matter: $\text{VSS}_\lambda$ is 15\bp{} per week on
-average (4 to 30\bp). The spread of outcomes, not only their mean, now changes the book.
+average (4 to 30\bp{} in 90\% of the weeks). The spread of outcomes, not only their mean, now changes the book.
 
 \textbf{EVPI is large}: about 750\bp{} per week. Knowing next week's returns, the fund would take the
-largest allowed position in the best instruments. This is a bound, not a target. It shows how much is
-uncertain compared with how little the forecasts know.
+largest allowed position in the best instruments. This is a bound, not a target: it shows how little the
+forecasts know.
 
 \subsection{Risk aversion}
 \label{sec:lam}
 
-\begin{table}[tbp]
-\centering\small
-\caption{Two-stage model on the 364 validation weeks for each CVaR weight $\lambda$, with recourse
-(forced trades planned) and static (no forced trades allowed). ``Empty'': share of weeks with no
-position. Script: \texttt{13\_e2c.py}.}
+\begin{figure}[tbp]
+\begin{minipage}[t]{0.49\linewidth}
+\vspace{0pt}\centering
+\captionof{table}{Two-stage model in validation for each CVaR weight $\lambda$, with recourse
+(forced trades planned) and static (no forced trades allowed). ``CVaR'': of the weekly loss; ``empty'': share of
+weeks with no position. Script: \texttt{13\_e2c.py}.}
 \label{tab:lambda}
+\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}rlrrrr@{}}
 \toprule
-$\lambda$ & recourse & volatility & Sharpe & CVaR of weekly loss & empty \\
+$\lambda$ & recourse & volatility & Sharpe & CVaR & empty \\
 \midrule
 \tabin{table6_lambda}
 \bottomrule
 \end{tabular}
-\end{table}
-
-\begin{figure}[tbp]
-\centering
-\includegraphics[width=0.62\linewidth]{figures/figure2_risk.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{figures/figure2_risk.pdf}
 \caption{Net return against risk (the average loss in the worst 5\% of weeks) for each CVaR weight
-$\lambda$, with planned forced trades and static, validation 2013--2019 (Table~\ref{tab:lambda}).
+$\lambda$, validation 2013--2019 (Table~\ref{tab:lambda}).
 Scripts: \texttt{13\_e2c.py}, \texttt{92\_report\_figures.py}.}
 \label{fig:risk}
+\end{minipage}
 \end{figure}
 
 Table~\ref{tab:lambda} and Figure~\ref{fig:risk} show how the CVaR weight changes the book. Volatility
 falls from 24\% ($\lambda=0$) to 9\% ($\lambda=0.02$) and 3.5\% ($\lambda=0.05$). At $\lambda\ge 0.1$ the
-book is empty in every week. This is not a smooth scale. Doubling the book doubles both the expected
-gain and the CVaR. So if a book is worth holding, twice the book is also worth holding, until a limit
-stops it; and if it is not worth holding, the best choice is to hold nothing. Each week the model
-therefore either goes up to the limits or holds nothing (cost aside). A larger $\lambda$ only changes
-\emph{which} weeks are empty and which limits stop the book. The static and recourse versions are very close, again because forced trades are
-cheap. Since all Sharpe ratios are negative or near zero, the score picks the least bad allowed
-candidate, $\lambda=0.05$.
+book is empty in every week. This is not a smooth scale, because a book has no natural size in this model. Starting
+from cash, doubling the book doubles its expected gain, its trading cost and its CVaR. So if a book is
+worth opening, twice the book is also worth opening, until a limit stops it; and if it is not, the best choice
+is to hold nothing. This is why the best book was empty on the 24 dates of Section~\ref{sec:saa}, which start
+from cash. Trading costs then make the path from week to week smoother: the model keeps a position that it
+would not open again, because selling also costs. With $\lambda=0.05$, the model would open a book from cash in only 4 of
+the 365 weeks, in April and May 2013. The backtest opened its book there, went up to a limit, and then mostly let it
+shrink: its mean leverage was about 2 in 2013 and 2014, and only 0.1 in 2019. So its whole validation record rests on
+one opening.
+
+The static version, which may not trade after the shock, even lost only a third to a half as much at $\lambda\le 0.05$, but
+this is within noise (p-values of 0.14 to 0.42). Planning the forced trades did not help here, because they are
+cheap. All Sharpe ratios are negative or near zero, so the score picks the least bad allowed candidate,
+$\lambda=0.05$.
 
 \subsection{Algorithms for the multistage model}
 \label{sec:e3a}
@@ -835,26 +906,36 @@ candidate, $\lambda=0.05$.
 Table~\ref{tab:algo} and Figure~\ref{fig:algo} compare the three ways to solve Model 3.
 \textbf{SDDP converges on every tree}, in 14 to 34 iterations and under 3 seconds, to within
 its stopping tolerance of 0.01\bp{} of the EF optimum; its two bounds meet (Figure~\ref{fig:algo}, right), as the theory of
-finite trees predicts \citep{Philpott2008,Shapiro2011}. \textbf{Progressive hedging is much less
-reliable.} On the two 2018 dates it converges with every penalty except the smallest (58 to 180 iterations,
-gap below 0.001\bp). On 2013-01-02 and 2015-08-26 it fails in two ways. With a small fixed penalty, the paths
-never agree in 500 iterations (status N). With the adaptive rule, the penalty grows by a factor of
-$10^5$ (Figure~\ref{fig:algo}, middle); the paths are then forced to agree too early, and PH stops 23 to
-57\bp{} from the optimum (status W). PH guarantees convergence for a fixed penalty in the limit
-\citep{Rockafellar1991}, but the speed depends strongly on the penalty \citep{Watson2011}. Here the
-best plan is often extreme (all cash, or all in one sleeve). Each path problem then jumps from one
-extreme plan to another, and the paths have trouble agreeing.
-On larger trees (1,728 and 4,096 paths) the EF still solves in 2 to 17 seconds, and SDDP in under 3
-seconds. PH takes 6 to 14 minutes and stops 29 to 57\bp{} away. For this problem size, the extensive
-form is the right tool for the weekly backtest, and SDDP is the right decomposition.
+finite trees predicts \citep{Philpott2008,Shapiro2011}. The usual statistical stopping test, which compares the lower
+bound with a few simulated paths, would have stopped after only 2 to 7 iterations, before the bounds met.
+\textbf{Progressive hedging is less reliable.} On the two 2018 dates it converges with every penalty except the smallest
+fixed one (58 to 180 iterations, gap below 0.001\bp). On 2013-01-02 and 2015-08-26 it fails in two ways. With a small
+fixed penalty, the paths still disagree after 500 iterations (status N); the negative gaps in the table mean only this,
+because a plan that uses different decisions at the same node can look better than the optimum. With the adaptive rule,
+the penalty is multiplied by $10^4$ to $10^6$ (Figure~\ref{fig:algo}, middle), against 3 to 90 when PH converges; the
+paths are then forced to agree too early, and PH stops 22 to 57\bp{} from the optimum (status W). A large fixed penalty
+does best on these dates: it converges on the second and ends 0.3\bp{} away on the first. For a fixed penalty, PH
+converges in the limit \citep{Rockafellar1991}, but the speed depends strongly on the penalty \citep{Watson2011}.
+
+\textbf{The CVaR term makes the difference.} On all these trees the best plan is to hold cash, an easy answer. So I solved
+the four trees again without the CVaR term ($\lambda_{ms}=0$). The best plan is still cash on the 2018 dates, but on
+2013-01-02 and 2015-08-26 it puts 2.6 and 2.8 times the wealth in TREND. SDDP again finds the optimum, in 8 to 29
+iterations. PH never stops at a wrong point, and the adaptive rule is now its best version: all 12 runs end within
+0.006\bp{} of the optimum (10 converge, 2 reach 500 iterations), while only 3 of the 12 runs with a fixed penalty converge.
+So the adaptive rule, which reached the optimum in every test of \citet{Zehtabian2016} (linear problems without a risk
+term), failed on exactly the two dates where the CVaR term must hold back a bet that the expected gain alone would take. A
+likely reason is that the CVaR belongs to all paths together: a path alone knows only its own loss.
+
+On larger trees of these two dates (1,728 and 4,096 paths) the EF still solves in 2 to 17 seconds and SDDP in under 3
+seconds, while PH takes 6 to 14 minutes and stops 29 to 57\bp{} away. For this problem size, the extensive form is the right
+tool for the weekly backtest, and SDDP is the right decomposition.
 
 \begin{table}[tbp]
 \centering\small
 \caption{Extensive form (EF), progressive hedging and SDDP on four 512-path trees ($H=3$, $\lambda_{ms}=0.05$).
-For each date: iterations, gap to the EF optimum (bp of wealth), time (s), status: C converged,
-L iteration limit, N disagreement not removed, W stopped at a wrong point. ``PH fixed 0.1x'': fixed
-penalty $0.1\,\rho_{\text{ref}}$; ``PH adaptive'': the rule of \citet{Zehtabian2016} with its
-parameter $\zeta$. Bottom: larger trees, date (number of paths). Script: \texttt{21\_e3a\_e3c.py}.}
+For each date: iterations, gap to the EF optimum (bp of wealth), time (s), status: C converged (for PH: gap below 0.001\bp),
+L iteration limit, N disagreement not removed, W stopped with a larger gap. $0.1\times$: penalty of
+$0.1\,\rho_{\text{ref}}$, fixed or as the start of the adaptive rule (Section~\ref{sec:alg}). Bottom: larger trees, date (number of paths). Script: \texttt{21\_e3a\_e3c.py}.}
 \label{tab:algo}
 \setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{@{}l*{4}{rrrc}@{}}
@@ -865,7 +946,7 @@ Method & it. & gap & s & & it. & gap & s & & it. & gap & s & & it. & gap & s & \
 \midrule
 \tabin{table7_algorithms}
 \midrule
-Larger trees & \multicolumn{4}{c}{EF} & \multicolumn{4}{c}{PH adaptive $\zeta=0.1$} & \multicolumn{4}{c}{SDDP} & \multicolumn{4}{c}{} \\
+Larger trees & \multicolumn{4}{c}{EF} & \multicolumn{4}{c}{PH adaptive, from $1\times$} & \multicolumn{4}{c}{SDDP} & \multicolumn{4}{c}{} \\
 \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
 \tabin{table7_large}
 \bottomrule
@@ -876,8 +957,9 @@ Larger trees & \multicolumn{4}{c}{EF} & \multicolumn{4}{c}{PH adaptive $\zeta=0.
 \centering
 \includegraphics[width=\linewidth]{figures/figure3_algorithms.pdf}
 \caption{Convergence on the 2013-01-02 tree. Left: progressive hedging, change of the averages
-($\Delta P$) and disagreement between paths ($\Delta D$). Middle: the penalty $\rho$. Right: SDDP lower
-bound, exact upper bound and the statistical bound from simulated paths. Scripts: \texttt{21\_e3a\_e3c.py},
+$\Delta P=\mathbb{E}\|\hat X^{\nu+1}_s-\hat X^\nu_s\|^2$ and disagreement between paths
+$\Delta D=\mathbb{E}\|X^{\nu+1}_s-\hat X^{\nu+1}_s\|^2$. Middle: the penalty $\rho$. Right: SDDP lower
+bound, exact upper bound and the statistical bound from 8 simulated paths. Scripts: \texttt{21\_e3a\_e3c.py},
 \texttt{92\_report\_figures.py}.}
 \label{fig:algo}
 \end{figure}
@@ -885,64 +967,75 @@ bound, exact upper bound and the statistical bound from simulated paths. Scripts
 \subsection{Tree quality and the value of more stages}
 \label{sec:e3b}
 
-\textbf{Tree quality} \citep{Keutchayan2017}. A good tree gives the same decision when it is built again
-with new random draws. At $\lambda_{ms}=0.05$ the root decision was ``all cash'' on almost every tree, so
-the test said nothing; I therefore ran it at $\lambda_{ms}=0$ (Figure~\ref{fig:trees}). On 9 of 12 dates
-the root puts all the money in one sleeve (TREND on 8 dates, at 2.6 to 3.4 times wealth; SECTOR on one
-date); on the other 3 it holds only cash. The chosen sleeve is the same on all 20 trees of every date,
-the standard deviation across trees is about 1\% of the weight and at most 0.28\bp{} for the optimal
-value. Trees of 512 paths are therefore stable enough. The ``one sleeve'' answer comes from the goal of the model: it is a
-straight-line (linear) function of the choices, and such a goal is always best at an extreme plan.
-
 \begin{figure}[tbp]
-\centering
-\includegraphics[width=0.72\linewidth]{figures/figure4_trees.pdf}
-\caption{Root allocation to each sleeve (multiple of wealth) over 20 independent trees per date,
-mean $\pm$ one standard deviation, $H=3$, $\lambda_{ms}=0$. The first six dates are calm, the last six
-stress. Scripts: \texttt{21\_e3a\_e3c.py}, \texttt{92\_report\_figures.py}.}
+\begin{minipage}[t]{0.55\linewidth}
+\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{figures/figure4_trees.pdf}
+\caption{Leverage that the first decision of Model~3 asks for, on 20 random trees per date (one dot per tree), at two
+settings. The first six dates are calm, the last six stress. Scripts: \texttt{21\_e3a\_e3c.py},
+\texttt{23\_random\_draws.py}, \texttt{92\_report\_figures.py}.}
 \label{fig:trees}
-\end{figure}
-
-\begin{table}[tbp]
-\centering\small
-\caption{Value of more stages: Model 3 run weekly at the sleeve level on 2013--2019. Each cell:
-volatility (\% per year) / share of weeks all in cash (\%). Script: \texttt{20\_e3b.py}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\vspace{0pt}\centering
+\captionof{table}{Value of more stages: Model~3 alone, run weekly on 2013--2019. Each cell: volatility (\% per year) /
+share of weeks all in cash (\%). ``Outcomes'': possible next weeks at each node. Script: \texttt{20\_e3b.py}.}
 \label{tab:H}
-\begin{tabular}{@{}rcccc@{}}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrcccc@{}}
 \toprule
-$H$ & $\lambda_{ms}=0$ & $\lambda_{ms}=0.01$ & $\lambda_{ms}=0.02$ & $\lambda_{ms}=0.05$ \\
+ & & \multicolumn{4}{c}{$\lambda_{ms}$} \\
+\cmidrule(l){3-6}
+$H$ & outcomes & 0 & 0.01 & 0.02 & 0.05 \\
 \midrule
 \tabin{table6_H}
 \bottomrule
 \end{tabular}
-\end{table}
+\end{minipage}
+\end{figure}
 
-\textbf{More stages} \citep{Birge2022}. Table~\ref{tab:H} runs Model 3 alone, week by week. With one
-stage ($H=1$) and any CVaR weight, the model always holds cash: one week of a weak forecast never pays
-for the risk. Longer horizons spread the cost of moving money over several weeks and take risk more
-often. All 16 settings lost money on validation; the score chose $H=4$ and $\lambda_{ms}=0.05$, the
-setting with the smallest loss.
+\textbf{Tree quality} \citep{Keutchayan2017}. A good tree gives the same decision when it is built again
+with new random draws. I built 20 trees with $H=3$ on each of 12 dates. At $\lambda_{ms}=0.05$ the first decision was
+``all cash'' on 239 of the 240 trees, so the test said nothing; I therefore ran it at $\lambda_{ms}=0$
+(Figure~\ref{fig:trees}, blue). On 9 of the 12 dates, all 20 trees put the money in the same single sleeve (TREND on 8
+dates, at 2.6 to 3.4 times the wealth; SECTOR on one); on the other 3, all of them hold only cash. Between trees, the standard
+deviation is about 1\% for the weight and at most 0.28\bp{} for the optimal value. (One sleeve is the answer because the goal is then linear, and a
+linear goal is best at an extreme plan.) But the setting that SP-MS uses ($H=4$, $\lambda_{ms}=0.05$, orange) is \emph{not}
+stable: on 5 of the 12 dates, some of the 20 trees hold only cash while others ask for a leverage of up to 4.
+
+\textbf{More stages} \citep{Birge2022}. Table~\ref{tab:H} runs Model 3 alone, week by week. With one stage ($H=1$) and a
+positive CVaR weight, the model always holds cash: one week of a weak forecast never pays for the risk. Longer horizons take
+risk more often, for two reasons. Over several weeks the expected gains add up while the losses partly cancel, and the cost of
+moving money is paid once. But a longer tree of about 512 paths also has fewer outcomes at each node, and in a thin
+tree some mix of sleeves can look almost safe: with $H=2$ and $\lambda_{ms}=0.05$, the model holds only cash in every week
+with 16 or 22 outcomes per node, but in only 7\% of the weeks with 8. This risk was not rewarded: four settings never left cash, and the other 12 lost
+against it. The score chose $H=4$ and $\lambda_{ms}=0.05$, the smallest loss among those allowed. Even this choice was partly
+luck: with each of four other draws of the trees, $H=3$ scored better than $H=4$.
+
+\textbf{Why Model 3 lost.} It sees the cost of moving money between the sleeves, but not the trading costs \emph{inside} them.
+At the chosen setting it expected to gain 7.4\bp{} per week over cash, and it lost 8.9\bp. These costs explain 7.2\bp{} of the
+difference; most of the rest is forecasts that did not come true. When I subtract from each forecast the average cost of the
+sleeve over the last two years, the model holds only cash in every week.
 
 \subsection{Final comparison of the seven methods}
 \label{sec:final}
 
 \begin{table}[tbp]
 \centering\small
-\caption{The seven methods on validation (2013--2019, settings chosen here) and test (2020--2026,
-frozen settings, run once). Returns are net of all costs. B1 equal-risk rule, B2 mean-value model,
-B3 mean--variance model, CC chance-constrained model, SP risk-neutral two-stage model, SP-CVaR two-stage
-model with CVaR, SP-MS two-stage model guided by the multistage model (Table~\ref{tab:methods}).
-Script: \texttt{40\_e4.py}.}
+\caption{The seven methods on validation (settings chosen here) and on test (frozen settings). ``Weeks starting above a limit'': the book held at a
+decision breaks a limit after the week's returns and with that day's volatilities; drawdown: from weekly NAVs. B1 equal-risk rule, B2 mean-value,
+B3 mean--variance, CC chance-constrained, SP risk-neutral two-stage, SP-CVaR two-stage with CVaR, SP-MS two-stage guided by
+the multistage model. Script: \texttt{40\_e4.py}.}
 \label{tab:final}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
  & B1 & B2 & B3 & CC & SP & SP-CVaR & SP-MS \\
 \midrule
-\multicolumn{8}{@{}l}{\textit{Validation, 2013--2019}} \\
+\multicolumn{8}{@{}l}{\textit{Validation, 2013--2019} (cash: 0.7\% per year)} \\
 \tabin{table8_validation}
 \midrule
-\multicolumn{8}{@{}l}{\textit{Test, 2020--2026}} \\
+\multicolumn{8}{@{}l}{\textit{Test, 2020--2026} (cash: 2.8\% per year)} \\
 \tabin{table8_test}
 \bottomrule
 \end{tabular}
@@ -957,101 +1050,130 @@ Method codes and names as in Tables~\ref{tab:methods} and~\ref{tab:final}. Scrip
 \end{figure}
 
 \textbf{Validation (2013--2019).} Table~\ref{tab:final} (top) and Figure~\ref{fig:nav} show that
-almost every method lost money. Only the mean--variance model (B3) ended above its start, with a
+six of the seven methods lost money. Only the mean--variance model (B3) earned more than cash, with a
 Sharpe ratio of 0.16. The risk-neutral two-stage model (SP) and the mean-value model (B2) behave almost
-the same (their curves overlap), as the VSS of Table~\ref{tab:vss} predicted. They use the full
-leverage budget (3.2 to 3.3 times NAV) and fell by 58\% at their worst. The two-stage model with CVaR
-(SP-CVaR) is the safest (3.5\% volatility) but loses slowly. The equal-risk rule (B1) cannot reach its
-10\% volatility target: the capital limit binds, so it runs at 5.4\%. Its weekly rebalancing also costs about 290\bp{} per
-year, more than its gross gain.
+the same (their curves overlap), as the VSS of Table~\ref{tab:vss} predicted. They hold the largest
+books (leverage 3.2 to 3.3; without risk weights, positions of 11.5 times the NAV, 85\% of them in Treasury futures), sit on
+at least one limit in 61\% and 79\% of the weeks, most often the one on net Treasury exposure, and fell by 58\% at their worst. The two-stage model with CVaR
+(SP-CVaR) has the lowest volatility (3.5\%), but it lost slowly, with a maximum drawdown of 20\%.
+The equal-risk rule (B1) cannot hold its 10\% volatility target: the capital limit cuts its book in 363 of 365 weeks,
+by a factor of 2.1 on average, and it runs at 5.4\%. Its weekly trades cost about 290\bp{} per year, more than its gross gain.
 
-\textbf{Test (2020--2026), run once with frozen settings.} The test period is very different: 70 of its
+\textbf{Test (2020--2026), with frozen settings.} The test period is very different: 70 of its
 356 weeks are stress weeks (20\%, against 3\% in validation), with the crash of 2020 and the rise of
-interest rates in 2022. Cash also paid more, so net returns are higher for all methods; the Sharpe ratio,
-which removes the cash rate, is the fairer measure. The \textbf{chance-constrained model (CC)} did
-best: 8.6\% per year, Sharpe ratio 0.36. It gained 35\% in 2020 and 13\% in 2022. In 2022 only CC and
-the two-stage model guided by the multistage model (SP-MS) gained clearly, while the equal-risk rule
-(B1), the mean-value model (B2), the mean--variance model (B3) and the risk-neutral two-stage model (SP)
-lost 6\% to 12\%. The mean--variance model (B3) came second (4.0\% per year, Sharpe 0.16). SP and B2
-again stayed together, with Sharpe ratios of 0.07 and 0.05 and drawdowns of 54\%. The two-stage model
-with CVaR (SP-CVaR) held very little (leverage 0.5 on average), so its 1.9\% per year is mostly cash
-interest. SP-MS took risk until 2023 and gained 13\% in 2022, but from 2024 the multistage model saw no
+interest rates in 2022. Cash paid 2.8\% per year instead of 0.7\%, so a positive return is not yet a success; the
+Sharpe ratio, which removes the cash rate, is the fairer measure. All seven methods made money, but
+only two earned more than cash. The \textbf{chance-constrained model (CC)} did
+best: 8.6\% per year, Sharpe ratio 0.36. It earned this in two years, 2020 ($+43\%$, mostly from Treasury futures) and 2025
+($+56\%$, mostly from gold and silver), and lost 20\% over the five other years together. SP made the same two bets,
+but lost 47\% in the other years. The mean--variance model (B3) came second (4.0\% per year, Sharpe 0.16).
+SP and B2 again stayed together, with Sharpe ratios of 0.07 and 0.05 and drawdowns of 54\%. In 2022,
+CC gained 10\% and the two-stage model guided by the multistage model (SP-MS) 13\%, while B1 and B3
+lost 6\%, B2 17\% and SP 18\%. The two-stage model with CVaR (SP-CVaR) held very little (leverage 0.5 on average), and
+its 1.9\% per year is less than cash. SP-MS lost 13\% in 2023, and from 2024 the multistage model saw no
 sleeve worth its risk and held almost only cash.
 
-\textbf{Risk limits.} The methods that ignore the risk of next week, the equal-risk rule (B1) and the
+\textbf{Planning several weeks ahead did not clearly help.} SP-MS is SP-CVaR plus the advice of the multistage model. In
+Table~\ref{tab:final} it earned less in both periods ($-2.1\%$ per year against $-1.8\%$, then 0.9\% against 1.9\%), with more
+risk and higher costs. (Its Sharpe ratio is less negative only because its volatility is larger.) But this comparison is one
+draw of the random numbers.
+
+\textbf{The luck of the draw.} Five methods use random samples or trees. I repeated their validation with four other draws
+(never the test). For three of them little changes: over the five draws, the Sharpe ratio is $-0.05$ to $-0.04$ for B2, $-0.06$
+to $-0.04$ for SP and $-0.08$ to 0.02 for CC. But it is $-1.02$ to $-0.37$ for SP-CVaR and $-0.78$ to $-0.04$ for SP-MS:
+SP-CVaR rarely opens a book and SP-MS follows trees that are not stable (Figure~\ref{fig:trees}), so the random draw
+can decide the result. SP-MS earned more than SP-CVaR in three of the five draws and less in two; neither ever earned more than cash.
+
+\textbf{Risk limits.} The methods that keep no room for a bad week, the equal-risk rule (B1) and the
 mean-value model (B2), start 41\% to 48\% of test weeks above a limit after the market moved, and must
 then sell. The risk-neutral two-stage model (SP) plans forced trades but, as it only cares about the
-average, still sits on its limits (36\% of weeks). The chance-constrained model (CC), the
+average, it still goes up to its limits and starts 36\% of the weeks above one. The chance-constrained model (CC), the
 mean--variance model (B3) and the two-stage model guided by the multistage model (SP-MS) start above a
-limit in only 3\% to 6.5\% of weeks, and the two-stage model with CVaR (SP-CVaR) never. This is where stochastic programming helped most: a book chosen
-with the next week's shocks in mind needs far fewer forced sales. The chance-constrained model
-aims at a breach probability of 1\%; the realized rate was 3.0\% in validation and 1.4\% in test, so the historical
-scenarios are a little too calm.
+limit in only 3\% to 6.5\% of weeks, and the two-stage model with CVaR (SP-CVaR), whose book is small, never.
+So a book chosen with next week's risk in mind needs far fewer forced sales. But this saves at most 11\bp{} a year, and it does not require
+stochastic programming: the covariance matrix of B3 gives it as well as the scenarios of CC. The size of the breaches
+matters too: B2 and SP start 19\% and 16\% of test weeks more than 5\% above a limit, CC 4.5\%, and the four others at most
+3\%, B1 included, because its book sits exactly on the capital limit.
+
+CC aims at a breach probability of 1\%. Measured as in the model, the realized rate was 3.0\% in validation and 1.4\% in
+test, so the scenarios are a little too calm. The rates of Table~\ref{tab:final} (10\% and 6\%) are higher for another
+reason: in the backtest, a rise in volatility also tightens the limits on net exposure, while the model lets it act on
+the leverage limit only. In validation, 36 of these 38 weeks break the limit on net Treasury exposure.
 
 \textbf{How the test was run.} The settings were frozen on 29 December 2026 with the version of the code
-(a hash of every source file). A first attempt stopped on the two-stage model guided by the multistage model (SP-MS), because a
-saved number was read back as
+(a hash of every source file). A first attempt stopped on SP-MS, because a saved number was read back as
 text when the method passed from validation to test. I fixed this error without changing any setting,
-froze the settings again with the corrected code, and ran the test again; the six other methods gave
-exactly the same results, to the cent, as in the first attempt. Before that, an early data-check script
-printed three very large daily returns from the test years; nothing was computed from them.
+froze again with the corrected code, and ran the test again; the six other methods gave
+exactly the same results. Later I replayed the whole study once in a new folder: all the numbers except the computing
+times came out the same. Before the freeze, early data checks had counted the stress days of 2020--2026 and printed three
+very large daily returns of these years; no choice used them. The checks that I added after the test (no CVaR
+term, thin trees, other random draws, the costs inside the sleeves) use validation weeks only and changed no setting.
 
-\textbf{Is the ranking reliable?} Not really. The ranking changed between validation and test (the Sharpe ratio of the chance-constrained
-model rose from 0.01 to 0.36, that of the two-stage model guided by the multistage model from $-0.42$ to
-$-0.12$), and seven years of weekly data cannot separate Sharpe ratios that differ by less than about
-0.4 \citep{Ledoit2008}. The safest conclusions are the large ones: the risk-neutral two-stage model
-behaves like the mean-value model (SP $\approx$ B2); limits are
-broken far less often by the models that look at next week's scenarios; and no method made the weak
-forecasts profitable.
+\textbf{Is the ranking reliable?} Only in part. It changed between validation and test: the Sharpe ratio of CC
+rose from 0.01 to 0.36, that of SP-MS from $-0.42$ to $-0.12$. A test of the difference between two Sharpe ratios, in the
+spirit of \citet{Ledoit2008}, gives for CC in the test period $+1.11$ against SP-CVaR (p-value 0.009), $+0.67$ against B1 (0.06),
+$+0.3$ against B2 and SP (0.05 and 0.06) and $+0.20$ against B3 (0.41). After a correction for the 21 pairs of methods, no difference is
+significant (smallest p-value 0.18). So the lead of CC is a hint, not a proof. The safest conclusions are the large ones: SP
+behaves like B2; the methods that care about bad weeks break their limits far less often; and no method made the weak
+forecasts clearly profitable.
 
 \FloatBarrier
 % =================================================================================================
 \section{Limits and possible extensions}
 
 \textbf{Data.} The futures series come from a free source and are repaired around each contract
-change. ETF closes and futures settlements are not taken at the same minute. The 30 instruments were
-chosen in 2026, so instruments that disappeared are missing.
+change. The repair missed two changes of the 10- and 30-year futures (December 2013 and September 2015): false losses of 0.5\%
+to 1.2\% in one day, which cost B2, SP and CC 2.2\% to 2.5\% of NAV in validation; the ranking by Sharpe ratio stays the same. My file of
+the Japanese policy rate, used by CARRY, misses the moves after January 2025 (effect on any forecast: at most 0.4\bp). ETF closes and futures settlements are not taken at the same minute. The 30 instruments were
+chosen in 2026, so instruments that disappeared are missing. Spreads, margins and fund fees are constants
+that I set, not real quotes.
 
-\textbf{Model.} Forced trades are planned for one week only. Margins are constants, there is no cost
-for borrowing, and the impact cost is linear inside the optimization. Most importantly, the scenario
-mean is the forecast, with no allowance for the error of the forecast itself. This is why the
-risk-neutral two-stage model (SP) cannot beat the mean-value model (B2).
+\textbf{Model.} Forced trades are planned for one week only. Margins are constants, and the impact cost is linear
+inside the optimization. The volatility multiplier acts on the leverage
+limit only. Most importantly, the forecast is treated as known: the scenarios are centred on it, with no allowance for
+its own error. Next to the noise of one week this error is tiny (the whole expected gain of a book is 3\% to 6\% of its weekly
+volatility), so a weekly risk term would hardly react to it. But it comes back week after week, and it weighs on the result of
+years.
 
-\textbf{Statistics.} There is one historical path. Validation has only 11 stress weeks. I tried 27
-settings, and the differences between them are within noise: over seven years the standard error of a
-Sharpe ratio is about 0.38 \citep{Ledoit2008}, so the selection is weak \citep{Bailey2014}.
+\textbf{Statistics.} There is one historical path. Validation has only 11 stress weeks. I compared 34
+settings of the models on it (and 16 of the scenarios), and most differences are within noise: over seven
+years the standard error of one Sharpe ratio is about $1/\sqrt7=0.38$, so the selection is weak \citep{Bailey2014}.
 
-\textbf{Algorithms.} The trees have about 500 paths. The exact upper bound of SDDP is possible only
-because the tree is small; a real application would use the statistical bound.
+\textbf{Algorithms.} They are compared on four dates only. The exact upper bound of SDDP is possible only because the trees
+are small; a real application would use the statistical bound.
 
-\textbf{Extensions.} (1) A CVaR budget as a constraint instead of a penalty, so that risk changes
-smoothly instead of on/off. (2) Scenarios whose mean includes the forecast's own uncertainty, which is
-where a stochastic model can beat the mean-value model. (3) A nested risk measure, so that the
-multistage plan stays consistent over time. (4) Larger funds and less liquid instruments, where
-forced trades are expensive and recourse should matter more. (5) Learning $\vartheta$ and the
-scenario weights from the decision's result, not from forecast accuracy.
+\textbf{Extensions.} (1) A CVaR budget as a constraint instead of a penalty: the size of the book would then follow
+from the budget, not from a yes-or-no answer. (2) The error of the forecast itself, over a horizon of many weeks: in one
+week it is too small to change a book. (3) A multistage
+model that sees the costs inside the sleeves, on wider trees, averaged over several draws, with a nested risk measure so that
+its plan stays consistent over time. (4) Less liquid instruments, where forced trades are expensive and recourse
+should matter more. A larger fund alone is not enough: the trade caps shrink its book, and at \$5 billion no forced trade
+is left (Table~\ref{tab:vss}). (5) Learning $\vartheta$ and the scenario weights from the result of the decisions.
 
 % =================================================================================================
 \section{Conclusion}
 
-\textbf{What stochastic programming added.} For this fund, the risk-neutral two-stage model adds
-nothing over the simple average-scenario model: the VSS is almost zero, because the scenarios are centred
-on the forecast and forced trades are small at \$100 million. Stochastic programming helped when it
-looked at the \emph{spread} of next week's outcomes: in the test, the share of weeks that start above a limit
-fell from 41\% for the mean-value model (B2) to 6\% for the chance-constrained model (CC) and to 0\%
-for the two-stage model with CVaR (SP-CVaR), and the
-chance-constrained model gave the best test result. The CVaR term, however, switches the book on or off instead of scaling it, which makes
-it hard to tune.
+The four questions of the introduction have these answers for this fund.
+\begin{enumerate}
+\item \emph{Do many possible weeks beat the average week?} Not when the model only cares about the average gain: the VSS
+is almost zero, because the loss is linear in the returns and forced trades are cheap. With a
+CVaR term, ignoring the spread of the outcomes costs 15\bp{} per week in the model's own objective.
+\item \emph{Which way of controlling risk works best?} Among the stochastic models, the chance constraint. It cut the
+test weeks that start above a limit from 41\% (mean-value model B2) to 6\%, and gave the best test result. But the
+variance penalty of B3 kept the book inside the limits just as well (3\%). The CVaR penalty is hard to tune: it says
+whether to open a book, not how large. Planning forced trades did not help: they are cheap.
+\item \emph{Does planning several weeks ahead help?} Not reliably. The multistage advice added
+risk and costs; whether it added return depended on the random draw, and never enough to beat cash. The model also left out the
+costs inside the sleeves. As for the algorithms, on trees of 500 to 4,000 paths the extensive form is exact and fast, and SDDP always converges in a few
+seconds. With the CVaR term, progressive hedging with the adaptive penalty can stop far from the optimum.
+\item \emph{Do these models beat simple methods, after all costs?} Not clearly. The chance-constrained model earned 8.6\% per
+year in the test, against 4.0\% for the best simple method (the mean--variance model B3), but it had been behind B3
+in validation, and the difference is within noise.
+\end{enumerate}
 
-\textbf{What the algorithms showed.} On trees of 500 to 4,000 paths, the extensive form is exact and fast,
-SDDP converges every time in a few seconds, and progressive hedging often stops far from the optimum
-unless its penalty is well chosen. Scenario trees of 512 paths gave the same first decision on 20
-independent draws.
-
-\textbf{What I learned.} The value of a stochastic model depends on which uncertainty it contains. Here
-the large uncertainty is the forecast itself, and the models treat it as known. A model that includes
-the error of the forecast, or a fund large enough to make forced sales expensive, is where recourse
-should pay most.
+\textbf{What I learned.} Many scenarios are worth more than their average only when the goal or the constraints react to
+the spread of the outcomes: with a linear goal and cheap forced trades, they do not. And no model repairs a weak forecast:
+all of them treat it as known. This is where I would continue.
 
 \FloatBarrier
 \bibliographystyle{plainnat}
@@ -1083,14 +1205,19 @@ the result files) and the figures (generated by the code) (tool b);
 \item write the detailed calculation of $\alpha$ (Section~\ref{sec:alpha}) and the section on B1, B2 and B3
 (Section~\ref{sec:base}), correct one sentence on tree quality, rewrite the notebook with two helper scripts,
 extend the documentation, and run the whole workflow again, including, with my approval, the test period at
-the same frozen settings, to check that the results reproduce (tool c).
+the same frozen settings, to check that the results reproduce (tool c);
+\item make a final check of all the files: compare every formula of this report with the code and every number with the saved
+results; correct the sentences that said more than the results show; run four more checks on the validation years (the
+algorithms without the CVaR term, thin trees, other random draws, the costs left out by Model~3; Sections~\ref{sec:e3a}
+to~\ref{sec:final}); add the notation and parameter tables, one more check in the automatic tests and a script that recomputes
+the numbers quoted in the text; and rewrite the README and the description of the code (tool~c).
 \end{enumerate}
 
-How the results were checked: every formula has an automatic test against values computed by hand; the
+How the results were checked: the main formulas have automatic tests against values computed by hand; the
 farmer problem reproduces the textbook values; the daily accounts of every backtest add up to the NAV; a
 test checks that no method uses future data; the rerun of the test period reproduced the first attempt
 exactly for the six methods that had completed (Section~\ref{sec:final}). The references come from the reference list of my interim report and from the course's reference
-list, with their DOIs; one more, \citet{Grinold1994}, was added by tool c, which checked its details on
-Crossref. [To complete: what I read and checked myself --- equations, code, references.]
+list; one more, \citet{Grinold1994}, was added by tool c, which also compared the details of every reference that has a DOI
+with Crossref. [To complete: what I read and checked myself --- equations, code, references.]
 
 \end{document}

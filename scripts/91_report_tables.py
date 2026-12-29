@@ -2,23 +2,28 @@
 
 Usage:  uv run python scripts/91_report_tables.py
 The notebook calls build(src, out) to write the same files from a run folder instead.
-Run after scripts/90_report.py. Every number in the report's Tables 2-8 comes from here,
-so no number is typed by hand. The table frames (caption, column heads) are in reports/main.tex.
+Run after scripts/90_report.py. The numbers of the report's Tables 2 and 4-10 come from here, so
+none is typed by hand (Tables 1 and 3 hold no result). The table frames (caption, column heads) are
+in reports/main.tex. The file names keep the numbers of results/tables/, not those of the report.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
 
+from spmm.models.tree import SHAPES
 from spmm.paths import RESULTS, ROOT
 
 SRC = RESULTS / "tables"
 OUT = ROOT / "reports" / "tables"
 METHODS = ["B1", "B2", "B3", "CC", "SP", "SP-CVaR", "SP-MS"]
+# the adaptive penalty starts from a multiple of the reference penalty: zeta = 0.1 gives 1 x
+STARTS = {"zeta=0.01": "0.1x", "zeta=0.1": "1x", "zeta=0.5": "5x"}
 
 
 def f(x: float, d: int = 2, pct: bool = False, sign: bool = False) -> str:
@@ -30,6 +35,13 @@ def f(x: float, d: int = 2, pct: bool = False, sign: bool = False) -> str:
         v = 0.0
     s = f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
     return s.replace("-", "$-$")
+
+
+def algorithm(method: str) -> str:
+    """Name of an algorithm in the report: "PH adaptive zeta=0.1" is "PH adaptive, from 1x"."""
+    head, _, zeta = method.rpartition(" ")
+    name = f"{head}, from {STARTS[zeta]}" if zeta in STARTS else method
+    return re.sub(r"([\d.]+)x$", r"$\1\\times$", name)
 
 
 def write(out: Path, name: str, lines: list[str]) -> None:
@@ -112,15 +124,17 @@ def table6(src: Path, out: Path) -> None:
     t = pd.read_csv(src / "table6_lambda.csv")
     rows = []
     for _, r in t.iterrows():
+        sharpe = math.nan if r.empty_share > 1 - 1e-9 else r.sharpe  # only cash: nothing to measure
         rows.append(
             f"{r.lam:g} & {'yes' if r.recourse else 'no (static)'} & {f(r.volatility, 1, pct=True)}\\% & "
-            f"{f(r.sharpe, 2)} & {f(r.cvar95, 1, pct=True)}\\% & {f(r.empty_share, 0, pct=True)}\\% \\\\"
+            f"{f(sharpe, 2)} & {f(r.cvar95, 1, pct=True)}\\% & {f(r.empty_share, 0, pct=True)}\\% \\\\"
         )
     write(out, "table6_lambda", rows)
     h = pd.read_csv(src / "table6_H.csv")
     rows = []
     for H, g in h.groupby("H", sort=True):
-        cells = []
+        sizes = sorted({a + b for a, b in SHAPES[H]})  # outcomes per node at each stage
+        cells = [f"{sizes[0]}--{sizes[-1]}" if len(sizes) > 1 else str(sizes[0])]
         for lam in sorted(g.lam_ms):
             r = g[g.lam_ms == lam].iloc[0]
             cells.append(f"{f(r.volatility, 1, pct=True)} / {f(r.cash_share, 0, pct=True)}")
@@ -140,7 +154,7 @@ def table7(src: Path, out: Path) -> None:
             r = small[(small.date == d) & (small.method == method)].iloc[0]
             gap = "0" if method == "EF" else f(r.gap_bp, 2 if abs(r.gap_bp) < 10 else 0)
             cells.append(f"{int(r.iterations)} & {gap} & {f(r.time, 1)} & {code[r.status]}")
-        rows.append(f"{method.replace('zeta', '$\\zeta$')} & " + " & ".join(cells) + " \\\\")
+        rows.append(f"{algorithm(method)} & " + " & ".join(cells) + " \\\\")
     write(out, "table7_algorithms", rows)
     big = t[t.paths > 512]
     rows = []
@@ -164,7 +178,7 @@ def table8(src: Path, out: Path) -> None:
         ("Worst week", "worst_week", 1, True),
         ("Turnover per year ($\\times$ NAV)", "turnover", 1, False),
         ("Trading costs per year (bp)", None, 0, False),
-        ("Mean leverage", "leverage_mean", 2, False),
+        ("Mean leverage (risk-weighted)", "leverage_mean", 2, False),
         ("Weeks starting above a limit", "breach_freq", 0, True),
         ("Correlation with S\\&P 500", "sp500_corr", 2, False),
     ]

@@ -40,3 +40,5 @@ reports/*.blg
 reports/*.bbl
 reports/*.aux
 reports/*.out
+# PNG copies written by scripts/92_report_figures.py (the report uses the PDF files)
+reports/figures/*.png

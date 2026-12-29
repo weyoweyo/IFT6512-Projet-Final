@@ -1,9 +1,10 @@
-"""E4: the seven methods with the selected settings; Table 8, Figure 5.
+"""E4: the seven methods with the selected settings. Table 10 and Figure 5 of the report.
 
 Usage:  uv run python scripts/40_e4.py [--quick] [--processes 4]            validation only
-        uv run python scripts/40_e4.py --unlock-test                         the single test run
+        uv run python scripts/40_e4.py --unlock-test --skip-validation       the single test run
 The test run needs a frozen results/selected.json (scripts/30_select.py), the same code
-version, and the full validation runs of this script; it refuses to run a second time.
+version, and the full validation runs of this script; it refuses to run a second time. The
+submitted test run is done: to replay it in a new folder, use the notebook (RUN_TEST).
 """
 
 from spmm.cli import context, parser, show

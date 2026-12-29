@@ -1,7 +1,8 @@
 """E5 (optional): robustness of B1 and SP-CVaR with frozen settings; never used for selection.
 
 Usage:  uv run python scripts/50_e5.py [--quick] [--with-test]
---with-test also runs the test period, allowed only after the official E4 test run.
+It was never run and the report does not use it. --with-test would open the test period again:
+do not use it with the submitted results.
 """
 
 from spmm.cli import context, parser, show

@@ -5,8 +5,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.stats import norm
 
-from spmm.metrics import interval, max_drawdown, score, score_from, select, sharpe, tick_loss
+from spmm.metrics import (
+    interval,
+    max_drawdown,
+    score,
+    score_from,
+    select,
+    sharpe,
+    sharpe_difference_test,
+    tick_loss,
+)
 
 
 def test_drawdown_golden():
@@ -68,6 +78,21 @@ def test_tick_loss():
     assert tl.loss == pytest.approx(np.mean((pi - q) * (0.05 - hits)))
 
 
-def test_sharpe_scale():
+def test_sharpe_ratio_and_difference():
     e = np.array([0.01, -0.005] * 26)
     assert sharpe(e) == pytest.approx(np.sqrt(52) * e.mean() / e.std(ddof=1))
+    # Without lags, the test of the difference must agree with a leave-one-out (jackknife) standard error.
+    n, g = 356, np.random.default_rng(1)
+    common = g.standard_normal(n)
+    a = 0.003 + 0.02 * (common + g.standard_normal(n))
+    b = 0.001 + 0.01 * (common + g.standard_normal(n))
+
+    def difference(keep: np.ndarray) -> float:
+        return a[keep].mean() / a[keep].std() - b[keep].mean() / b[keep].std()
+
+    without_one = np.array([difference(np.arange(n) != i) for i in range(n)])
+    se = np.sqrt((n - 1) / n * ((without_one - without_one.mean()) ** 2).sum())
+    observed = difference(np.full(n, True))
+    gap, p = sharpe_difference_test(a, b, lags=0)
+    assert gap == pytest.approx(np.sqrt(52) * observed)
+    assert p == pytest.approx(2 * norm.sf(abs(observed) / se), abs=0.005)

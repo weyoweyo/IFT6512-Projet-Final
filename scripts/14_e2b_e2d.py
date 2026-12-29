@@ -1,4 +1,5 @@
-"""E2b (VSS and EVPI along the SP run of E2c) and E2d (VSS against fund size); Table 5.
+"""E2b (VSS and EVPI along the SP run of E2c) and E2d (VSS against fund size).
+Table 6 of the report.
 
 Usage:  uv run python scripts/14_e2b_e2d.py [--quick] [--processes 4]
 Writes results/e2b/ and results/e2d/. Needs the SP run of E2c.

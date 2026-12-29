@@ -1,4 +1,5 @@
-"""Rebuild every table (CSV and LaTeX) and figure (PDF and PNG) from results/ alone (spec 16 §6).
+"""Rebuild every table (CSV and LaTeX) and figure (PDF and PNG) from results/ (spec 16 §6).
+Tables 1 and 2 also need the prepared data (panel and signals).
 
 Usage:  uv run python scripts/90_report.py [--quick]
 Writes results/tables/ and results/figures/ (or results/quick/... with --quick).

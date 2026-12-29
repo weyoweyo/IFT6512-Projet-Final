@@ -1,8 +1,9 @@
-"""Rebuild the final report's tables, figures and PDF from a results folder, and show them.
+"""Rebuild the final report's tables, figures, quoted numbers and PDF from a results folder.
 
-Used by ``notebooks/run_project.ipynb``. The numbers shown are read from the LaTeX bodies written
+Used by ``notebooks/run_project.ipynb``. The tables shown are read from the LaTeX bodies written
 by ``91_report_tables.py`` (the files that the report includes), so they have the same rounding
-as the printed tables. Only the column heads are repeated here.
+as the printed tables. Only the column heads are repeated here. The figures come from
+``92_report_figures.py`` and the numbers quoted inside the sentences from ``93_report_numbers.py``.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from IPython.display import Image, Markdown, display
 
@@ -22,6 +24,7 @@ from spmm.report import tables as library_tables
 
 report_tables = importlib.import_module("91_report_tables")
 report_figures = importlib.import_module("92_report_figures")
+report_numbers = importlib.import_module("93_report_numbers")
 
 METHODS = report_tables.METHODS
 SOLVE = ["it.", "gap", "s", "status"]
@@ -31,7 +34,7 @@ class Report:
     """The report's content computed from ``root`` (raw results) and written under ``folder``."""
 
     def __init__(self, ctx, root: Path, folder: Path) -> None:
-        self.root, self.folder = root, folder
+        self.ctx, self.root, self.folder = ctx, root, folder
         self.csv = folder / "tables"
         self.tables, self.figures = folder / "report" / "tables", folder / "report" / "figures"
         library_tables.build_all(ctx.market, ctx.signals, root=root, out=self.csv)
@@ -65,11 +68,37 @@ class Report:
         columns = pd.MultiIndex.from_product([dates, SOLVE])
         self.table("Table 8. Three ways to solve Model 3 on 512-path trees", "table7_algorithms", columns)
         if (t.paths > 512).any():
-            columns = pd.MultiIndex.from_product([["EF", "PH adaptive ζ=0.1", "SDDP"], SOLVE])
+            columns = pd.MultiIndex.from_product([["EF", "PH adaptive, from 1×", "SDDP"], SOLVE])
             self.table("Table 8, bottom. Larger trees: date (number of paths)", "table7_large", columns)
         print(
             "status: C converged, L iteration limit, N disagreement not removed, W stopped at a wrong point"
         )
+
+    def numbers(self) -> pd.DataFrame:
+        """The numbers quoted inside the sentences of the report: this run beside the submitted one."""
+        keys = ["section", "statement"]
+        run = report_numbers.build(self.ctx, self.root, self.tables)
+        path = ROOT / "reports" / "tables" / report_numbers.NAME
+        submitted = pd.read_csv(path, dtype={"section": str}, keep_default_na=False)
+        table = submitted.merge(run[[*keys, "value"]], on=keys, how="left", suffixes=("", " of this run"))
+        new = run.merge(submitted[keys], on=keys, how="left", indicator=True).query("_merge == 'left_only'")
+        table = table.rename(columns={"value": "submitted", "value of this run": "this run"})
+        ours, theirs = table["this run"], table["submitted"]
+        clock = table.statement.str.contains("time")
+        same = np.isclose(ours, theirs, rtol=1e-6, atol=1e-6)
+        done = ours.notna() & ~clock
+        print(
+            f"{len(table)} numbers: {(done & same).sum()} reproduced, {(done & ~same).sum()} different, "
+            f"{ours.isna().sum()} not computed in this run, {clock.sum()} computing time (not compared)"
+        )
+        if self.ctx.quick:
+            print("a quick run is expected to differ: few dates, 26 weeks per backtest, small samples")
+        if len(new):
+            print(f"{len(new)} numbers of this run are not in the submitted list: {list(new.statement)}")
+        with pd.option_context("display.max_rows", None, "display.max_colwidth", None):
+            shown = table[[*keys, "submitted", "this run", "unit"]].astype(object).fillna("")
+            display(shown.set_index("section"))
+        return table
 
     def extra_figures(self) -> None:
         """Three figures of the package that are not in the report."""
@@ -113,6 +142,7 @@ def _plain(cell: str) -> str:
         ("\\&", "&"),
         ("{,}", ","),
         ("$-$", "−"),
+        ("--", "–"),
         ("$", ""),
     ):
         cell = cell.replace(tex, text)

@@ -1,4 +1,5 @@
-"""E2c: risk aversion lambda, with recourse and static, ten validation backtests; Figure 2.
+"""E2c: risk aversion lambda, with recourse and static, ten validation backtests.
+Table 7 and Figure 2 of the report.
 
 Usage:  uv run python scripts/13_e2c.py [--quick] [--processes 4]
 Writes results/e2c/ and selects lambda for SP-CVaR.

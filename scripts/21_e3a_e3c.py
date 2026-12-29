@@ -1,5 +1,5 @@
-"""E3a (extensive form, progressive hedging, SDDP; farmer test first) and E3c (tree quality);
-Table 7, Figures 3 and 4.
+"""E3a (extensive form, progressive hedging, SDDP; farmer test first) and E3c (tree quality).
+Table 8, Figures 3 and 4 of the report.
 
 Usage:  uv run python scripts/21_e3a_e3c.py [--quick] [--processes 4] [--only e3a|e3c]
 Writes results/e3a/ and results/e3c/.

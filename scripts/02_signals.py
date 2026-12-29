@@ -1,4 +1,5 @@
-"""Step 02: scores, sleeve portfolios, IC and alpha at every decision day (specs 02-08); Table 2.
+"""Step 02: scores, sleeve portfolios, IC and alpha at every decision day (specs 02-08).
+Tables 1 and 2 of the report.
 
 Usage:  uv run python scripts/02_signals.py [--rebuild]
 Writes data/processed/signals_<last date>_<hash>.npz and results/tables/table1_*, table2_*.

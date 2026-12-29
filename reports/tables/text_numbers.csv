@@ -1,0 +1,376 @@
+section,statement,value,unit
+2.1,burn-in decisions,296,
+2.1,burn-in decisions in stress,32.77027027,%
+2.1,validation decisions,365,
+2.1,validation decisions in stress,11,
+2.1,"bill rate of December 2019, monthly file, per year",1.678881019,%
+3,"worst (b, tau) against the best: VaR forecast loss",3.264404501,%
+3,weeks worse than the 5% VaR forecast,8.516483516,%
+3,"scenarios in the pool, first validation week",1372,
+3,"scenarios in the pool, last validation week",3129,
+3,mean size of the weighted mean of past weeks on the 24 dates,24.66435638,bp
+3,largest weighted mean of past weeks on the 24 dates,249.8749257,bp
+3,mean size of the forecast alpha on the 24 dates,2.415709556,bp
+4.3,"two-stage LP, N = 100: variables",14745,
+4.3,"two-stage LP, N = 100: constraints",8714,
+4.5,"tree LP, H = 3: variables",9873,
+4.5,"tree LP, H = 3: constraints",4607,
+5.1,VIX of the twelfth stress date,24.5,
+5.1,instruments whose volatility is best forecast with phi = 0.94,19,
+5.2,"99% quantile of the volatility multiplier, calm dates",1.379256636,x
+5.2,"99% quantile of the volatility multiplier, stress dates",1.587074551,x
+5.2,"breach probability without the constraint, calm",15.32063146,%
+5.2,"breach probability without the constraint, stress",28.73739364,%
+5.2,"form A, eps = 0.01: dates above eps",5,
+5.2,"form A, eps = 0.05: dates above eps",4,
+5.2,"form A, eps = 0.1: dates above eps",1,
+5.2,"form B, eps = 0.01: dates above eps",2,
+5.2,"form B, eps = 0.05: dates above eps",0,
+5.2,"form B, eps = 0.1: dates above eps",0,
+5.2,"breach probability of form B over form A, lowest",0.3187786862,x
+5.2,"breach probability of form B over form A, highest",0.54485902,x
+5.2,"cost of form B over form A, lowest",1.176558547,x
+5.2,"cost of form B over form A, highest",1.563758602,x
+5.2,"breach probability on stress over calm dates, lowest",1.704751914,x
+5.2,"breach probability on stress over calm dates, highest",3.956558487,x
+5.3,dates on which the best book from cash is empty,24,
+5.4,weeks with WS <= RP <= EEV,365,
+5.4,median VSS,7.264154556e-13,bp
+5.4,weeks with a VSS above 0.01 bp,12.32876712,%
+5.4,"correlation of the weekly returns of SP and B2, validation",0.9963285054,
+5.4,"correlation of the weekly returns of SP and B2, test",0.9970028473,
+5.4,"SP: cheapest way back inside the limits, per year",9.93549463,bp
+5.5,lambda = 0: weeks at a limit,60.54794521,%
+5.5,lambda = 0: median of the largest limit use,100,%
+5.5,lambda = 0: Sharpe ratio of the static version minus recourse,0.07321923836,
+5.5,"lambda = 0: Sharpe ratio, static minus recourse, p-value",0.4212302535,
+5.5,lambda = 0: yearly loss of the static version over recourse,0.3424152491,x
+5.5,lambda = 0.02: weeks at a limit,9.315068493,%
+5.5,lambda = 0.02: median of the largest limit use,77.12950017,%
+5.5,lambda = 0.02: Sharpe ratio of the static version minus recourse,0.1497221173,
+5.5,"lambda = 0.02: Sharpe ratio, static minus recourse, p-value",0.1381026984,
+5.5,lambda = 0.02: yearly loss of the static version over recourse,0.4110577927,x
+5.5,lambda = 0.05: weeks at a limit,1.369863014,%
+5.5,lambda = 0.05: median of the largest limit use,16.33430604,%
+5.5,lambda = 0.05: Sharpe ratio of the static version minus recourse,0.1240281482,
+5.5,"lambda = 0.05: Sharpe ratio, static minus recourse, p-value",0.2315560868,
+5.5,lambda = 0.05: yearly loss of the static version over recourse,0.5339041822,x
+5.5,lambda = 0.1: weeks at a limit,0,%
+5.5,lambda = 0.1: median of the largest limit use,0,%
+5.5,lambda = 0.2: weeks at a limit,0,%
+5.5,lambda = 0.2: median of the largest limit use,0,%
+5.5,SP-CVaR: weeks of 365 in which it would open a book from cash,4,
+5.5,SP-CVaR: empty weeks before the first position,15,
+5.5,SP-CVaR: mean leverage in 2013,2.024276518,x
+5.5,SP-CVaR: mean leverage in 2014,2.168319615,x
+5.5,SP-CVaR: mean leverage in 2015,1.58817464,x
+5.5,SP-CVaR: mean leverage in 2016,0.7774971909,x
+5.5,SP-CVaR: mean leverage in 2017,0.3114991353,x
+5.5,SP-CVaR: mean leverage in 2018,0.2333271508,x
+5.5,SP-CVaR: mean leverage in 2019,0.08093997915,x
+5.6,SDDP: fewest iterations,14,
+5.6,SDDP: most iterations,34,
+5.6,SDDP: longest time,2.345720375,s
+5.6,SDDP: largest gap,0.007885494343,bp
+5.6,"SDDP: first stop of the statistical test, earliest",2,iteration
+5.6,"SDDP: first stop of the statistical test, latest",7,iteration
+5.6,"adaptive PH, wrong stops: smallest gap",22.45559947,bp
+5.6,"adaptive PH, wrong stops: largest gap",57.24452222,bp
+5.6,"PH, runs that converged: largest gap in absolute value",0.0003321249493,bp
+5.6,"growth of the adaptive penalty, runs that converged, smallest",2.580426405,x
+5.6,"growth of the adaptive penalty, runs that converged, largest",88.3441696,x
+5.6,"growth of the adaptive penalty, runs that stopped at a wrong point, smallest",8582.781498,x
+5.6,"growth of the adaptive penalty, runs that stopped at a wrong point, largest",911834.7717,x
+5.6,trees of 8 whose best plan only earns the interest on cash,8,
+5.6,"lambda_ms = 0, 512 paths: dates whose best plan takes risk",2,
+5.6,"lambda_ms = 0, 512 paths: money in the sleeves on 2013-01-02, as a multiple of the wealth",2.628444305,x
+5.6,"lambda_ms = 0, 512 paths: money in the sleeves on 2015-08-26, as a multiple of the wealth",2.81178604,x
+5.6,"lambda_ms = 0, 512 paths: SDDP, fewest iterations",8,
+5.6,"lambda_ms = 0, 512 paths: SDDP, most iterations",29,
+5.6,"lambda_ms = 0, 512 paths: SDDP, largest gap",0.003830975721,bp
+5.6,"lambda_ms = 0, 512 paths: PH fixed, runs",12,
+5.6,"lambda_ms = 0, 512 paths: PH fixed, runs that converged",3,
+5.6,"lambda_ms = 0, 512 paths: PH fixed, runs that stopped at a wrong point",0,
+5.6,"lambda_ms = 0, 512 paths: PH fixed, largest gap in absolute value",127.4049751,bp
+5.6,"lambda_ms = 0, 512 paths: PH adaptive, runs",12,
+5.6,"lambda_ms = 0, 512 paths: PH adaptive, runs that converged",10,
+5.6,"lambda_ms = 0, 512 paths: PH adaptive, runs that stopped at a wrong point",0,
+5.6,"lambda_ms = 0, 512 paths: PH adaptive, largest gap in absolute value",0.005458996791,bp
+5.7,most sleeves held at the root of a tree,1,
+5.7,dates with the same sleeve on every tree,12,
+5.7,dates whose root holds only cash,3,
+5.7,dates whose root holds BETA,0,
+5.7,dates whose root holds TREND,8,
+5.7,dates whose root holds CARRY,0,
+5.7,dates whose root holds COUNTRY,0,
+5.7,dates whose root holds SECTOR,1,
+5.7,smallest mean weight of the sleeve held,1.776299464,x
+5.7,largest mean weight of the sleeve held,3.434268721,x
+5.7,largest spread of the weight across trees,1.390599669,%
+5.7,largest standard deviation of the optimal value,0.2790354904,bp
+5.7,trees of 240 whose root holds only cash at lambda_ms = 0.05,239,
+5.7,"settings (H, lambda_ms) always in cash",4,
+5.7,other settings that lost against cash,12,
+5.7,Model 3 at the setting of SP-MS: dates on which some trees take risk and others hold only cash,5,
+5.7,Model 3 at the setting of SP-MS: largest leverage asked by a tree,3.979150318,x
+5.7,"Model 3 at the setting of SP-MS, mean week: return against cash",-8.915999193,bp
+5.7,"Model 3 at the setting of SP-MS, mean week: gain expected by the model",7.428578501,bp
+5.7,"Model 3 at the setting of SP-MS, mean week: trading costs inside the sleeves",7.186971265,bp
+5.7,"Model 3 at the setting of SP-MS, mean week: cost of moving money between sleeves",0.502712006,bp
+5.7,"Model 3 at the setting of SP-MS, forecast minus the sleeves' costs: weeks only in cash",100,%
+5.7,draws other than the first,4,
+5.7,draws other than the first in which H = 3 scores better than H = 4,4,
+5.7,"lambda_ms = 0.05, H = 1, 8 outcomes per node: weeks only in cash",100,%
+5.7,"lambda_ms = 0.05, H = 2, 4 outcomes per node: weeks only in cash",4.395604396,%
+5.7,"lambda_ms = 0.05, H = 2, 8 outcomes per node: weeks only in cash",7.417582418,%
+5.7,"lambda_ms = 0.05, H = 2, 16 outcomes per node: weeks only in cash",100,%
+5.8,"validation, five random draws: B2, lowest Sharpe ratio",-0.04582310507,
+5.8,"validation, five random draws: B2, highest Sharpe ratio",-0.04219013943,
+5.8,"validation, five random draws: B2, lowest return per year",-3.214346108,%
+5.8,"validation, five random draws: B2, highest return per year",-3.128707857,%
+5.8,"validation, five random draws: B2, lowest weeks above a limit",46.84931507,%
+5.8,"validation, five random draws: B2, highest weeks above a limit",46.84931507,%
+5.8,"validation, five random draws: CC, lowest Sharpe ratio",-0.07892815953,
+5.8,"validation, five random draws: CC, highest Sharpe ratio",0.01863392406,
+5.8,"validation, five random draws: CC, lowest return per year",-3.35788003,%
+5.8,"validation, five random draws: CC, highest return per year",-1.290808266,%
+5.8,"validation, five random draws: CC, lowest weeks above a limit",9.04109589,%
+5.8,"validation, five random draws: CC, highest weeks above a limit",10.4109589,%
+5.8,"validation, five random draws: SP, lowest Sharpe ratio",-0.05510838672,
+5.8,"validation, five random draws: SP, highest Sharpe ratio",-0.0434446335,
+5.8,"validation, five random draws: SP, lowest return per year",-3.433052273,%
+5.8,"validation, five random draws: SP, highest return per year",-3.169545303,%
+5.8,"validation, five random draws: SP, lowest weeks above a limit",41.36986301,%
+5.8,"validation, five random draws: SP, highest weeks above a limit",42.46575342,%
+5.8,"validation, five random draws: SP-CVaR, lowest Sharpe ratio",-1.015027326,
+5.8,"validation, five random draws: SP-CVaR, highest Sharpe ratio",-0.3687350761,
+5.8,"validation, five random draws: SP-CVaR, lowest return per year",-2.749168693,%
+5.8,"validation, five random draws: SP-CVaR, highest return per year",-0.610868601,%
+5.8,"validation, five random draws: SP-CVaR, lowest weeks above a limit",0.2739726027,%
+5.8,"validation, five random draws: SP-CVaR, highest weeks above a limit",3.287671233,%
+5.8,"validation, five random draws: SP-MS, lowest Sharpe ratio",-0.7822428931,
+5.8,"validation, five random draws: SP-MS, highest Sharpe ratio",-0.03844653448,
+5.8,"validation, five random draws: SP-MS, lowest return per year",-4.242763674,%
+5.8,"validation, five random draws: SP-MS, highest return per year",0.07594625186,%
+5.8,"validation, five random draws: SP-MS, lowest weeks above a limit",10.95890411,%
+5.8,"validation, five random draws: SP-MS, highest weeks above a limit",18.63013699,%
+5.8,validation: return of cash per year,0.7019395498,%
+5.8,validation: decisions in stress weeks,11,
+5.8,validation: methods that earned more than cash,1,
+5.8,validation: methods with a loss,6,
+5.8,validation: B1 starts above a limit,49.31506849,%
+5.8,validation: B1 at a limit,51.23287671,%
+5.8,validation: B1 starts more than 5% above a limit,0,%
+5.8,"validation: B1, mean sum of all positions",2.561935893,x
+5.8,"validation: B1, share of Treasury futures in it",51.83471049,%
+5.8,validation: B2 starts above a limit,46.84931507,%
+5.8,validation: B2 at a limit,79.17808219,%
+5.8,validation: B2 starts more than 5% above a limit,17.26027397,%
+5.8,"validation: B2, mean sum of all positions",11.58086378,x
+5.8,"validation: B2, share of Treasury futures in it",85.34123527,%
+5.8,validation: B3 starts above a limit,8.767123288,%
+5.8,validation: B3 at a limit,9.589041096,%
+5.8,validation: B3 starts more than 5% above a limit,1.095890411,%
+5.8,"validation: B3, mean sum of all positions",9.87571325,x
+5.8,"validation: B3, share of Treasury futures in it",84.38736618,%
+5.8,validation: CC starts above a limit,10.4109589,%
+5.8,validation: CC at a limit,0,%
+5.8,validation: CC starts more than 5% above a limit,5.753424658,%
+5.8,"validation: CC, mean sum of all positions",10.560626,x
+5.8,"validation: CC, share of Treasury futures in it",87.23569874,%
+5.8,validation: SP starts above a limit,41.64383562,%
+5.8,validation: SP at a limit,60.54794521,%
+5.8,validation: SP starts more than 5% above a limit,15.34246575,%
+5.8,"validation: SP, mean sum of all positions",11.50822215,x
+5.8,"validation: SP, share of Treasury futures in it",85.47596637,%
+5.8,validation: SP-CVaR starts above a limit,3.287671233,%
+5.8,validation: SP-CVaR at a limit,1.369863014,%
+5.8,validation: SP-CVaR starts more than 5% above a limit,0.2739726027,%
+5.8,"validation: SP-CVaR, mean sum of all positions",2.753957743,x
+5.8,"validation: SP-CVaR, share of Treasury futures in it",74.15499608,%
+5.8,validation: SP-MS starts above a limit,13.42465753,%
+5.8,validation: SP-MS at a limit,14.79452055,%
+5.8,validation: SP-MS starts more than 5% above a limit,1.369863014,%
+5.8,"validation: SP-MS, mean sum of all positions",6.550170761,x
+5.8,"validation: SP-MS, share of Treasury futures in it",76.89575921,%
+5.8,"validation: forced sales, largest cost per year of a method",10.81166981,bp
+5.8,"validation: CC, its own breach event with the realized week",3.021978022,%
+5.8,validation: Sharpe ratio of CC in calm weeks,-0.02737410553,
+5.8,validation: Sharpe ratio of CC in stress weeks,0.9842804285,
+5.8,validation: Sharpe ratio of SP in calm weeks,-0.04552732743,
+5.8,validation: Sharpe ratio of SP in stress weeks,-0.1018028327,
+5.8,validation: Sharpe ratio of CC minus B1,0.4008080372,
+5.8,"validation: Sharpe ratio of CC minus B1, p-value",0.2312924778,
+5.8,validation: Sharpe ratio of CC minus B2,0.05335665037,
+5.8,"validation: Sharpe ratio of CC minus B2, p-value",0.6428820728,
+5.8,validation: Sharpe ratio of CC minus B3,-0.1499197735,
+5.8,"validation: Sharpe ratio of CC minus B3, p-value",0.6021310681,
+5.8,validation: Sharpe ratio of CC minus SP,0.0566113321,
+5.8,"validation: Sharpe ratio of CC minus SP, p-value",0.6159224289,
+5.8,validation: Sharpe ratio of CC minus SP-CVaR,0.6931087628,
+5.8,"validation: Sharpe ratio of CC minus SP-CVaR, p-value",0.1322515473,
+5.8,validation: Sharpe ratio of CC minus SP-MS,0.4281654645,
+5.8,"validation: Sharpe ratio of CC minus SP-MS, p-value",0.270604619,
+5.8,validation: Sharpe ratio of SP minus B2,-0.003254681732,
+5.8,"validation: Sharpe ratio of SP minus B2, p-value",0.9135574191,
+5.8,validation: pairs of methods,21,
+5.8,"validation: smallest p-value of a pair, corrected for the number of pairs",0.4711281421,
+5.8,test: return of cash per year,2.811576048,%
+5.8,test: decisions in stress weeks,70,
+5.8,test: methods that earned more than cash,2,
+5.8,test: methods with a loss,0,
+5.8,test: B1 starts above a limit,48.31460674,%
+5.8,test: B1 at a limit,66.29213483,%
+5.8,test: B1 starts more than 5% above a limit,1.966292135,%
+5.8,"test: B1, mean sum of all positions",2.148935778,x
+5.8,"test: B1, share of Treasury futures in it",40.66234929,%
+5.8,test: B2 starts above a limit,41.01123596,%
+5.8,test: B2 at a limit,79.49438202,%
+5.8,test: B2 starts more than 5% above a limit,18.53932584,%
+5.8,"test: B2, mean sum of all positions",7.997839588,x
+5.8,"test: B2, share of Treasury futures in it",80.89674018,%
+5.8,test: B3 starts above a limit,3.370786517,%
+5.8,test: B3 at a limit,2.247191011,%
+5.8,test: B3 starts more than 5% above a limit,1.685393258,%
+5.8,"test: B3, mean sum of all positions",4.894923145,x
+5.8,"test: B3, share of Treasury futures in it",76.70720884,%
+5.8,test: CC starts above a limit,6.179775281,%
+5.8,test: CC at a limit,0,%
+5.8,test: CC starts more than 5% above a limit,4.494382022,%
+5.8,"test: CC, mean sum of all positions",5.263956807,x
+5.8,"test: CC, share of Treasury futures in it",77.82202699,%
+5.8,test: SP starts above a limit,36.23595506,%
+5.8,test: SP at a limit,66.01123596,%
+5.8,test: SP starts more than 5% above a limit,16.01123596,%
+5.8,"test: SP, mean sum of all positions",7.546717584,x
+5.8,"test: SP, share of Treasury futures in it",79.9635342,%
+5.8,test: SP-CVaR starts above a limit,0,%
+5.8,test: SP-CVaR at a limit,0,%
+5.8,test: SP-CVaR starts more than 5% above a limit,0,%
+5.8,"test: SP-CVaR, mean sum of all positions",1.438245897,x
+5.8,"test: SP-CVaR, share of Treasury futures in it",79.21798207,%
+5.8,test: SP-MS starts above a limit,6.460674157,%
+5.8,test: SP-MS at a limit,9.550561798,%
+5.8,test: SP-MS starts more than 5% above a limit,2.808988764,%
+5.8,"test: SP-MS, mean sum of all positions",3.367134899,x
+5.8,"test: SP-MS, share of Treasury futures in it",77.87847314,%
+5.8,"test: forced sales, largest cost per year of a method",11.1572358,bp
+5.8,"test: CC, its own breach event with the realized week",1.404494382,%
+5.8,test: Sharpe ratio of CC in calm weeks,0.2013199924,
+5.8,test: Sharpe ratio of CC in stress weeks,0.9112972779,
+5.8,test: Sharpe ratio of SP in calm weeks,-0.0773563461,
+5.8,test: Sharpe ratio of SP in stress weeks,0.6080102831,
+5.8,test: Sharpe ratio of CC minus B1,0.6725787082,
+5.8,"test: Sharpe ratio of CC minus B1, p-value",0.06300515479,
+5.8,test: Sharpe ratio of CC minus B2,0.3108706647,
+5.8,"test: Sharpe ratio of CC minus B2, p-value",0.04697615842,
+5.8,test: Sharpe ratio of CC minus B3,0.1970681625,
+5.8,"test: Sharpe ratio of CC minus B3, p-value",0.4117609635,
+5.8,test: Sharpe ratio of CC minus SP,0.2885643635,
+5.8,"test: Sharpe ratio of CC minus SP, p-value",0.06023361738,
+5.8,test: Sharpe ratio of CC minus SP-CVaR,1.109058367,
+5.8,"test: Sharpe ratio of CC minus SP-CVaR, p-value",0.008724701947,
+5.8,test: Sharpe ratio of CC minus SP-MS,0.4758649474,
+5.8,"test: Sharpe ratio of CC minus SP-MS, p-value",0.2157864056,
+5.8,test: Sharpe ratio of SP minus B2,0.02230630112,
+5.8,"test: Sharpe ratio of SP minus B2, p-value",0.4161100882,
+5.8,test: pairs of methods,21,
+5.8,"test: smallest p-value of a pair, corrected for the number of pairs",0.1832187409,
+5.8,B1: return in the calendar year 2020,6.970856492,%
+5.8,B1: return in the calendar year 2021,-6.619654369,%
+5.8,B1: return in the calendar year 2022,-6.092669193,%
+5.8,B1: return in the calendar year 2023,-7.588911861,%
+5.8,B1: return in the calendar year 2024,5.176954804,%
+5.8,B1: return in the calendar year 2025,4.69175107,%
+5.8,B1: return in the calendar year 2026,7.791018032,%
+5.8,B2: return in the calendar year 2020,31.91728933,%
+5.8,B2: return in the calendar year 2021,-17.95171489,%
+5.8,B2: return in the calendar year 2022,-17.22594657,%
+5.8,B2: return in the calendar year 2023,-16.79094857,%
+5.8,B2: return in the calendar year 2024,11.35441898,%
+5.8,B2: return in the calendar year 2025,50.43419577,%
+5.8,B2: return in the calendar year 2026,-14.97212484,%
+5.8,B3: return in the calendar year 2020,20.64099349,%
+5.8,B3: return in the calendar year 2021,-9.06086262,%
+5.8,B3: return in the calendar year 2022,-6.356708863,%
+5.8,B3: return in the calendar year 2023,-5.176685865,%
+5.8,B3: return in the calendar year 2024,13.74582652,%
+5.8,B3: return in the calendar year 2025,15.87047512,%
+5.8,B3: return in the calendar year 2026,3.247709679,%
+5.8,CC: return in the calendar year 2020,43.38347386,%
+5.8,CC: return in the calendar year 2021,-19.42155725,%
+5.8,CC: return in the calendar year 2022,9.62199428,%
+5.8,CC: return in the calendar year 2023,-15.40932487,%
+5.8,CC: return in the calendar year 2024,3.990984263,%
+5.8,CC: return in the calendar year 2025,56.11581244,%
+5.8,CC: return in the calendar year 2026,2.782363429,%
+5.8,CC: return over the other years of the test together,-20.13557882,%
+5.8,"CC: gain from treasury futures in 2020, share of NAV",31.78856463,%
+5.8,"CC: gain from commodities in 2020, share of NAV",6.966039527,%
+5.8,"CC: gain from gold and silver in 2020, share of NAV",8.175025587,%
+5.8,"CC: gain from all instruments in 2020, share of NAV",39.47546485,%
+5.8,"CC: gain from treasury futures in 2025, share of NAV",4.4987702,%
+5.8,"CC: gain from commodities in 2025, share of NAV",29.19434613,%
+5.8,"CC: gain from gold and silver in 2025, share of NAV",31.97325542,%
+5.8,"CC: gain from all instruments in 2025, share of NAV",43.48900856,%
+5.8,SP: return in the calendar year 2020,37.05655828,%
+5.8,SP: return in the calendar year 2021,-16.31495663,%
+5.8,SP: return in the calendar year 2022,-17.58005039,%
+5.8,SP: return in the calendar year 2023,-18.4700656,%
+5.8,SP: return in the calendar year 2024,9.188095142,%
+5.8,SP: return in the calendar year 2025,52.72981298,%
+5.8,SP: return in the calendar year 2026,-13.6534914,%
+5.8,SP: return over the other years of the test together,-46.98273082,%
+5.8,"SP: gain from treasury futures in 2020, share of NAV",35.56193166,%
+5.8,"SP: gain from commodities in 2020, share of NAV",4.8646873,%
+5.8,"SP: gain from gold and silver in 2020, share of NAV",14.68705441,%
+5.8,"SP: gain from all instruments in 2020, share of NAV",35.7971341,%
+5.8,"SP: gain from treasury futures in 2025, share of NAV",10.23438371,%
+5.8,"SP: gain from commodities in 2025, share of NAV",27.67861833,%
+5.8,"SP: gain from gold and silver in 2025, share of NAV",31.28231417,%
+5.8,"SP: gain from all instruments in 2025, share of NAV",42.23933799,%
+5.8,SP-CVaR: return in the calendar year 2020,0.7964807274,%
+5.8,SP-CVaR: return in the calendar year 2021,-3.799116163,%
+5.8,SP-CVaR: return in the calendar year 2022,-0.7392505824,%
+5.8,SP-CVaR: return in the calendar year 2023,4.509295792,%
+5.8,SP-CVaR: return in the calendar year 2024,6.092510405,%
+5.8,SP-CVaR: return in the calendar year 2025,3.900012082,%
+5.8,SP-CVaR: return in the calendar year 2026,2.622321607,%
+5.8,SP-MS: return in the calendar year 2020,8.419435415,%
+5.8,SP-MS: return in the calendar year 2021,-8.986631869,%
+5.8,SP-MS: return in the calendar year 2022,12.627431,%
+5.8,SP-MS: return in the calendar year 2023,-13.42145055,%
+5.8,SP-MS: return in the calendar year 2024,5.791991943,%
+5.8,SP-MS: return in the calendar year 2025,4.203353638,%
+5.8,SP-MS: return in the calendar year 2026,0.2139567117,%
+5.8,SP-MS: weeks of 2019 in which the multistage model holds only cash,0,%
+5.8,SP-MS: weeks of 2020 in which the multistage model holds only cash,0,%
+5.8,SP-MS: weeks of 2021 in which the multistage model holds only cash,0,%
+5.8,SP-MS: weeks of 2022 in which the multistage model holds only cash,0,%
+5.8,SP-MS: weeks of 2023 in which the multistage model holds only cash,34.61538462,%
+5.8,SP-MS: weeks of 2024 in which the multistage model holds only cash,100,%
+5.8,SP-MS: weeks of 2025 in which the multistage model holds only cash,100,%
+5.8,SP-MS: weeks of 2026 in which the multistage model holds only cash,90.47619048,%
+5.8,"validation: B1, weeks of 365 in which a limit cuts the whole book",363,
+5.8,"validation: B1, mean factor of the cut",2.094663267,x
+5.8,"validation: CC, weeks that start above a limit",38,
+5.8,"validation: CC, of which above the limit on net Treasury exposure",36,
+5.8,validation: B1 reaches the limit on capital,51.23287671,%
+5.8,validation: SP reaches the limit on net Treasury exposure,45.47945205,%
+5.8,validation: SP reaches the limit on capital,24.10958904,%
+6,unexplained return of ZN=F on 2013-12-17,-104.5814994,bp
+6,unexplained return of ZN=F on 2015-09-15,-51.04330004,bp
+6,unexplained return of ZB=F on 2013-12-17,-111.6283271,bp
+6,unexplained return of ZB=F on 2015-09-15,-124.7879899,bp
+6,validation: effect of the missed contract changes on the NAV of B1,-0.210706004,%
+6,validation: effect of the missed contract changes on the NAV of B2,-2.543084245,%
+6,validation: effect of the missed contract changes on the NAV of B3,-0.6760572016,%
+6,validation: effect of the missed contract changes on the NAV of CC,-2.239250492,%
+6,validation: effect of the missed contract changes on the NAV of SP,-2.513475092,%
+6,validation: effect of the missed contract changes on the NAV of SP-CVaR,0.09141190288,%
+6,validation: effect of the missed contract changes on the NAV of SP-MS,0.3875265674,%
+6,validation: methods whose rank by Sharpe ratio changes without them,0,
+6,validation: methods whose rank by return per year changes without them,2,
+6,"validation: B3, expected gain of the week over its volatility, mean",4.499334292,%
+6,"validation: CC, expected gain of the week over its volatility, mean",3.46853002,%
+6,"validation: SP-CVaR, expected gain of the week over its volatility, mean",5.616508333,%

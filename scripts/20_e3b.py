@@ -1,4 +1,5 @@
 """E3b: value of stages, weekly sleeve-level simulation over (H, lambda_ms) (spec 15 E3b, D21).
+Table 9 of the report.
 
 Usage:  uv run python scripts/20_e3b.py [--quick] [--processes 4]
 Writes results/e3b/ and selects H and lambda_ms. Run before E3a and E3c (D21).

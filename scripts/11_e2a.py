@@ -1,4 +1,5 @@
-"""E2a: sample size N of the two-stage model on the 24 dates (spec 12 §8); Table 4, Figure 1.
+"""E2a: sample size N of the two-stage model on the 24 dates (spec 12 §8).
+Table 5 and Figure 1 of the report.
 
 Usage:  uv run python scripts/11_e2a.py [--quick] [--processes 4]
 Writes results/e2a/ (raw.csv, summary.csv, choice.json) and selects N.
