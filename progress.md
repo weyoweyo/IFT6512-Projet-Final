@@ -15,7 +15,7 @@ Last updated: 2026-12-29, evening (after commit 2b97603).
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. **The notebook is not committed**: the local copy has `QUICK = False` and outputs with local paths; the repository keeps the clean version (`QUICK = True`, no outputs) |
 | Deadline | End of December 2026 |
-| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, repository URL, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The commit hash in the report is that of the commit made after these edits (a commit that changes only `reports/` keeps the code version) |
+| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The commit hash in the report is that of the commit made after these edits (a commit that changes only `reports/` keeps the code version) |
 
 ## 2. Waiting on the author
 
