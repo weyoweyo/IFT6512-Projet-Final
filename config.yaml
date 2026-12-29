@@ -1,0 +1,188 @@
+# Every parameter of the project, with its source.
+# [IR] interim report; D<n> a documented refinement (docs/specs/README.md); spec NN = design memo.
+# No number used by the models is typed anywhere else in the code.
+
+fund:
+  nav: 100000000.0                     # [IR] NAV in dollars
+  n_instruments: 30                 # [IR Table 3]
+
+sample:
+  calendar_ticker: SPY              # spec 01 §4: trading calendar
+  history_start: "1995-01-01"       # spec 01 §2: start of each download
+  start: "2007-05-01"               # [IR §2.1]
+  end: "2026-10-30"                 # [IR §2.1]; rows after are dropped
+  first_full_day: "2007-07-16"      # spec 09 §1: first day with all 30 standardized returns
+  download_end: "2026-12-28"        # exclusive end passed to the Yahoo download
+
+periods:                            # spec 15 §1: a decision belongs to the period of its execution day
+  validation_start: "2013-01-01"
+  validation_end: "2019-12-31"
+  test_start: "2020-01-01"
+  first_ic_week: "2008-06-01"       # spec 03 §4: first decision day on or after this date
+
+regime:
+  vix_stress: 25.0                  # [IR §2.1]
+
+vol:
+  phi: 0.94                         # [IR §2.2]
+  warmup_days: 60                   # spec 02 §1
+  floor_median_share: 0.5           # D3
+  floor_min_days: 250               # D3
+  floor_annual: 0.01                # D3: 1% a year
+  phi_check_grid: [0.90, 0.94, 0.97]  # spec 02 §5
+  phi_check_start: "2008-01-01"
+  phi_check_end: "2012-12-31"
+
+cov:
+  window: 504                       # spec 02 §4
+
+roll:                               # D1
+  beta_window: 250
+  beta_min_obs: 120
+  zero_dt: 0.003968253968253968     # 1/252
+  financing_maturity: 0.25
+
+sleeves:                            # D6, specs 04-08
+  vol_target: 0.10
+  score_clip: 2.0                   # [IR]
+  beta_tol: 1.0e-10
+  beta_max_sweeps: 500
+  trend_horizons: [21, 63, 252]
+  trend_normaliser: 0.7981
+  country_mom: [21, 252]
+  country_val: [252, 1260]
+  sector_windows: [126, 252]
+  carry_rf_window: 21
+  carry_dy_days: 365
+  carry_quanto_window: 252
+  carry_roll_window: 252
+  carry_curve_lag: 5
+  carry_h: 0.25
+
+alpha:                              # D4, D5
+  theta: 0.5
+  ic_prior_weeks: 520
+
+scenarios:                          # spec 09, D7, D8, D18
+  steps: 6
+  multiplier_cap: 3.0               # [IR §2.2]
+  b_grid: [0.15, 0.30, 0.50, .inf]
+  tau_grid: [504, 1260, 2520, .inf]
+  b_default: 0.30
+  tau_default: 1260
+  var_level: 0.05                   # E0: 5% VaR of the B1 book
+
+limits:                             # [IR Table 4], spec 10
+  sigma_ref: 0.15
+  leverage: 4.0
+  c_min: 0.10
+  class_cap: 1.5
+  currency_cap: 0.5
+  long_etf_margin: 1.0
+  short_etf_margin: 0.5
+  futures_margin_multiplier: 1.0    # E5 robustness: futures margins doubled
+
+liquidity:                          # [IR Table 4], D9, D10
+  adv_window: 60
+  trade_share: 0.10
+  position_multiple: 5.0
+  risk_cap: 0.5                     # D10: at most 0.5/omega in one instrument
+  risk_cap_enabled: true
+
+costs:                              # spec 10 §6-7, D12
+  etf_fee_per_share: 0.005
+  etf_tick: 0.005                   # half a cent: minimum half-spread in dollars
+  futures_fee_per_contract: 2.50
+  impact_k: 0.7
+  allowance_trade_share_of_nav: 0.01
+  allowance_cap_adv_share: 0.10
+  short_fee_annual: 0.005           # [IR §3]
+  cost_multiplier: 1.0              # E5 robustness
+
+penalties:
+  M: 0.05                           # [IR §2.3.2]
+  M0: 1.0                           # D11
+
+risk:
+  beta: 0.95                        # [IR]
+  lambda_default: 0.05              # SP-CVaR lambda until E2c selects it
+  epsilon_default: 0.05             # CC eps until the grid selects it
+  lambda_mv_default: 10.0           # B3 lambda_mv until the grid selects it
+  lambda_grid: [0.0, 0.02, 0.05, 0.1, 0.2]
+  epsilon_grid: [0.01, 0.05, 0.10]
+  lambda_mv_grid: [2.0, 5.0, 10.0, 20.0, 50.0]
+
+saa:
+  n_grid: [100, 250, 500, 1000, 2000]
+  replications: 20
+  n_chance: 250
+  lambda_study: 0.05
+  gap_bp: 0.5
+  time_s: 10.0
+  n_default: 250                    # used until E2a has selected N
+
+solver:
+  lp_tolerance: 1.0e-8
+  ipm_min_scenarios: 1000000         # dual simplex at every size: IPM without crossover was 8.6 bp off, and slower (progress.md)
+  mip_gap: 1.0e-4
+  mip_time_experiment: 300.0
+  mip_time_backtest: 60.0
+  mip_backtest_max_median_s: 20.0   # spec 15 E1
+  threads: 1
+
+multistage:                         # spec 13, D14, D15, D19
+  horizon: 3
+  horizon_grid: [1, 2, 3, 4]
+  outcomes_per_regime: 4
+  lambda_ms: 0.05                   # default until E3b selects it (D21)
+  lambda_ms_grid: [0.0, 0.01, 0.02, 0.05]   # D21: selected with H in E3b
+  w0: 10000.0
+  max_redraws: 50
+  min_leverage_cap: 0.05
+
+ph:
+  tolerance: 1.0e-5
+  max_iter: 500
+  fixed_multipliers: [0.1, 1.0, 10.0]
+  zeta_grid: [0.01, 0.10, 0.50]
+  zeta_ref: 0.10
+  gamma1: 1.0e-5
+  gamma2: 0.01
+  gamma3: 0.25
+  sigma: 1.0e-5
+  alpha: 0.95
+  theta: 1.09
+  nu: 0.1
+  beta: 1.1
+  eta: 1.25
+  wrong_rel: 0.001
+
+sddp:
+  paths_per_iter: 8
+  stop_gap_bp: 0.01
+  max_iter: 300
+  ub_every: 1
+
+b1:
+  vol_target: 0.10                  # [IR §3.1]
+
+selection:                          # D17, spec 15
+  admissible_vol_share: 0.5
+  epsilon_factor: 2.0
+  tie: 1.0e-6
+
+seeds:
+  base: 6512
+
+experiments:                        # spec 15
+  calm_years: [2013, 2018]          # calm dates: first decision day on or after 1 Jan and 1 Jul of these years
+  n_stress_dates: 12                # the 12 highest-VIX validation decision days
+  e2d_navs: [1.0e+8, 1.0e+9, 5.0e+9]
+  e3a_dates: ["2013-01-02", "2018-01-03", "2015-08-26", "2018-12-26"]
+  e3a_large_dates: ["2013-01-02", "2015-08-26"]
+  e3a_large_per_regime: [6, 8]
+  e3c_dates: ["2013-01-02", "2014-01-08", "2015-01-07", "2016-01-06", "2017-01-04", "2018-01-03",
+              "2018-12-26", "2015-08-26", "2018-02-07", "2016-01-20", "2016-02-10", "2015-09-09"]
+  e3c_trees: 20
+  e5_nav: 1.0e+9
+  processes: 4                      # worker processes for independent dates and backtests

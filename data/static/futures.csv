@@ -1,0 +1,7 @@
+ticker,dollars_per_point,tick_points,margin_ratio,roll_anchor,proxy,zero_maturity,source
+ES=F,50,0.25,0.06,third_friday,SPY,,from memory - verify at CME
+NKD=F,5,5,0.06,second_friday,EWJ,,from memory - verify at CME
+ZT=F,2000,0.00390625,0.006,last_business_day,zero,2,from memory - verify at CME
+ZF=F,1000,0.0078125,0.012,last_business_day,zero,4,from memory - verify at CME
+ZN=F,1000,0.015625,0.02,last_business_day_minus_7,zero,7,from memory - verify at CME
+ZB=F,1000,0.03125,0.04,last_business_day_minus_7,zero,15,from memory - verify at CME

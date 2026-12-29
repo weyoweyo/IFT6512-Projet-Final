@@ -1,0 +1,330 @@
+{
+  "files": {
+    "fed/feds200628.csv": {
+      "downloaded_utc": "2026-12-29T02:33:08Z",
+      "sha256": "0f99ff4155d398351baed2413037ef511bd54991757fe27657d446f39d7d3614",
+      "source": "https://www.federalreserve.gov/data/yield-curve-tables/feds200628.csv"
+    },
+    "french/F-F_Research_Data_Factors_CSV.zip": {
+      "downloaded_utc": "2026-12-29T02:33:02Z",
+      "sha256": "f1a8f8fbe751f733e5d4382744cbf0732160a288f10af8aba400867d8fa029ba",
+      "source": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip"
+    },
+    "yahoo/CL_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:02Z",
+      "first": "2000-08-23",
+      "last": "2026-12-28",
+      "rows": 6615,
+      "sha256": "4a3ea85dd937dc8542aa1342bb6c8c6d827cc764cfd509edc207b29168352e07",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "CL=F"
+    },
+    "yahoo/DBA.csv": {
+      "downloaded_utc": "2026-12-29T02:33:00Z",
+      "first": "2007-01-05",
+      "last": "2026-12-24",
+      "rows": 5025,
+      "sha256": "3e6ee187aafe2b08014f71ff041512e27f54b91cc71856824abb3fd2bd6307f1",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "DBA"
+    },
+    "yahoo/DBB.csv": {
+      "downloaded_utc": "2026-12-29T02:32:59Z",
+      "first": "2007-01-05",
+      "last": "2026-12-24",
+      "rows": 5025,
+      "sha256": "452e592af08b6f4f12b49847b39bc1684f6c78663a5db852da3e39979b2ff2cb",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "DBB"
+    },
+    "yahoo/ES_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:00Z",
+      "first": "2000-09-18",
+      "last": "2026-12-28",
+      "rows": 6634,
+      "sha256": "cd979f31ab58db4617c21398e91cdd5fb45cd9146f71f2b119d0e75226058912",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "ES=F"
+    },
+    "yahoo/EWA.csv": {
+      "downloaded_utc": "2026-12-29T02:32:57Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "92c9525970e8c94c603ad027006371bf78ba3aedf7441051a5e1d0e5ce5b8886",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWA"
+    },
+    "yahoo/EWC.csv": {
+      "downloaded_utc": "2026-12-29T02:32:56Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "6ad5b3021953e9fb3e4e58ba63497634f3cfbe68f0990036ab8eac984882d3cc",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWC"
+    },
+    "yahoo/EWG.csv": {
+      "downloaded_utc": "2026-12-29T02:32:56Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "e4f70c576507a2a603498bf15c2fd3b89ffe9d48375aee5db812dd5915d3ec1a",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWG"
+    },
+    "yahoo/EWH.csv": {
+      "downloaded_utc": "2026-12-29T02:32:57Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "348d32226d2c6f74dd669db6648fce0004fcf8f3b8e53812e06788aa1a31b057",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWH"
+    },
+    "yahoo/EWJ.csv": {
+      "downloaded_utc": "2026-12-29T02:33:01Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "e9a402ffaf03841f75c1e4b37d8ac7ed0523049f5682612b9e21807e727945f8",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWJ"
+    },
+    "yahoo/EWS.csv": {
+      "downloaded_utc": "2026-12-29T02:32:57Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "c6e6a001c2c302969fbf596999fd02cf6a47257b4d67aea53f8f5c4be2eae547",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWS"
+    },
+    "yahoo/EWT.csv": {
+      "downloaded_utc": "2026-12-29T02:32:58Z",
+      "first": "2000-06-23",
+      "last": "2026-12-24",
+      "rows": 6666,
+      "sha256": "d5c7bc23465c4a735205484740056a425847a19f5cff42bc34be2968023e8105",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWT"
+    },
+    "yahoo/EWU.csv": {
+      "downloaded_utc": "2026-12-29T02:32:57Z",
+      "first": "1996-03-18",
+      "last": "2026-12-24",
+      "rows": 7744,
+      "sha256": "46cc53833061a3ae265bc986cbb3b949ad96a17cff60e0dcc08a4c4e451926d9",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWU"
+    },
+    "yahoo/EWY.csv": {
+      "downloaded_utc": "2026-12-29T02:32:58Z",
+      "first": "2000-05-12",
+      "last": "2026-12-24",
+      "rows": 6695,
+      "sha256": "4861adefb6d34551dea6b35d473df37a4ef4f6aac4a69f6762bb9d9d843bd945",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "EWY"
+    },
+    "yahoo/FXI.csv": {
+      "downloaded_utc": "2026-12-29T02:32:58Z",
+      "first": "2004-10-08",
+      "last": "2026-12-24",
+      "rows": 5589,
+      "sha256": "547508e9d6f3c475c1e8dc0cec901cc5e9cd16b5c4ec02fc3de8fa368b77e040",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "FXI"
+    },
+    "yahoo/GLD.csv": {
+      "downloaded_utc": "2026-12-29T02:32:59Z",
+      "first": "2004-11-18",
+      "last": "2026-12-24",
+      "rows": 5560,
+      "sha256": "209c7c05ebbcebfbb8ed6214e7b6e735a43480f39a1123b1a261d0c8309e87c1",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "GLD"
+    },
+    "yahoo/NG_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:02Z",
+      "first": "2000-08-30",
+      "last": "2026-12-28",
+      "rows": 6612,
+      "sha256": "6ecd22595a269c707b42516f1b9e785aa1f61fe0e1de9ac79ed31a6c6a95ef4c",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "NG=F"
+    },
+    "yahoo/NKD_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:00Z",
+      "first": "2004-02-17",
+      "last": "2026-12-28",
+      "rows": 5754,
+      "sha256": "6500e5f3e7ffc9371e29c0bbae8d31c06d31366356dfb1e15b052860c3cb70c5",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "NKD=F"
+    },
+    "yahoo/SLV.csv": {
+      "downloaded_utc": "2026-12-29T02:32:59Z",
+      "first": "2006-04-28",
+      "last": "2026-12-24",
+      "rows": 5198,
+      "sha256": "295f228c7a96a9120660b2f82037db34ebf430196f7e35683dff06909952aa02",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "SLV"
+    },
+    "yahoo/SPY.csv": {
+      "downloaded_utc": "2026-12-29T02:33:01Z",
+      "first": "1995-01-03",
+      "last": "2026-12-24",
+      "rows": 8049,
+      "sha256": "9817e67f12a2000d0972a8d39ce0cc6a49ee25abf25b1f3ad51c8dca366133cb",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "SPY"
+    },
+    "yahoo/UNG.csv": {
+      "downloaded_utc": "2026-12-29T02:32:59Z",
+      "first": "2007-04-18",
+      "last": "2026-12-24",
+      "rows": 4955,
+      "sha256": "b7bbd994e59fc04964e2be208add37dbc2384ba498134c4e9777de96759f802e",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "UNG"
+    },
+    "yahoo/USO.csv": {
+      "downloaded_utc": "2026-12-29T02:32:59Z",
+      "first": "2006-04-10",
+      "last": "2026-12-24",
+      "rows": 5211,
+      "sha256": "961245b70a5434e201e767ffc77a71bfb4e19202b45a9115ad34a3b935431b1a",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "USO"
+    },
+    "yahoo/VIX.csv": {
+      "downloaded_utc": "2026-12-29T02:33:02Z",
+      "first": "1995-01-03",
+      "last": "2026-12-25",
+      "rows": 8053,
+      "sha256": "14e0339b6fcf4b51c86e08163cf31c48dded2c1a6741b44aad4f28a273f093c6",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "^VIX"
+    },
+    "yahoo/XLB.csv": {
+      "downloaded_utc": "2026-12-29T02:32:56Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "454f5aeeea23b7d7d5f5cf72d89ad92b3867900a1e1724a619a14c39dfd73d7f",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLB"
+    },
+    "yahoo/XLE.csv": {
+      "downloaded_utc": "2026-12-29T02:32:54Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "69d3bde3deb141316bd854f0836d9ce33fea6f9c5c904783102c1eb13b669a3b",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLE"
+    },
+    "yahoo/XLF.csv": {
+      "downloaded_utc": "2026-12-29T02:32:54Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "3e7e7daa7dbd1d0a3cce370053347f3c720f684730a8ddcfe3ad733c78db1314",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLF"
+    },
+    "yahoo/XLI.csv": {
+      "downloaded_utc": "2026-12-29T02:32:55Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "6bd127fd59247311c3358b7f5ff56163d510fa12b479e74770f58003253142c0",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLI"
+    },
+    "yahoo/XLK.csv": {
+      "downloaded_utc": "2026-12-29T02:32:53Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "ad963c7688511f117b351883cc24e743d427b30a7cc26ea434d79139f9818791",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLK"
+    },
+    "yahoo/XLP.csv": {
+      "downloaded_utc": "2026-12-29T02:32:55Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "259a066c8c9fb0950eaf6b330719378bdf0538433ccabcacb58a7e3619223e11",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLP"
+    },
+    "yahoo/XLU.csv": {
+      "downloaded_utc": "2026-12-29T02:32:55Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "d7bb9957ee108a3cc781699516959ba69b05476ac3431a3432aa819e9d954b33",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLU"
+    },
+    "yahoo/XLV.csv": {
+      "downloaded_utc": "2026-12-29T02:32:54Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "443036115b22a5720231043b4af976dcf20801f9be0cbefc61401ac201fb4dfa",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLV"
+    },
+    "yahoo/XLY.csv": {
+      "downloaded_utc": "2026-12-29T02:32:55Z",
+      "first": "1998-12-22",
+      "last": "2026-12-24",
+      "rows": 7045,
+      "sha256": "8dccca6212d8b3be903449072ced3f034ca6d8da2af8a0f790a6f755b19daa47",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "XLY"
+    },
+    "yahoo/ZB_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:01Z",
+      "first": "2000-09-21",
+      "last": "2026-12-28",
+      "rows": 6602,
+      "sha256": "85c43be4366138e0674372ee58be35a1dacbff242821aa0c2eddfc45a9096785",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "ZB=F"
+    },
+    "yahoo/ZF_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:00Z",
+      "first": "2000-09-21",
+      "last": "2026-12-28",
+      "rows": 6608,
+      "sha256": "0ddc77f5a5ef3e2e090f8dd148f6e8e2466a80f274bf14c993f2fd28d01d0bef",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "ZF=F"
+    },
+    "yahoo/ZN_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:01Z",
+      "first": "2000-09-21",
+      "last": "2026-12-28",
+      "rows": 6596,
+      "sha256": "9a95e2b7fb7b2ebd776a0f2c272413af0e9fb2f73ad400eb474c1d488cdd0c14",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "ZN=F"
+    },
+    "yahoo/ZT_F.csv": {
+      "downloaded_utc": "2026-12-29T02:33:00Z",
+      "first": "2000-06-02",
+      "last": "2026-12-28",
+      "rows": 6662,
+      "sha256": "5f65aac8bfa9ce23761e8e861af898cfae054060b0266ba65209db069926e185",
+      "source": "Yahoo Finance via yfinance (auto_adjust=False, actions=True)",
+      "ticker": "ZT=F"
+    }
+  },
+  "note": "Raw files are saved unchanged. Yahoo rewrites adjusted prices after dividends, so a new download does not reproduce these hashes."
+}

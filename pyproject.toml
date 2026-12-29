@@ -1,0 +1,53 @@
+[project]
+name = "spmm"
+version = "0.1.0"
+description = "Stochastic programming for a multi-strategy, multi-asset portfolio (IFT6512 final project)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "pyarrow>=16",
+    "highspy>=1.7",
+    "clarabel>=0.9",
+    "matplotlib>=3.8",
+    "pyyaml>=6",
+    "requests>=2.31",
+    "yfinance>=0.2.40",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "scikit-learn>=1.4",
+    "ruff>=0.5",
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "nbconvert>=7.18.0",
+    "nbformat>=5.11.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spmm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "data: needs the frozen panel in data/processed/ (skipped when missing)",
+    "slow: several seconds of solver time; deselect with -m 'not slow'",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+ignore = ["E741", "E731"]

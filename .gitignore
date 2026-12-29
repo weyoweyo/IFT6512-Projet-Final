@@ -1,0 +1,31 @@
+# Local AI agent tooling
+.agents/
+.claude/
+
+# macOS
+.DS_Store
+
+docs/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Data: downloaded files and derived caches are rebuilt by scripts/00_download.py
+# and scripts/01_panel.py. Only the manifest (hashes) and the hand-written static
+# tables are versioned.
+data/raw/*
+!data/raw/MANIFEST.json
+data/processed/
+
+# Experiment outputs: raw result files can be large; tables, figures and the
+# selected settings are kept.
+results/*
+!results/tables/
+!results/figures/
+!results/selected.json
