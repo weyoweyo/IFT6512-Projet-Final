@@ -82,7 +82,8 @@ Working rules for any assistant on this project:
 | `.claude/skills/ift6512-stochastic-programming/` | Course notes: use to build, never cite |
 | `memory.md`, `progress.md` | This file and the status file |
 | `src/spmm/` | The package; `CODE_STRUCTURE.md` maps every module to its spec |
-| `scripts/`, `notebooks/run_project.ipynb` | One thin script per step; the notebook runs them all |
+| `scripts/` | One thin script per step; they write to `results/`. `run_folder.py` and `report_view.py` serve the notebook |
+| `notebooks/run_project.ipynb` | Reproduces the report (modes quick, full, report). Writes only to a new folder `runs/<date>_<time>/`, never to `results/` |
 | `tests/` | pytest suite: golden cases of every spec and the honesty checks |
 | `config.yaml` | Every parameter, with its source |
 | `data/raw/` (not in git, manifest is), `data/processed/` (cache), `data/static/`, `data/NOTES.md` | Frozen downloads, panel and signal caches, hand-written tables, data notes |
@@ -247,7 +248,7 @@ loads them truncated at 2019-12-31 unless `allow_test=True` (only `e4.run_test`)
 
 - Environment: `uv sync`; tests `uv run pytest` (115, 32 s; `-m "not slow"` 3 s); lint
   `uv run ruff check src tests scripts`; quick end-to-end `bash scripts/run_all.sh --quick`
-  or the notebook with `QUICK = True` (about 3 minutes). The full validation run takes 1 h 26 min
+  or the notebook with `MODE = "quick"` (about 3 minutes). The full validation run takes 1 h 26 min
   with `--processes 6`.
 
 - Run a probe: `cd docs/specs/probes/data` then

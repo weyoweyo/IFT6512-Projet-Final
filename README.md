@@ -12,9 +12,8 @@ baselines in a weekly backtest with daily accounting, validation 2013–2019 and
 All code is in the Python package `spmm` under `src/`. `CODE_STRUCTURE.md` explains the modules;
 `memory.md` and `progress.md` hold the project context, the decisions taken and the status.
 
-**Status.** First complete version: every component of specs 01–17 is implemented and tested,
-and the whole workflow has been run end to end in quick mode. The full validation run and the
-single test run have not been done yet (see `progress.md`).
+**Status.** Complete: the full validation run and the single test run were done on 29 December 2026
+with frozen settings (see `progress.md`). To reproduce the report, see §3.1.
 
 ---
 
@@ -186,28 +185,52 @@ selected on validation and frozen (§3.3).
 
 ### 3.1 With the notebook (recommended)
 
-`notebooks/run_project.ipynb` runs every step in order, by calling the package functions: data,
-signals, the experiments of spec 15, the final comparison on validation, and all tables and
-figures. Set the flags in its second cell:
+`notebooks/run_project.ipynb` reproduces the final report. Part A computes every experiment. Part B
+rebuilds the report from the results, in the order of its sections: Tables 1–10, Figures 1–5, a comparison of
+every table with the submitted one, and the PDF.
+
+**It never overwrites `results/`.** Each run creates a new folder named with its start time and writes
+everything there:
+
+```
+runs/2026-12-29_15-30-00/
+  run_info.json                 mode, code version, package versions
+  steps.json                    finished steps and their time
+  selected.json                 settings selected by this run
+  RESEARCH_LOG.md               ledger of this run
+  e0/ e1/ ... e4/ grids/        raw results (under quick/ in quick mode; none in report mode)
+  tables/  figures/             CSV tables; extra figures
+  report/                       main.tex, tables/, figures/ and main.pdf of this run
+```
+
+Set the flags in the second cell:
 
 | Flag | Meaning |
 |---|---|
-| `QUICK = True` | Smoke run: a few dates and 26 weeks per backtest; results in `results/quick/`; nothing is selected. About 3 minutes on the test machine |
-| `QUICK = False` | Full validation run: every experiment in full; each writes the value it selects to `results/selected.json`. Several hours with 4 processes |
+| `MODE = "quick"` | Smoke run: a few dates and 26 weeks per backtest, with the submitted settings. About 3 minutes. Its numbers are not those of the report |
+| `MODE = "full"` | Recomputes everything on validation and selects every setting again. 1 h 26 min with 6 processes on the test machine |
+| `MODE = "report"` | Computes nothing: rebuilds the report from the raw results saved in `results/`. They are not in git, so this needs the archive of the project. Under a minute |
+| `RUN_TEST` | Full mode only: also replays the test period, needed for the second half of Table 10 and of Figure 5 and for the PDF (§3.3) |
 | `PROCESSES` | Worker processes for independent dates and backtests (default 4) |
-| `FREEZE`, `RUN_TEST` | Full mode only: freeze the selected settings, then the single test run (§3.3) |
+| `RUN_NAME` | `None` for a new folder; the name of a folder in `runs/` to continue an interrupted run (finished steps are skipped) |
 
-To run it without opening Jupyter:
+**To reproduce the whole report:** `MODE = "full"` and `RUN_TEST = True`.
+
+To run it without opening Jupyter (the executed copy also goes to `runs/`):
 
 ```bash
 uv run jupyter nbconvert --to notebook --execute notebooks/run_project.ipynb \
     --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=spmm \
-    --output-dir results/notebook_run
+    --output-dir runs --output "run_project_$(date +%Y-%m-%d_%H-%M-%S)"
 ```
+
+The redirection is in `scripts/run_folder.py`, outside `src/`, so the code version of the submitted
+results does not change.
 
 ### 3.2 With the scripts
 
-The same steps as scripts; each accepts `--quick` and `--processes N` (see `--help`):
+The same steps as scripts. **Unlike the notebook, the scripts write to `results/`** (and stop once
+`results/selected.json` is frozen). Each accepts `--quick` and `--processes N` (see `--help`):
 
 | Order | Script | Step | Selects |
 |---|---|---|---|
@@ -242,6 +265,9 @@ the smoke run). It never runs the test period.
    refuses to start if the settings are not frozen, if the code changed since freezing, if a
    validation run is a quick run, or if the test run was already done.
 
+This run was done once, on 29 December 2026. In the notebook, `RUN_TEST = True` replays it in the run
+folder, and only if that run selected exactly the submitted settings: a replay, not a second test.
+
 ### 3.4 The research log
 
 Every validation backtest writes one line to `RESEARCH_LOG.md` before it starts and one line with
@@ -252,7 +278,7 @@ each selected value. Lines tagged `quick` are smoke runs.
 
 ## 4. Tables and figures
 
-`scripts/90_report.py` (or the last cell of the notebook) writes each table as CSV and LaTeX under
+`scripts/90_report.py` writes each table as CSV and LaTeX under
 `results/tables/` and each figure as PDF and PNG under `results/figures/`.
 
 | Output | Content | Produced from | Script |
@@ -339,7 +365,8 @@ accounting, determinism, the vault, the ledger and the frozen settings.
 config.yaml           every parameter, with its source
 src/spmm/             the package (see CODE_STRUCTURE.md)
 scripts/              one thin script per step (§3.2)
-notebooks/            run_project.ipynb, the end-to-end workflow
+notebooks/            run_project.ipynb, which reproduces the report
+runs/                 one timestamped folder per run of the notebook (not in git)
 tests/                pytest suite
 data/static/          hand-written tables (futures terms, ETF costs, Bank of Japan rate)
 data/raw/MANIFEST.json  hashes of the frozen raw files (the files themselves are not in git)

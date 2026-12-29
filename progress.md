@@ -13,7 +13,7 @@ Last updated: 2026-12-29, evening (after commit 2b97603).
 | Code | Package `spmm` in `src/` (about 7,000 lines), 18 scripts, notebook `notebooks/run_project.ipynb`; 115 tests pass (`uv run pytest`, 32 s); ruff clean. **`src/` and `config.yaml` must stay at code version 8f17b30aafa2** (the frozen one) |
 | Data | Frozen under `data/raw/` (manifest committed, files not in git); panel built |
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Findings in §5 |
-| Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. **The notebook is not committed**: the local copy has `QUICK = False` and outputs with local paths; the repository keeps the clean version (`QUICK = True`, no outputs) |
+| Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. 1e897bd adds the repository link to the report. The next commit holds report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook (clean, no outputs), `scripts/run_folder.py` and `scripts/report_view.py` |
 | Deadline | End of December 2026 |
 | Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The commit hash in the report is that of the commit made after these edits (a commit that changes only `reports/` keeps the code version) |
 
@@ -36,6 +36,8 @@ Last updated: 2026-12-29, evening (after commit 2b97603).
    - **Frozen** on 2026-12-29 at 14:38 UTC (code 0aa32f0d7ce9); after the fix I22, **frozen
      again** at 14:49:36 UTC with the same settings (code 8f17b30aafa2).
    - **Test run done** at 14:57:24 UTC (`test_run_done` in `selected.json`). Never run it again.
+   - **One replay, approved by the author** (2026-12-29): the same test run, repeated with the same settings
+     and code in `runs/2026-12-29_11-30-56/` to check that it reproduces. No setting was changed after it.
 6. Is a Gurobi licence available? Only an optional cross-check; not used.
 
 ## 3. Checklist
@@ -120,6 +122,7 @@ ambiguities found by an audit of the specs.
 | I21 | E3c builds its trees at λ_ms = `experiments.e3c_lam_ms` (0), not at the selected λ_ms (2026-12-29) | At the selected 0.05 the root was all cash on every tree, so Figure 4 showed nothing; the author chose λ_ms = 0. E3c selects nothing. The λ_ms = 0.05 outputs are kept in `results/e3c_lam_ms_0.05/` |
 | I22 | Bug fix: SP-MS stores `ms_j` as a Python int, and `decision_sleeve_returns` casts its indices to int (2026-12-29) | The first test attempt stopped: `ms_j` was an `np.int64`, saved by `json.dumps(default=str)` as the text "660", so the hand-over from validation to test failed. Regression test `test_sp_ms_state_survives_the_hand_over` |
 | I23 | The report's tables and figures are written by `scripts/91_report_tables.py` and `scripts/92_report_figures.py`, outside `src/` (2026-12-29) | A change in `src/` changes the code version; the report-only changes (no title inside the figures, labels that do not overlap, stress shading of the test in Figure 5) must not. A change to `report/figures.py` made after the test was reverted, so the code version is again the frozen 8f17b30aafa2 |
+| I24 | The notebook writes each run to a new folder `runs/<date>_<time>/`; `scripts/run_folder.py` redirects the output paths of `spmm` from outside `src/`, in worker processes too (2026-12-29) | The author's request: a run must not overwrite `results/`. Editing `src/` would change the frozen code version. The test period is replayed only on request (`RUN_TEST`), and only with the submitted settings |
 
 Other notes:
 
@@ -252,6 +255,30 @@ Findings (checked; none is a code bug):
   model, SP-CVaR two-stage model with CVaR, SP-MS two-stage model guided by the multistage model.
   Table 3 has a Name column; Table 10 and Figure 5 captions give the names. Body now 13 pages
   (references from page 13), 15 in all. Not committed yet.
+- **Report, section 2.2** (the author's request, 2026-12-29): the forecast α is now derived in four
+  steps (volatility, scores with each sleeve's formula, IC, forecast) with a worked example (ES,
+  2013-01-02, from the cached signals; validation date). New reference Grinold (1994), metadata
+  checked on Crossref. Body now 14 pages (references start on page 14).
+- **Report, new section 4.1** (the author's request, 2026-12-29): B1, B2 and B3 explained with their
+  equations (spec 14 §4–5, spec 12 variant MV). The later subsections of section 4 move by one (Models 1–3
+  are now 4.2–4.4). The short fee f, charged by the code but missing from the printed B3 and Model 1
+  objectives, was added.
+- **Notebook rewritten to reproduce the report** (the author's request, 2026-12-29): modes quick, full and
+  report; Part B shows Tables 1–10 and Figures 1–5 in the order of the report, compares every table with
+  the submitted one and compiles the PDF. Three faults of the old notebook, none of which touched the submitted
+  results (made with the scripts): (1) it kept the default settings in every experiment instead of those just
+  selected; (2) in full mode it stopped at E0 because `results/selected.json` is frozen; (3) on a fresh clone
+  it did not download the data, because `MANIFEST.json` is in git.
+- **Full run of the notebook** (the author's request, 2026-12-29): `runs/2026-12-29_11-30-56/` (git-ignored,
+  24 MB), full mode, 6 processes, 83.6 min for the validation steps (E2a 30, grids 17, E3a/E3c 20, E4 7), then
+  7.8 min for the test period, replayed with the author's approval. All 10 settings and every number of the 14
+  tables equal the submitted ones (difference 0.0); the five figures are identical. Only solve times changed,
+  so the rebuilt PDF (`report/main.pdf` in that folder) differs from `reports/main.pdf` in the time columns of
+  Tables 4, 5 and 8 and nowhere else. The executed notebook is saved in the same folder.
+- **Report, section 5.7 corrected** (approved by the author): it said that the optimal value varies "by at
+  most 0.13 bp" across trees, which is the half-width of the 95% interval of the mean; it now gives the
+  standard deviation across trees, at most 0.28 bp (`results/e3c/raw.csv`). Recompiled. The report copy in the
+  run folder still has the old sentence.
 
 ## 6. Verification record
 
@@ -290,6 +317,8 @@ Findings (checked; none is a code bug):
 
 | 2026-12-29 | same | Ran the full validation (every step but the freeze), at the author's request; checked and summarized the results | `results/`, this file | Logs, tables and figures read; anomalies traced to the code and specs (§5) |
 | 2026-12-29 | same | Reran E3c at λ_ms = 0, froze the settings, ran the test period (fixed bug I22 and re-froze), wrote the report draft and scripts 91–92 | `src/spmm/methods.py`, `experiments/e3.py`, `tests/`, `scripts/91–92`, `reports/` | Regression test; rerun identical for six methods; every report number traced to a result file; pages rendered and inspected; **the author has not yet read the report** |
+| 2026-12-29 | Claude Code in Visual Studio Code, model claude-opus-5-6 | Added the repository link; expanded section 2.2 of the report (calculation of α, worked example, one reference); added section 4.1 on B1, B2 and B3; explained every experiment (E0–E5) and its place in the report in `CODE_STRUCTURE.md` | `reports/main.tex`, `reports/references.bib`, `CODE_STRUCTURE.md`, this file | Formulas compared with specs 02–08 and the code; raw IC of the example recomputed separately from the scores and returns; pages rendered and inspected; **the author has not yet read the new section** |
+| 2026-12-29 | same | Rewrote the notebook, wrote `scripts/run_folder.py` and `scripts/report_view.py`, gave scripts 91 and 92 input and output folders | `notebooks/`, `scripts/`, `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file | Quick mode runs without error; full mode with the replayed test period run once (`runs/2026-12-29_11-30-56/`, 91 min): 30 of 30 code cells without error, all 10 settings and all 14 tables equal to the submitted ones, 5 figures identical; checksums of the 488 files of `results/`, `reports/`, `data/` and `RESEARCH_LOG.md` unchanged; **the author has not yet read the new notebook** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.
@@ -314,7 +343,7 @@ See `memory.md` §8. In addition, during the implementation:
 
 | Risk | What to do |
 |---|---|
-| The full validation run takes time | 1 h 26 min with 6 processes (2026-12-29); each script can be rerun alone. Do not run the notebook in full mode while a script runs: both write `results/` and `selected.json` |
+| The full validation run takes time | 1 h 26 min with 6 processes (2026-12-29); each script can be rerun alone. The notebook writes to its own folder in `runs/`, so it no longer touches `results/`; avoid running it beside a script only because the solve times would be wrong |
 | The MILP is slow in a weekly loop | E1 switches the backtest to Form B when the median Form A time on the 24 dates is above 20 s |
 | Progressive hedging does not converge on the real trees | Report the status and the gap honestly (Table 7); SDDP and the extensive form agree |
 | SP-CVaR or SP-MS hold empty books at the selected λ | Expected from the homogeneity of mean–CVaR (`memory.md` §6); the selection score and D21 handle it; say so in the report |

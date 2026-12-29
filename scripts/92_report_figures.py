@@ -1,6 +1,7 @@
 """Write the report's Figures 1-5 (reports/figures/*.pdf) from results/ alone.
 
 Usage:  uv run python scripts/92_report_figures.py
+The notebook calls build(root, out) to draw the same figures from a run folder instead.
 Run after scripts/40_e4.py (test) and scripts/90_report.py. Same data, colours and styles as
 spmm.report.figures; the differences are for print in the report only:
   * no "Figure N." title inside the picture (the LaTeX caption carries it);
@@ -37,7 +38,7 @@ def _no_title_save(fig, name, out):
 _library_save = F._save
 
 
-def figure1(root=RESULTS):
+def figure1(root, out):
     df = pd.read_csv(root / "e2a" / "summary.csv")
     F._style()
     fig, ax = plt.subplots(figsize=(5, 3.0))
@@ -53,10 +54,10 @@ def figure1(root=RESULTS):
     ax.set_xlabel("number of sampled scenarios N")
     ax.set_ylabel("mean gap to the true optimum (bp of NAV)")
     ax.legend(loc="upper right")
-    return _library_save(fig, "figure1_saa", OUT)
+    return _library_save(fig, "figure1_saa", out)
 
 
-def figure2(root=RESULTS):
+def figure2(root, out):
     df = pd.read_csv(root / "e2c" / "summary.csv")
     F._style()
     fig, ax = plt.subplots(figsize=(5, 3.2))
@@ -83,10 +84,10 @@ def figure2(root=RESULTS):
     ax.set_xlabel("average loss in the worst 5% of weeks (CVaR, %)")
     ax.set_ylabel("net return per year (%)")
     ax.legend(loc="upper right")
-    return _library_save(fig, "figure2_risk", OUT)
+    return _library_save(fig, "figure2_risk", out)
 
 
-def figure5(root=RESULTS):
+def figure5(root, out):
     series = {m: F._nav_series(root, m) for m in F.METHOD_COLOR}
     series = {m: s for m, s in series.items() if s is not None}
     F._style()
@@ -116,11 +117,24 @@ def figure5(root=RESULTS):
     F._end_labels(ax, [(s.index[-1], s.nav.iloc[-1] / 1e6, m) for m, s in series.items()])
     ax.set_ylabel("NAV ($ million, log scale)")
     ax.legend(ncol=7, fontsize=8, loc="lower left", bbox_to_anchor=(0, 1.0))  # above the plot
-    return _library_save(fig, "figure5_nav", OUT)
+    return _library_save(fig, "figure5_nav", out)
+
+
+def build(root=RESULTS, out=OUT) -> list:
+    """Draw Figures 1-5 from the results in ``root`` into ``out`` (PDF and PNG)."""
+    F._save = _no_title_save  # Figures 3 and 4: the library code, without the title inside
+    try:
+        return [
+            figure1(root, out),
+            figure2(root, out),
+            F.figure3_algorithms(root, out),
+            F.figure4_trees(root, out),
+            figure5(root, out),
+        ]
+    finally:
+        F._save = _library_save
 
 
 if __name__ == "__main__":
-    F._save = _no_title_save  # Figures 3 and 4: the library code, without the title inside
-    made = [figure1(), figure2(), F.figure3_algorithms(out=OUT), F.figure4_trees(out=OUT), figure5()]
-    for p in made:
+    for p in build():
         print(p)

@@ -1,6 +1,7 @@
 """Write the LaTeX bodies of the report's tables (reports/tables/*.tex) from results/tables/*.csv.
 
 Usage:  uv run python scripts/91_report_tables.py
+The notebook calls build(src, out) to write the same files from a run folder instead.
 Run after scripts/90_report.py. Every number in the report's Tables 2-8 comes from here,
 so no number is typed by hand. The table frames (caption, column heads) are in reports/main.tex.
 """
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import math
+from pathlib import Path
 
 import pandas as pd
 
@@ -30,14 +32,13 @@ def f(x: float, d: int = 2, pct: bool = False, sign: bool = False) -> str:
     return s.replace("-", "$-$")
 
 
-def write(name: str, lines: list[str]) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(OUT / f"{name}.tex")
+def write(out: Path, name: str, lines: list[str]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def table2() -> None:
-    t = pd.read_csv(SRC / "table2_sleeves.csv")
+def table2(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table2_sleeves.csv")
     burn, val = t[t.period != "2013-2019"].set_index("sleeve"), t[t.period == "2013-2019"].set_index("sleeve")
     rows = []
     for k in ["BETA", "TREND", "CARRY", "COUNTRY", "SECTOR"]:
@@ -46,11 +47,11 @@ def table2() -> None:
             f"{k} & {f(b['gross Sharpe'])} & {f(v['gross Sharpe'])} & {f(v['net Sharpe'])} & "
             f"{f(v['cost bp/yr'], 0)} & {f(b['IC end'], 3)} & {f(v['IC end'], 3)} \\\\"
         )
-    write("table2_sleeves", rows)
+    write(out, "table2_sleeves", rows)
 
 
-def table3() -> None:
-    t = pd.read_csv(SRC / "table3_chance.csv")
+def table3(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table3_chance.csv")
     rows = []
     for (form, eps), g in t.groupby(["form", "eps"], sort=True):
         c, s = g[g.kind == "calm"].iloc[0], g[g.kind == "stress"].iloc[0]
@@ -60,11 +61,11 @@ def table3() -> None:
             f"{f(s.out_of_sample, 2, pct=True)} & {f(c.cost_bp, 2)} & {f(s.cost_bp, 2)} & "
             f"{f(c.time_median, 2)} & {f(s.time_median, 2)} \\\\"
         )
-    write("table3_chance", rows)
+    write(out, "table3_chance", rows)
 
 
-def table4() -> None:
-    t = pd.read_csv(SRC / "table4_saa.csv")
+def table4(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table4_saa.csv")
     p, m = t[t.scheme == "plain"].set_index("N"), t[t.scheme == "mean-matched"].set_index("N")
     rows = []
     for n in p.index:
@@ -74,11 +75,11 @@ def table4() -> None:
             f"{f(a.gap_max_bp, 1)} & {f(a.time_mean, 2)} & {f(b.v_hat_mean_bp, 2)} & {f(b.gap_mean_bp, 2)} & "
             f"{f(b.time_mean, 2)} \\\\".replace(",", "{,}")
         )
-    write("table4_saa", rows)
+    write(out, "table4_saa", rows)
 
 
-def table5() -> None:
-    t = pd.read_csv(SRC / "table5_vss.csv")
+def table5(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table5_vss.csv")
     names = {
         "VSS_bp": "VSS ($\\lambda = 0$)",
         "VSS_oos_bp": "VSS ($\\lambda = 0$), whole pool",
@@ -88,13 +89,14 @@ def table5() -> None:
     rows = []
     for q, label in names.items():
         a = t[(t.subset == "all") & (t.quantity == q)].iloc[0]
-        s = t[(t.subset == "stress") & (t.quantity == q)].iloc[0]
+        s = t[(t.subset == "stress") & (t.quantity == q)]
+        stress = s["mean"].iloc[0] if len(s) else math.nan  # a quick run may have no stress week
         rows.append(
             f"{label} & {f(a['mean'], 2)} & {f(a['median'], 2)} & {f(a.q05, 2)} & {f(a.q95, 2)} & "
-            f"{f(a['share_above_0.01bp'], 0, pct=True)}\\% & {f(s['mean'], 2)} \\\\"
+            f"{f(a['share_above_0.01bp'], 0, pct=True)}\\% & {f(stress, 2)} \\\\"
         )
-    write("table5_vss", rows)
-    z = pd.read_csv(SRC / "table5b_vss_size.csv")
+    write(out, "table5_vss", rows)
+    z = pd.read_csv(src / "table5b_vss_size.csv")
     rows = []
     for nav, g in z.groupby("nav", sort=True):
         c, s = g[g.kind == "calm"].iloc[0], g[g.kind == "stress"].iloc[0]
@@ -103,19 +105,19 @@ def table5() -> None:
             f"{label} & {f(c.VSS_bp, 3)} & {f(s.VSS_bp, 3)} & {f(c.EVPI_bp, 0)} & {f(s.EVPI_bp, 0)} & "
             f"{f(c.forced_share, 0, pct=True)}\\% & {f(s.forced_share, 0, pct=True)}\\% \\\\"
         )
-    write("table5b_vss_size", rows)
+    write(out, "table5b_vss_size", rows)
 
 
-def table6() -> None:
-    t = pd.read_csv(SRC / "table6_lambda.csv")
+def table6(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table6_lambda.csv")
     rows = []
     for _, r in t.iterrows():
         rows.append(
             f"{r.lam:g} & {'yes' if r.recourse else 'no (static)'} & {f(r.volatility, 1, pct=True)}\\% & "
             f"{f(r.sharpe, 2)} & {f(r.cvar95, 1, pct=True)}\\% & {f(r.empty_share, 0, pct=True)}\\% \\\\"
         )
-    write("table6_lambda", rows)
-    h = pd.read_csv(SRC / "table6_H.csv")
+    write(out, "table6_lambda", rows)
+    h = pd.read_csv(src / "table6_H.csv")
     rows = []
     for H, g in h.groupby("H", sort=True):
         cells = []
@@ -123,11 +125,11 @@ def table6() -> None:
             r = g[g.lam_ms == lam].iloc[0]
             cells.append(f"{f(r.volatility, 1, pct=True)} / {f(r.cash_share, 0, pct=True)}")
         rows.append(f"{H} & " + " & ".join(cells) + " \\\\")
-    write("table6_H", rows)
+    write(out, "table6_H", rows)
 
 
-def table7() -> None:
-    t = pd.read_csv(SRC / "table7_algorithms.csv")
+def table7(src: Path, out: Path) -> None:
+    t = pd.read_csv(src / "table7_algorithms.csv")
     small = t[t.paths == 512]
     dates = list(dict.fromkeys(small.date))
     code = {"Converged": "C", "Optimal": "C", "Limit": "L", "Infeasible": "N", "Wrong": "W"}
@@ -139,7 +141,7 @@ def table7() -> None:
             gap = "0" if method == "EF" else f(r.gap_bp, 2 if abs(r.gap_bp) < 10 else 0)
             cells.append(f"{int(r.iterations)} & {gap} & {f(r.time, 1)} & {code[r.status]}")
         rows.append(f"{method.replace('zeta', '$\\zeta$')} & " + " & ".join(cells) + " \\\\")
-    write("table7_algorithms", rows)
+    write(out, "table7_algorithms", rows)
     big = t[t.paths > 512]
     rows = []
     for (d, paths), g in big.groupby(["date", "paths"], sort=False):
@@ -149,10 +151,10 @@ def table7() -> None:
             gap = "0" if method == "EF" else f(r.gap_bp, 2 if abs(r.gap_bp) < 10 else 0)
             cells.append(f"{int(r.iterations)} & {gap} & {f(r.time, 1)} & {code[r.status]}")
         rows.append(f"{d} ({paths:,}) & ".replace(",", "{,}") + " & ".join(cells) + " \\\\")
-    write("table7_large", rows)
+    write(out, "table7_large", rows)
 
 
-def table8() -> None:
+def table8(src: Path, out: Path) -> None:
     spec = [
         ("Net return per year", "net_annual_return", 1, True),
         ("Volatility per year", "volatility", 1, True),
@@ -167,9 +169,9 @@ def table8() -> None:
         ("Correlation with S\\&P 500", "sp500_corr", 2, False),
     ]
     for period in ["validation", "test"]:
-        p = SRC / f"table8_{period}.csv"
+        p = src / f"table8_{period}.csv"
         if not p.exists():
-            print(f"missing {p}: table skipped")
+            print(f"no {p.name}: table skipped")
             continue
         t = pd.read_csv(p).set_index("measure")
         rows = []
@@ -183,10 +185,17 @@ def table8() -> None:
             else:
                 vals = [f(float(t.loc[key, m]), d, pct=pct) + ("\\%" if pct else "") for m in METHODS]
             rows.append(f"{label} & " + " & ".join(vals) + " \\\\")
-        write(f"table8_{period}", rows)
+        write(out, f"table8_{period}", rows)
+
+
+def build(src: Path = SRC, out: Path = OUT) -> list[Path]:
+    """Write every table body from the CSV files of ``src`` into ``out``."""
+    for fn in (table2, table3, table4, table5, table6, table7, table8):
+        fn(src, out)
+    return sorted(out.glob("*.tex"))
 
 
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    for fn in (table2, table3, table4, table5, table6, table7, table8):
-        fn()
+    for path in build():
+        print(path)

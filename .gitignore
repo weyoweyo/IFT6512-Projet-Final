@@ -30,6 +30,9 @@ results/*
 !results/figures/
 !results/selected.json
 
+# One timestamped folder per run of the notebook
+runs/
+
 # LaTeX build files of the report (Overleaf compiles reports/main.tex)
 reports/*.pdf
 reports/*.log

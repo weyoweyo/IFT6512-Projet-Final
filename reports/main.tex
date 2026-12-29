@@ -211,32 +211,103 @@ known on the decision day:
 Stress weeks are 33\% of burn-in decisions but only 3\% (11 decisions) of validation decisions.
 
 \subsection{The five trading rules and the forecast}
+\label{sec:alpha}
 
-Each sleeve gives every instrument a score $Z^k_{i,t}\in[-2,2]$ at date $t$: positive means ``buy'',
-negative means ``sell''.
-\textbf{BETA} holds everything long, with equal risk from each instrument \citep{Maillard2010}.
-\textbf{TREND} buys what rose over the last 1, 3 and 12 months and sells what fell
-\citep{Moskowitz2012}.
-\textbf{CARRY} buys the instruments whose price should rise if nothing changes (for example a bond
-whose yield is above its funding cost) \citep{Koijen2018}.
-\textbf{COUNTRY} ranks the 11 stock markets by recent gains and by how cheap they are
-\citep{Asness2013}.
-\textbf{SECTOR} buys the US sectors that rose most over 6 and 12 months \citep{Moskowitz1999}.
+The goal of this section is one number per instrument and per week: $\alpha_{i,t}$, the
+\emph{forecast} at date $t$ of the excess return of instrument $i$ over the next holding week. It is
+computed in four steps: (1) estimate the volatility; (2) turn each trading rule into a score;
+(3) measure how well past scores predicted returns; (4) multiply and add.
 
-\textbf{From scores to a forecast.} Volatility is estimated each day by
-$\varsigma^2_{i,d}=\phi\,\varsigma^2_{i,d-1}+(1-\phi)\,r^2_{i,d-1}$ with $\phi=0.94$, with a floor
-so that a very quiet period does not make a position huge. The forecast of next week's excess return
-is
+\textbf{Step 1: volatility.} The variance of the daily excess return $r_{i,d}$ is updated each day by
+$\varsigma^2_{i,d}=\phi\,\varsigma^2_{i,d-1}+(1-\phi)\,r^2_{i,d-1}$ with $\phi=0.94$. The forecast for one
+week (5 trading days) is
 \begin{equation}
-\alpha_{i,t}=\vartheta\sum_{k=1}^{5}w_{k,t}\,\mathrm{IC}_k\,\hat\sigma_{i,t}\,Z^k_{i,t},
+\hat\sigma_{i,t}=\max\bigl\{\sqrt5\,\varsigma_{i,t+1},\;\tfrac12\sqrt5\,\mathrm{med}_{i,t},\;1\%/\sqrt{52}\bigr\},
+\label{eq:vol}
+\end{equation}
+where $\mathrm{med}_{i,t}$ is the median of all past values of $\varsigma_{i,d}$. The last two terms are a
+floor, so that a very quiet period does not make a position huge.
+
+\textbf{Step 2: scores.} Each sleeve $k$ gives every instrument a score $Z^k_{i,t}\in[-2,2]$: positive
+means ``buy'', negative means ``sell'', and 0 means no opinion or not covered by the sleeve. Two tools are shared. The first is the
+risk-adjusted gain between $b$ and $a$ trading days ago,
+$g_i(a,b)=\frac{1}{\sqrt{b-a}}\sum_{d=t-b+1}^{t-a}r_{i,d}/\varsigma_{i,d}$. The second is the rank score
+$G$: sort $m$ instruments from worst (rank 1) to best (rank $m$) and give rank $q$ the score
+$\Phi^{-1}\bigl((q-0.5)/m\bigr)$, where $\Phi$ is the standard normal distribution function. The middle
+instrument gets 0, and the scores of a group add up to zero.
+\begin{itemize}
+\item \textbf{BETA} (21 instruments: all but the sector ETFs) holds everything long, with a fixed
+share of the risk for each instrument \citep{Maillard2010}. Equities, bonds and commodities get one
+third of the risk each, split equally inside the class ($b_i$). I solve $y_i(C_ty)_i=b_i$ for $y>0$,
+where $C_t$ is the correlation matrix of the last 504 days, shrunk as in \citet{Ledoit2004}.
+The score is $y_i$ divided by the root mean square of $y$, capped at 2.
+\item \textbf{TREND} (12: index and Treasury futures, commodity ETFs) buys what rose over the last 1,
+3 and 12 months and sells what fell \citep{Moskowitz2012}. The score is
+$\bigl[g_i(0,21)+g_i(0,63)+g_i(0,252)\bigr]/(3\times0.798)$, cut at $\pm2$; dividing by 0.798 gives it a
+standard deviation of 1 when there is no trend.
+\item \textbf{CARRY} (19: equity markets, Treasury futures, GLD, SLV, USO, UNG) buys what should earn
+most if prices and yields do not move \citep{Koijen2018}. The yearly carry $c_i$ is: for equities, the
+dividend yield minus the bill rate (for NKD, minus the Japanese policy rate instead, plus a currency
+correction); for bonds, the yield minus the three-month yield, plus the gain from moving down the
+yield curve, scaled to the futures contract; for
+gold and silver, minus the bill rate and the fund fee; for oil and gas, what replacing the futures
+contracts earned over the last year. The score is $G(c_i/(\sqrt{52}\,\hat\sigma_{i,t}))$ inside
+each of the three classes.
+\item \textbf{COUNTRY} (11 stock markets) prefers markets with recent gains (\emph{momentum},
+$g_i(21,252)$) that were weak in the four years before (\emph{value}, $-g_i(252,1260)$)
+\citep{Asness2013}. The score is $G$ of the average of the two rank scores.
+\item \textbf{SECTOR} (9 US sectors) buys the sectors that rose most \citep{Moskowitz1999}. The score is
+$G$ of the average of the rank scores of $g_i(0,126)$ and $g_i(0,252)$ (6 and 12 months).
+\end{itemize}
+
+\textbf{Step 3: information coefficient (IC).} The IC says how much a score is worth. For each past
+decision week $j$, let $u_{i,j}=R_{i,j}/\hat\sigma_{i,j}$ be the realized excess return of the holding
+week, $R_{i,j}$, divided by the volatility forecast made before it. The raw IC of sleeve $k$ is the
+slope of a regression of $u$ on $Z^k$ without intercept, over all $n_t$ past weeks and all
+instruments of the sleeve ($U_k$):
+\begin{equation}
+\mathrm{IC}^{\mathrm{raw}}_{k,t}=\frac{\sum_j\sum_{i\in U_k}Z^k_{i,j}\,u_{i,j}}{\sum_j\sum_{i\in U_k}(Z^k_{i,j})^2},
+\qquad
+\mathrm{IC}_{k,t}=\max\Bigl\{0,\;\theta_t\,\mathrm{IC}^{\mathrm{raw}}_{k,t}+(1-\theta_t)\,\tfrac15\sum_{l=1}^{5}\mathrm{IC}^{\mathrm{raw}}_{l,t}\Bigr\},
+\quad \theta_t=\frac{n_t}{n_t+520}.
+\label{eq:ic}
+\end{equation}
+An IC of 0.03 means that a score of 1 predicted, on average, a gain of 0.03 weekly standard deviations.
+The sums start in June 2008 and use only weeks that are finished at date $t$, so the forecast never
+sees the future. One sleeve's own history is short and noisy, so the second formula pulls each
+IC toward the average of the five; a sleeve's own result counts for more than half only after 520
+weeks (ten years). An IC below zero is set to zero: a rule that failed is ignored, not traded in reverse.
+
+\textbf{Step 4: the forecast.} Following the rule ``alpha is volatility times IC times score''
+\citep{Grinold1994},
+\begin{equation}
+\alpha_{i,t}=\vartheta\,\hat\sigma_{i,t}\sum_{k=1}^{5}w_{k,t}\,\mathrm{IC}_{k,t}\,Z^k_{i,t}.
 \label{eq:alpha}
 \end{equation}
-where $\hat\sigma_{i,t}$ is the weekly volatility forecast and $\mathrm{IC}_k$ (information
-coefficient) measures how well sleeve $k$'s past scores predicted the next week. I estimate
-$\mathrm{IC}_k$ on past data only, pull it toward the average of the five sleeves, and never let it go
-below zero. The factor $\vartheta=0.5$ makes the forecast less aggressive. The weights are $w_{k,t}=1$
-(not $1/5$, which made the forecast five times smaller and left the book empty in almost every week),
-or come from the multistage model (Section~\ref{sec:ms}).
+The score gives the direction and strength, the IC turns it into a number of standard deviations, and
+$\hat\sigma_{i,t}$ turns that into a return. The factor $\vartheta=0.5$, fixed in advance and not tuned,
+cuts every forecast by half, because the rules overlap and their past results flatter them. The
+weights are $w_{k,t}=1$ (not $1/5$, which made the forecast five times smaller and left the book empty
+in almost every week), or come from the multistage model (Section~\ref{sec:ms}).
+
+\textbf{Example.} On 2 January 2013, the S\&P~500 future (ES) has $\hat\sigma=2.615\%$ per week, and
+$n_t=238$, so $\theta_t=0.314$. For TREND, $\mathrm{IC}^{\mathrm{raw}}=0.0509$ and the average of the five
+is $0.0278$, so $\mathrm{IC}=0.314\times0.0509+0.686\times0.0278=0.0351$. The other sleeves
+are computed in the same way:
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ES, 2 January 2013 & BETA & TREND & CARRY & COUNTRY & SECTOR & Sum \\
+\midrule
+score $Z^k$ & 0.588 & 0.815 & $-$0.473 & $-$0.230 & 0 & \\
+$\mathrm{IC}_k$ & 0.0335 & 0.0351 & 0.0310 & 0.0220 & 0.0176 & \\
+$\vartheta\,\hat\sigma\,\mathrm{IC}_kZ^k$ (bp) & 2.6 & 3.7 & $-$1.9 & $-$0.7 & 0 & 3.7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+So $\alpha=3.7$\bp: the model expects ES to gain 0.037\% more than cash next week. BETA and TREND
+want to buy, while CARRY and COUNTRY disagree and reduce the forecast. This forecast is tiny next to the weekly
+volatility of 2.6\%, which is why the way a model handles risk matters so much.
 
 Table~\ref{tab:sleeves} shows each sleeve alone, scaled to 10\% volatility. The rules worked well
 before 2013 (BETA, TREND and CARRY had Sharpe ratios of 0.8 to 1.5). In 2013--2019 they almost all
@@ -315,7 +386,7 @@ probability
 where $\chi$ is the logarithm of the VIX, $b$ says how close the VIX must be and $\tau$ (in days) how
 fast old weeks lose weight \citep{Bertsimas2020,Kannan2025}. I chose $b=0.15$ and $\tau=\infty$ (no age
 discount) on validation, because this choice gave the most accurate weekly VaR forecasts for the
-portfolio of the equal-risk rule (method B1, Section~\ref{sec:methods}); all 16 pairs tried were within 4\% of each other.
+portfolio of the equal-risk rule (method B1, Section~\ref{sec:base}); all 16 pairs tried were within 4\% of each other.
 
 \textbf{Re-centring.} The weighted mean of the past weeks can be as large as 98\bp{} per week, while the
 forecasts $\alpha$ are about 3\bp. An optimizer would trade this historical average, not the forecast.
@@ -330,13 +401,13 @@ draw uses a seed built from the date, the experiment and the replication.
 % =================================================================================================
 \section{Optimization models and algorithms}
 
-All models in this section are optimization models. They choose today's trades so that a goal
+Except for the simple rule B1, the methods in this section are optimization models. They choose today's trades so that a goal
 (cost minus expected gain, sometimes plus a risk term) is as small as possible, while the limits of
 Section~\ref{sec:limits} hold. They differ in how they treat next week: not at all, through its
 average, or through many scenarios.
 
 The report compares seven methods (Table~\ref{tab:methods}, Section~\ref{sec:methods}). Three are
-simple methods: the \emph{equal-risk rule} (B1), the \emph{mean-value model} (B2) and the
+simple methods (Section~\ref{sec:base}): the \emph{equal-risk rule} (B1), the \emph{mean-value model} (B2) and the
 \emph{mean--variance model} (B3). Four are stochastic programs: the \emph{chance-constrained model}
 (CC, Model~1), the \emph{risk-neutral two-stage model} (SP, Model~2 with $\lambda=0$), the
 \emph{two-stage model with CVaR} (SP-CVaR, Model~2 with $\lambda>0$) and the \emph{two-stage model
@@ -361,18 +432,67 @@ x^+-x^-=x_0+u^+-u^-,\qquad B^+x^++B^-x^-\le\one+\zeta_0,\qquad x^++x^-\le\bar x,
 \end{equation}
 with all variables $\ge 0$ and a penalty $M_0=1$ on the slack $\zeta_0$.
 
+\subsection{Three simple methods: B1, B2 and B3}
+\label{sec:base}
+
+These three methods are the points of comparison. They use the same scores, limits and
+costs as the stochastic programs, but they do not look at many possible futures.
+
+\textbf{B1, the equal-risk rule,} uses no optimization and no forecast $\alpha$, only the scores. Each
+sleeve $k$ is first turned into a portfolio with a volatility of 10\% per year,
+$h^k_i=0.10\,Z^k_{i,t}\big/\bigl(\sqrt{52}\,\hat\sigma_{i,t}\sqrt{(Z^k_t)^\top C_tZ^k_t}\bigr)$, so a calm
+instrument gets a larger position than a nervous one. With the weekly covariance
+$\hat\Sigma_t=\mathrm{diag}(\hat\sigma_t)\,C_t\,\mathrm{diag}(\hat\sigma_t)$, the book is then built in four steps:
+\begin{equation}
+x^{(1)}=\frac{0.10/\sqrt{52}}{\sqrt{h^\top\hat\Sigma_th}}\,h\,\text{ with }h=\sum_{k=1}^5h^k,\quad\;
+x^{(2)}=[x^{(1)}]_{\pm\bar x},\quad\;
+x^{(3)}=\frac{x^{(2)}}{\max\{1,\,q(x^{(2)})\}},\quad\;
+x=x_0+[x^{(3)}-x_0]_{\pm\bar v},
+\label{eq:b1}
+\end{equation}
+where $[\,\cdot\,]_{\pm a}$ cuts each entry to the interval $[-a,a]$ and $q(x)$ is the largest entry of
+$B^+x^++B^-x^-$ (above 1, a limit is broken). In words: add the five sleeves with equal risk and scale the
+sum to 10\% volatility; cut positions that are too large; if a limit is still broken, shrink the whole book by
+the same factor; trade toward it as far as liquidity allows. B1 shows what the trading rules give without any
+optimization.
+
+\textbf{B2, the mean-value model,} is an LP that plans for one single future, the average week. It is
+Model~2 (Section~\ref{sec:ts}) with $\lambda=0$ and one scenario $(\bar r,\bar\sigma)$, the mean of the
+week's sample, where $\bar r=\alpha_t$ because of the re-centring:
+\begin{align}
+\min\;&c^\top(u^++u^-)+f^\top x^--\alpha_t^\top(x^+-x^-)+\bar\sigma\,c^\top(v^++v^-)+M\one^\top\zeta+M_0\one^\top\zeta_0
+\label{eq:b2}\\
+\text{s.t. }&\text{(\ref{eq:today}) and the stage-2 constraints of (\ref{eq:ts}) for the single scenario }(\alpha_t,\bar\sigma).\notag
+\end{align}
+Here $v^\pm$ are the forced trades and $\zeta$ the broken limits of the average week. B2 believes that next
+week will be average, so it keeps almost no margin for a bad week. The comparison of B2 with SP is
+the VSS seen in a backtest: same model, same forecast, one scenario against many.
+
+\textbf{B3, the mean--variance model,} is the classic method of \citet{Markowitz1952}, a quadratic program (QP)
+solved with Clarabel:
+\begin{equation}
+\min\;c^\top(u^++u^-)+f^\top x^--\alpha_t^\top x+\frac{\lambda_{mv}}{2}\,x^\top\hat\Sigma_t\,x+M_0\one^\top\zeta_0
+\quad\text{s.t. (\ref{eq:today})},\quad x=x^+-x^-.
+\label{eq:b3}
+\end{equation}
+The third term rewards the expected gain and the fourth penalizes the variance; $\lambda_{mv}$, the dislike of
+risk, is chosen on validation in $\{2,5,10,20,50\}$. Without limits and costs, the solution
+is $x=\hat\Sigma_t^{-1}\alpha_t/\lambda_{mv}$: a larger $\lambda_{mv}$ gives a smaller book. B3
+sees risk, but it treats gains and losses alike and plans no forced trades. The comparison of B3 with
+SP-CVaR shows whether scenarios and recourse add something to a covariance matrix.
+
 \subsection{Model 1: chance constraint (one stage)}
 \label{sec:cc}
 
 The fund chooses its book now and does not plan later trades. It wants the probability of breaking a
 limit next week to stay below $\varepsilon$ \citep{Charnes1959}:
 \begin{equation}
-\min\; c^\top(u^++u^-)-\bar r^\top(x^+-x^-)+M_0\one^\top\zeta_0
+\min\; c^\top(u^++u^-)+f^\top x^--\bar r^\top(x^+-x^-)+M_0\one^\top\zeta_0
 \quad\text{s.t. (\ref{eq:today}),}\quad
 G_s\le\bar M\delta_s\one,\;\; \delta_s\in\{0,1\},\;\; \sum_sp_s\delta_s\le\varepsilon .
 \label{eq:cc}
 \end{equation}
-\howto{How to read it.} The objective is the trading cost minus the expected gain. If $\delta_s=0$, all
+\howto{How to read it.} The objective is the trading cost and the short fee minus the expected gain. If $\delta_s=0$, all
 limits must hold in scenario $s$; if $\delta_s=1$, the model gives up on that scenario. At most a
 share $\varepsilon$ of the scenarios may be given up. $\bar M$ is a large enough constant.
 \textbf{Form A} is this mixed-integer program (MILP), the sampled form of \citet{Luedtke2008}.
@@ -530,10 +650,7 @@ leverage cap, then Model 2 as in SP-CVaR & scenarios and a tree & yes (CVaR) \\
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:methods} lists the seven methods. The mean--variance model (B3) solves
-$\max\,\alpha_t^\top x-c^\top(u^++u^-)-\frac{\lambda_{mv}}{2}x^\top\hat\Sigma_tx$ under (\ref{eq:today}),
-with a shrunk covariance $\hat\Sigma_t$ \citep{Ledoit2004}, using Clarabel. The equal-risk rule (B1),
-the mean-value model (B2) and the mean--variance model (B3) are the simple methods; the four others are
+Table~\ref{tab:methods} lists the seven methods: the three simple ones of Section~\ref{sec:base} and four
 stochastic programs.
 
 \textbf{Backtest.} Every week, each method sees only the data up to the decision day and picks a book.
@@ -558,8 +675,9 @@ are frozen with the code version, and the test period is run once.
 the interior-point method without crossover stopped 8.6\bp{} from the optimum on the largest LP);
 Clarabel 0.11.1 for quadratic programs; numpy 2.6, pandas 3.1.2 and scipy 1.18.1. Machine: Apple M4,
 8 cores, 16~GB. All seeds are fixed. 115 automatic tests check every formula on hand-computed cases.
-The code, the data script and a README that gives the script behind each table and figure are at
-\repourl{} (commit \commitid).
+
+\textbf{Code.} The repository \mbox{\repourl} (commit \commitid) holds the code, the data script and a README that gives the script
+behind each table and figure.
 
 \textbf{Test dates.} Some experiments are costly, so they use 24 validation dates: 12 calm dates
 (1~January and 1~July of 2013--2018) and the 12 dates with the highest VIX (only 11 dates of 2013--2019
@@ -772,8 +890,8 @@ with new random draws. At $\lambda_{ms}=0.05$ the root decision was ``all cash''
 the test said nothing; I therefore ran it at $\lambda_{ms}=0$ (Figure~\ref{fig:trees}). On 9 of 12 dates
 the root puts all the money in one sleeve (TREND on 8 dates, at 2.6 to 3.4 times wealth; SECTOR on one
 date); on the other 3 it holds only cash. The chosen sleeve is the same on all 20 trees of every date,
-the weights vary by about 1\%, and the optimal value by at most 0.13\bp. Trees of 512 paths are
-therefore stable enough. The ``one sleeve'' answer comes from the goal of the model: it is a
+the standard deviation across trees is about 1\% of the weight and at most 0.28\bp{} for the optimal
+value. Trees of 512 paths are therefore stable enough. The ``one sleeve'' answer comes from the goal of the model: it is a
 straight-line (linear) function of the choices, and such a goal is always best at an extreme plan.
 
 \begin{figure}[tbp]
