@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-29, evening.
+Last updated: 2026-12-29, evening (after commit 2b97603).
 
 ## 1. Status
 
@@ -13,9 +13,9 @@ Last updated: 2026-12-29, evening.
 | Code | Package `spmm` in `src/` (about 7,000 lines), 18 scripts, notebook `notebooks/run_project.ipynb`; 115 tests pass (`uv run pytest`, 32 s); ruff clean. **`src/` and `config.yaml` must stay at code version 8f17b30aafa2** (the frozen one) |
 | Data | Frozen under `data/raw/` (manifest committed, files not in git); panel built |
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Findings in §5 |
-| Git | First commit on `main`, pushed to `origin` (see `git log`). `docs/` stays ignored. Nothing of 2026-12-29 is committed yet (code fixes I21–I22, `reports/`, scripts 91–92, records). The notebook holds outputs with local paths: clear them before committing |
+| Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. **The notebook is not committed**: the local copy has `QUICK = False` and outputs with local paths; the repository keeps the clean version (`QUICK = True`, no outputs) |
 | Deadline | End of December 2026 |
-| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, repository URL, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf |
+| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, repository URL, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf. The commit hash in the report is that of the commit made after these edits (a commit that changes only `reports/` keeps the code version) |
 
 ## 2. Waiting on the author
 
@@ -241,9 +241,17 @@ Findings (checked; none is a code bug):
   written in plain English after the style of the interim report; 10 tables, 5 figures; body 12
   pages, 15 with the references and the AI declaration. Table bodies by `scripts/91_report_tables.py`,
   figures by `scripts/92_report_figures.py` (I23). Compiled locally with Tectonic 0.17.0 (installed
-  with Homebrew for this; `brew uninstall tectonic` removes it): no warning, no overfull box. A
-  compiled draft is in `results/report_draft.pdf` (not in git). README §4.1 maps report numbers to
-  scripts.
+  with Homebrew for this; `brew uninstall tectonic` removes it): no warning, no overfull box. The
+  compiled PDF is `reports/main.pdf` (git-ignored; do not upload it to Overleaf); an earlier copy is
+  `results/report_draft.pdf`. README §4.1 maps report numbers to scripts.
+- **Git**: commit 2b97603 (76 files, scanned for personal data: none) pushed to `origin/main`. The
+  notebook was left out on purpose (only `QUICK = False` and outputs had changed).
+- **Report, method names** (the author's request): every method is named in full where it is
+  introduced and where the results discuss it, with its code in brackets: B1 equal-risk rule, B2
+  mean-value model, B3 mean–variance model, CC chance-constrained model, SP risk-neutral two-stage
+  model, SP-CVaR two-stage model with CVaR, SP-MS two-stage model guided by the multistage model.
+  Table 3 has a Name column; Table 10 and Figure 5 captions give the names. Body now 13 pages
+  (references from page 13), 15 in all. Not committed yet.
 
 ## 6. Verification record
 

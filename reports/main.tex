@@ -313,8 +313,8 @@ probability
 \end{equation}
 where $\chi$ is the logarithm of the VIX, $b$ says how close the VIX must be and $\tau$ (in days) how
 fast old weeks lose weight \citep{Bertsimas2020,Kannan2025}. I chose $b=0.15$ and $\tau=\infty$ (no age
-discount) on validation, because this choice gave the most accurate weekly VaR forecasts for the B1
-portfolio; all 16 pairs tried were within 4\% of each other.
+discount) on validation, because this choice gave the most accurate weekly VaR forecasts for the
+portfolio of the equal-risk rule (method B1, Section~\ref{sec:methods}); all 16 pairs tried were within 4\% of each other.
 
 \textbf{Re-centring.} The weighted mean of the past weeks can be as large as 98\bp{} per week, while the
 forecasts $\alpha$ are about 3\bp. An optimizer would trade this historical average, not the forecast.
@@ -333,6 +333,14 @@ All models in this section are optimization models. They choose today's trades s
 (cost minus expected gain, sometimes plus a risk term) is as small as possible, while the limits of
 Section~\ref{sec:limits} hold. They differ in how they treat next week: not at all, through its
 average, or through many scenarios.
+
+The report compares seven methods (Table~\ref{tab:methods}, Section~\ref{sec:methods}). Three are
+simple methods: the \emph{equal-risk rule} (B1), the \emph{mean-value model} (B2) and the
+\emph{mean--variance model} (B3). Four are stochastic programs: the \emph{chance-constrained model}
+(CC, Model~1), the \emph{risk-neutral two-stage model} (SP, Model~2 with $\lambda=0$), the
+\emph{two-stage model with CVaR} (SP-CVaR, Model~2 with $\lambda>0$) and the \emph{two-stage model
+guided by the multistage model} (SP-MS, Models~3 and~2). The short codes are used in the tables and
+figures.
 
 The fund's NAV today is set to 1. Notation: $x_0\in\R^{30}$ is the book held now; $u^\pm$
 are today's buys and sells; $x^\pm$ the long and short positions after trading; $c$ the cost per
@@ -371,7 +379,8 @@ share $\varepsilon$ of the scenarios may be given up. $\bar M$ is a large enough
 $\mathrm{CVaR}_{1-\varepsilon}(\max_jG_{s,j})\le 0$ \citep{Nemirovski2007}, written as
 $\tilde\eta+\frac1\varepsilon\sum_sp_s\tilde z_s\le 0$, $G_s\le(\tilde\eta+\tilde z_s)\one$,
 $\tilde z_s\ge 0$; it is a linear program (LP). After solving, I check the breach probability of the
-chosen book on the whole pool $P_t$, which the model did not see.
+chosen book on the whole pool $P_t$, which the model did not see. Used every week in the backtest,
+Model~1 is the method \textbf{CC}, the chance-constrained model.
 
 \subsection{Model 2: two stages with forced trades (recourse)}
 \label{sec:ts}
@@ -394,8 +403,9 @@ penalty $M=0.05$ for any limit still broken. The second term is $\lambda$ times 
 written with the variables $\eta$ and $z_s$ of \citet{Rockafellar2000}; $\beta=0.95$. The constraints
 move each position with its return, add the forced trades, apply the new (tighter) limits, and cap the
 forced trades by the market's liquidity. Because $\zeta_s$ can absorb any breach, every first-stage
-book has a feasible recourse. With $\lambda=0$ (method \textbf{SP}) the model is risk-neutral but still
-pays for forced trades; with $\lambda>0$ (method \textbf{SP-CVaR}) it also dislikes large losses.
+book has a feasible recourse. With $\lambda=0$ (method \textbf{SP}, the risk-neutral two-stage model) the
+model only cares about the average loss, but it still pays for forced trades; with $\lambda>0$ (method
+\textbf{SP-CVaR}, the two-stage model with CVaR) it also dislikes large losses.
 
 \textbf{Value of information.} With $\lambda=0$: \textbf{RP} is the optimal value of (\ref{eq:ts}).
 The \emph{mean-value} problem replaces all scenarios by their mean $(\bar r,\bar\sigma)$; \textbf{EEV} is
@@ -450,10 +460,11 @@ limit leverage at every node ($\gamma_k$ is the risk-weighted exposure per unit 
 $k$). Each node has one decision, based only on what is known there. This is
 \emph{non-anticipativity}: the model cannot use next week's returns \citep[Section~3.4]{Birge2011}.
 
-\textbf{From the tree to the book (method SP-MS).} Let $a_k$ be the root allocation. SP-MS uses the
+\textbf{From the tree to the book (method SP-MS, the two-stage model guided by the multistage
+model).} Let $a_k$ be the root allocation. SP-MS uses the
 weights $w_{k,t}=a_k/\bar a$ (with $\bar a$ the mean of the $a_k$) in the forecast (\ref{eq:alpha}),
 and the leverage cap $\min\{4,\max(\sum_k\gamma_ka_k,\,0.05)\}$ in the two-stage model, with the same
-CVaR weight $\lambda$ as SP-CVaR. The cap is
+CVaR weight $\lambda$ as the two-stage model with CVaR (SP-CVaR). The cap is
 needed because the two-stage model does not change its book if all forecasts are multiplied by the
 same number, so weights alone could not tell it to take less risk.
 
@@ -495,31 +506,34 @@ finds the optimum $-108{,}390$ with the planting plan (170, 80, 250); PH (fixed 
 reach the same value.
 
 \subsection{The seven methods and the backtest}
+\label{sec:methods}
 
 \begin{table}[tbp]
 \centering\small
 \caption{The seven methods compared in the backtest.}
 \label{tab:methods}
-\begin{tabularx}{\linewidth}{@{}lXll@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.0cm}X>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.0cm}@{}}
 \toprule
-Method & What it does each week & Next week seen through & Cares about bad weeks \\
+Code & Name & What it does each week & Next week seen through & Cares about bad weeks \\
 \midrule
-B1 & no optimization: equal risk from the five sleeves, 10\% volatility; if a limit is broken, all
-positions shrink by the same factor & nothing & no \\
-B2 & Model 2 with one scenario, the average week (mean-value problem) & its average & no \\
-B3 & mean--variance: expected gain minus a penalty on the variance & average and covariance & yes (variance) \\
-CC & Model 1: at most a share $\varepsilon$ of scenarios may break a limit & many scenarios & yes (chance constraint) \\
-SP & Model 2 with $\lambda=0$: plans forced trades, risk-neutral & many scenarios & no \\
-SP-CVaR & Model 2 with $\lambda>0$: plans forced trades, penalizes the worst losses & many scenarios & yes (CVaR) \\
-SP-MS & Model 3 chooses the sleeve weights and the leverage cap, then Model 2 as in SP-CVaR & scenarios and a tree & yes (CVaR) \\
+B1 & equal-risk rule & no optimization: equal risk from the five sleeves, 10\% volatility; if a limit
+is broken, all positions shrink by the same factor & not at all & no \\
+B2 & mean-value model & Model 2 with one scenario: the average week & its average & no \\
+B3 & mean--variance model & expected gain minus a penalty on the variance & average and covariance & yes (variance) \\
+CC & chance-constrained model & Model 1: at most a share $\varepsilon$ of scenarios may break a limit & many scenarios & yes (chance constraint) \\
+SP & risk-neutral two-stage model & Model 2 with $\lambda=0$: plans forced trades & many scenarios & no \\
+SP-CVaR & two-stage model with CVaR & Model 2 with $\lambda>0$: plans forced trades, penalizes the worst losses & many scenarios & yes (CVaR) \\
+SP-MS & two-stage model guided by the multistage model & Model 3 chooses the sleeve weights and the
+leverage cap, then Model 2 as in SP-CVaR & scenarios and a tree & yes (CVaR) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:methods} lists the seven methods. \textbf{B3} solves
+Table~\ref{tab:methods} lists the seven methods. The mean--variance model (B3) solves
 $\max\,\alpha_t^\top x-c^\top(u^++u^-)-\frac{\lambda_{mv}}{2}x^\top\hat\Sigma_tx$ under (\ref{eq:today}),
-with a shrunk covariance $\hat\Sigma_t$ \citep{Ledoit2004}, using Clarabel. B1, B2 and B3 are the
-simple methods; the four others are stochastic programs.
+with a shrunk covariance $\hat\Sigma_t$ \citep{Ledoit2004}, using Clarabel. The equal-risk rule (B1),
+the mean-value model (B2) and the mean--variance model (B3) are the simple methods; the four others are
+stochastic programs.
 
 \textbf{Backtest.} Every week, each method sees only the data up to the decision day and picks a book.
 The trade happens at the next close and pays the full cost: spread, fee, square-root impact, short fee
@@ -529,7 +543,8 @@ daily accounts add up to the NAV to within \$0.000001.
 \textbf{How settings are chosen.} On validation, I compare candidates with a score $S$ built from the
 mean weekly excess return $m$ and the CVaR of the weekly loss $C$: $S=m/C$ when $m\ge 0$ and $S=m\cdot
 C$ when $m<0$. For losing candidates, the plain ratio $m/C$ would wrongly prefer the riskier one.
-A candidate is allowed only if its volatility is at least half of B1's, so that ``always hold cash''
+A candidate is allowed only if its volatility is at least half of that of the equal-risk rule (B1), so
+that ``always hold cash''
 cannot win. All validation runs are written in a log before they start (27 runs). Then the settings
 are frozen with the code version, and the test period is run once.
 
@@ -649,7 +664,7 @@ return of each instrument, and the scenarios are built so that this average is t
 every book has the same expected gain under the many scenarios as under their mean. The only
 difference comes from forced trades, and these are rare and cheap: at \$100 million, the two-stage book
 needs a forced trade in 14\% of calm scenarios and 29\% of stress scenarios, and these trades are small. At larger fund sizes (\$1 and 5 billion) the VSS stays near zero: the liquidity caps make the
-book smaller, so it is further from the limits after a shock (no forced trade at all at \$5 billion). As a result, SP and B2 choose the same book.
+book smaller, so it is further from the limits after a shock (no forced trade at all at \$5 billion). As a result, the risk-neutral two-stage model (SP) and the mean-value model (B2) choose the same book.
 
 With the CVaR term ($\lambda=0.05$), the scenarios matter: $\text{VSS}_\lambda$ is 15\bp{} per week on
 average (4 to 30\bp). The spread of outcomes, not only their mean, now changes the book.
@@ -795,7 +810,10 @@ setting with the smallest loss.
 \begin{table}[tbp]
 \centering\small
 \caption{The seven methods on validation (2013--2019, settings chosen here) and test (2020--2026,
-frozen settings, run once). Returns are net of all costs. Script: \texttt{40\_e4.py}.}
+frozen settings, run once). Returns are net of all costs. B1 equal-risk rule, B2 mean-value model,
+B3 mean--variance model, CC chance-constrained model, SP risk-neutral two-stage model, SP-CVaR two-stage
+model with CVaR, SP-MS two-stage model guided by the multistage model (Table~\ref{tab:methods}).
+Script: \texttt{40\_e4.py}.}
 \label{tab:final}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -815,46 +833,55 @@ frozen settings, run once). Returns are net of all costs. Script: \texttt{40\_e4
 \centering
 \includegraphics[width=\linewidth]{figures/figure5_nav.pdf}
 \caption{NAV of the seven methods (\$ million, log scale), validation and test; stress weeks shaded.
-Scripts: \texttt{40\_e4.py}, \texttt{92\_report\_figures.py}.}
+Method codes and names as in Tables~\ref{tab:methods} and~\ref{tab:final}. Scripts: \texttt{40\_e4.py}, \texttt{92\_report\_figures.py}.}
 \label{fig:nav}
 \end{figure}
 
 \textbf{Validation (2013--2019).} Table~\ref{tab:final} (top) and Figure~\ref{fig:nav} show that
-almost every method lost money. Only B3 (mean--variance) ended above its start, with a Sharpe ratio of
-0.16. SP and B2 behave almost the same (their curves overlap), as the VSS of Table~\ref{tab:vss}
-predicted. They use the full leverage budget (3.2 to 3.3 times NAV) and fell by 58\% at their worst.
-SP-CVaR is the safest (3.5\% volatility) but loses slowly. B1 cannot reach its 10\% volatility target:
-the capital limit binds, so it runs at 5.4\%. Its weekly rebalancing also costs about 290\bp{} per
+almost every method lost money. Only the mean--variance model (B3) ended above its start, with a
+Sharpe ratio of 0.16. The risk-neutral two-stage model (SP) and the mean-value model (B2) behave almost
+the same (their curves overlap), as the VSS of Table~\ref{tab:vss} predicted. They use the full
+leverage budget (3.2 to 3.3 times NAV) and fell by 58\% at their worst. The two-stage model with CVaR
+(SP-CVaR) is the safest (3.5\% volatility) but loses slowly. The equal-risk rule (B1) cannot reach its
+10\% volatility target: the capital limit binds, so it runs at 5.4\%. Its weekly rebalancing also costs about 290\bp{} per
 year, more than its gross gain.
 
 \textbf{Test (2020--2026), run once with frozen settings.} The test period is very different: 70 of its
 356 weeks are stress weeks (20\%, against 3\% in validation), with the crash of 2020 and the rise of
 interest rates in 2022. Cash also paid more, so net returns are higher for all methods; the Sharpe ratio,
-which removes the cash rate, is the fairer measure. The chance-constrained model \textbf{CC} did best:
-8.6\% per year, Sharpe ratio 0.36. It gained 35\% in 2020 and 13\% in 2022; in 2022 only CC and SP-MS gained clearly, while B1, B2,
-B3 and SP lost 6\% to 12\%. B3 came second (4.0\% per year, Sharpe 0.16). SP and B2 again stayed together, with Sharpe
-ratios of 0.07 and 0.05 and drawdowns of 54\%. SP-CVaR held very little (leverage 0.5 on average), so its
-1.9\% per year is mostly cash interest. SP-MS took risk until 2023 and gained 13\% in 2022, but from 2024
-the multistage model saw no sleeve worth its risk and held almost only cash.
+which removes the cash rate, is the fairer measure. The \textbf{chance-constrained model (CC)} did
+best: 8.6\% per year, Sharpe ratio 0.36. It gained 35\% in 2020 and 13\% in 2022. In 2022 only CC and
+the two-stage model guided by the multistage model (SP-MS) gained clearly, while the equal-risk rule
+(B1), the mean-value model (B2), the mean--variance model (B3) and the risk-neutral two-stage model (SP)
+lost 6\% to 12\%. The mean--variance model (B3) came second (4.0\% per year, Sharpe 0.16). SP and B2
+again stayed together, with Sharpe ratios of 0.07 and 0.05 and drawdowns of 54\%. The two-stage model
+with CVaR (SP-CVaR) held very little (leverage 0.5 on average), so its 1.9\% per year is mostly cash
+interest. SP-MS took risk until 2023 and gained 13\% in 2022, but from 2024 the multistage model saw no
+sleeve worth its risk and held almost only cash.
 
-\textbf{Risk limits.} The methods that ignore the future, B1 and B2, start 41\% to 48\% of test weeks
-above a limit after the market moved, and must then sell. SP plans forced trades but, being
-risk-neutral, still sits on its limits (36\% of weeks). CC, B3 and SP-MS start above a limit in only
-3\% to 6.5\% of weeks, and SP-CVaR never. This is where stochastic programming helped most: a book chosen
-with the next week's shocks in mind needs far fewer forced sales. The CC model aims at a breach
-probability of 1\%; the realized rate was 3.0\% in validation and 1.4\% in test, so the historical
+\textbf{Risk limits.} The methods that ignore the risk of next week, the equal-risk rule (B1) and the
+mean-value model (B2), start 41\% to 48\% of test weeks above a limit after the market moved, and must
+then sell. The risk-neutral two-stage model (SP) plans forced trades but, as it only cares about the
+average, still sits on its limits (36\% of weeks). The chance-constrained model (CC), the
+mean--variance model (B3) and the two-stage model guided by the multistage model (SP-MS) start above a
+limit in only 3\% to 6.5\% of weeks, and the two-stage model with CVaR (SP-CVaR) never. This is where stochastic programming helped most: a book chosen
+with the next week's shocks in mind needs far fewer forced sales. The chance-constrained model
+aims at a breach probability of 1\%; the realized rate was 3.0\% in validation and 1.4\% in test, so the historical
 scenarios are a little too calm.
 
 \textbf{How the test was run.} The settings were frozen on 29 December 2026 with the version of the code
-(a hash of every source file). A first attempt stopped on SP-MS, because a saved number was read back as
+(a hash of every source file). A first attempt stopped on the two-stage model guided by the multistage model (SP-MS), because a
+saved number was read back as
 text when the method passed from validation to test. I fixed this error without changing any setting,
 froze the settings again with the corrected code, and ran the test again; the six other methods gave
 exactly the same results, to the cent, as in the first attempt. Before that, an early data-check script
 printed three very large daily returns from the test years; nothing was computed from them.
 
-\textbf{Is the ranking reliable?} Not really. The ranking changed between validation and test (the Sharpe ratio of CC rose from 0.01 to 0.36,
-that of SP-MS from $-0.42$ to $-0.12$), and seven years of weekly data cannot separate Sharpe ratios that differ by less
-than about 0.4 \citep{Ledoit2008}. The safest conclusions are the large ones: SP $\approx$ B2; limits are
+\textbf{Is the ranking reliable?} Not really. The ranking changed between validation and test (the Sharpe ratio of the chance-constrained
+model rose from 0.01 to 0.36, that of the two-stage model guided by the multistage model from $-0.42$ to
+$-0.12$), and seven years of weekly data cannot separate Sharpe ratios that differ by less than about
+0.4 \citep{Ledoit2008}. The safest conclusions are the large ones: the risk-neutral two-stage model
+behaves like the mean-value model (SP $\approx$ B2); limits are
 broken far less often by the models that look at next week's scenarios; and no method made the weak
 forecasts profitable.
 
@@ -869,7 +896,7 @@ chosen in 2026, so instruments that disappeared are missing.
 \textbf{Model.} Forced trades are planned for one week only. Margins are constants, there is no cost
 for borrowing, and the impact cost is linear inside the optimization. Most importantly, the scenario
 mean is the forecast, with no allowance for the error of the forecast itself. This is why the
-risk-neutral model cannot beat the mean-value model.
+risk-neutral two-stage model (SP) cannot beat the mean-value model (B2).
 
 \textbf{Statistics.} There is one historical path. Validation has only 11 stress weeks. I tried 27
 settings, and the differences between them are within noise: over seven years the standard error of a
@@ -892,7 +919,8 @@ scenario weights from the decision's result, not from forecast accuracy.
 nothing over the simple average-scenario model: the VSS is almost zero, because the scenarios are centred
 on the forecast and forced trades are small at \$100 million. Stochastic programming helped when it
 looked at the \emph{spread} of next week's outcomes: in the test, the share of weeks that start above a limit
-fell from 41\% (B2) to 6\% with the chance constraint and to 0\% with the CVaR term, and the
+fell from 41\% for the mean-value model (B2) to 6\% for the chance-constrained model (CC) and to 0\%
+for the two-stage model with CVaR (SP-CVaR), and the
 chance-constrained model gave the best test result. The CVaR term, however, switches the book on or off instead of scaling it, which makes
 it hard to tune.
 

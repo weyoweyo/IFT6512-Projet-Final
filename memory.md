@@ -51,10 +51,6 @@ Working rules for any assistant on this project:
 4. **The test period is a vault.** 2020–2026 is not used for any design choice or
    tuning. It is run once, after all settings are frozen. See §8 for what has
    already been seen. **The test run is done (2026-12-29); never run it again.**
-8. **The code stays at the frozen version.** `results/selected.json` records code version
-   8f17b30aafa2 (SHA-256 of `src/**/*.py` and `config.yaml`). Do not edit `src/` or
-   `config.yaml` any more: the submitted commit must reproduce the test run. Report-only work
-   goes in `scripts/` (not hashed), as `91_report_tables.py` and `92_report_figures.py` do.
 5. **Judgement calls are recorded.** On 2026-12-28 the author asked for an independent
    first version ("use your best judgement"). Every decision taken without sign-off is
    listed in `progress.md` §4 (D21, I1–I23) so that it can be reviewed or reverted.
@@ -62,6 +58,17 @@ Working rules for any assistant on this project:
    Mark anything taken from memory as unverified.
 7. **Keep the records.** Update `progress.md` at the end of each work session: the
    checklist, the log and the AI-use log.
+8. **The code stays at the frozen version.** `results/selected.json` records code version
+   8f17b30aafa2 (SHA-256 of `src/**/*.py` and `config.yaml`). Do not edit `src/` or
+   `config.yaml` any more: the submitted commit must reproduce the test run. Report-only work
+   goes in `scripts/` (not hashed), as `91_report_tables.py` and `92_report_figures.py` do.
+9. **Recompile the report after every change to `reports/main.tex`** (the author's rule,
+   2026-12-29). Each time the author asks for an update of `main.tex`, recompile so that
+   `reports/main.pdf` is the new version: `cd reports && tectonic -X compile main.tex`
+   (Tectonic 0.17.0, installed with Homebrew). Then check that there is no warning and that the
+   body stays within 15 pages. The same applies after regenerating `reports/tables/` or
+   `reports/figures/` (scripts 91 and 92). `main.pdf` is git-ignored and is not uploaded to
+   Overleaf.
 
 ## 3. Where things are
 
