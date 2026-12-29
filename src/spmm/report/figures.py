@@ -244,7 +244,10 @@ def figure4_trees(root: Path = RESULTS, out: Path | None = None):
     ax.set_xticks(x, [str(d) for d in df.date], rotation=45, ha="right", fontsize=7)
     ax.set_ylabel("root weight (fraction of wealth)")
     ax.legend(ncol=5, fontsize=7, loc="upper left")
-    ax.set_title("Figure 4. Root allocation over 20 trees per date, mean ± sd (E3c)", loc="left", fontsize=9)
+    lam = f" at λ_ms = {df.lam_ms.iloc[0]:g}" if "lam_ms" in df else ""
+    ax.set_title(
+        f"Figure 4. Root allocation over 20 trees per date{lam}, mean ± sd (E3c)", loc="left", fontsize=9
+    )
     return _save(fig, "figure4_trees", out)
 
 

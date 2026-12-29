@@ -29,3 +29,11 @@ results/*
 !results/tables/
 !results/figures/
 !results/selected.json
+
+# LaTeX build files of the report (Overleaf compiles reports/main.tex)
+reports/*.pdf
+reports/*.log
+reports/*.blg
+reports/*.bbl
+reports/*.aux
+reports/*.out

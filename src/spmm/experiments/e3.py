@@ -200,15 +200,17 @@ def run_e3a(ctx: Context) -> dict:
 def _e3c(ctx: Context, item) -> list[dict]:
     day, n_trees = item
     j = ctx.j_of(day)
+    lam_ms = float(ctx.cfg.experiments.e3c_lam_ms)  # I21: not the selected value
     rows = []
     for k in range(1, n_trees + 1):
-        T, d = tree_at(ctx, j, 3, k)
+        T, d = tree_at(ctx, j, 3, k, lam_ms=lam_ms)
         ef = ms.solve_extensive(T, d)
         w, Lt = ms.root_mapping(ef.a, d.gamma, d.L, float(ctx.cfg.multistage.min_leverage_cap))
         rows.append(
             {
                 "date": day,
                 "tree": k,
+                "lam_ms": lam_ms,
                 "value": ef.obj,
                 "cash": ef.w_root[0],
                 "L_t": Lt,
@@ -234,6 +236,7 @@ def run_e3c(ctx: Context) -> dict:
         mode = g.held.mode().iloc[0]
         row = {
             "date": day,
+            "lam_ms": float(g.lam_ms.iloc[0]),
             "value_mean": m,
             "value_sd": sd,
             "value_halfwidth": hw,

@@ -50,10 +50,14 @@ Working rules for any assistant on this project:
    (`.claude/skills/build-quant-app/references/wiring.md`).
 4. **The test period is a vault.** 2020–2026 is not used for any design choice or
    tuning. It is run once, after all settings are frozen. See §8 for what has
-   already been seen.
+   already been seen. **The test run is done (2026-12-29); never run it again.**
+8. **The code stays at the frozen version.** `results/selected.json` records code version
+   8f17b30aafa2 (SHA-256 of `src/**/*.py` and `config.yaml`). Do not edit `src/` or
+   `config.yaml` any more: the submitted commit must reproduce the test run. Report-only work
+   goes in `scripts/` (not hashed), as `91_report_tables.py` and `92_report_figures.py` do.
 5. **Judgement calls are recorded.** On 2026-12-28 the author asked for an independent
    first version ("use your best judgement"). Every decision taken without sign-off is
-   listed in `progress.md` §4 (D21, I1–I20) so that it can be reviewed or reverted.
+   listed in `progress.md` §4 (D21, I1–I23) so that it can be reviewed or reverted.
 6. **Honest reporting.** Report what the checks showed, including weak results.
    Mark anything taken from memory as unverified.
 7. **Keep the records.** Update `progress.md` at the end of each work session: the
@@ -78,6 +82,7 @@ Working rules for any assistant on this project:
 | `results/` | Experiment outputs; `results/quick/` for smoke runs; `results/selected.json` once selected |
 | `RESEARCH_LOG.md` | Append-only ledger: one line before and one after each validation backtest |
 | `README.md` | Environment set-up, how to run, script → table/figure map |
+| `reports/` | The final report for Overleaf: `main.tex`, `references.bib`, `tables/` (script 91), `figures/` (script 92). Build files are git-ignored |
 
 Tags used in the specs: [IR] interim report; [KB] knowledge note with file and
 line; [CN] course notes; [DATA] measured by a probe; [GEN] the designer's own
@@ -203,9 +208,13 @@ Learned while implementing:
 - HiGHS interior point **without crossover** stopped 8.6 bp above the optimum (status Unknown)
   on the 1,372-scenario pool LP; dual simplex is exact and faster. Use dual simplex.
 - Clarabel's `DefaultSolver.update(P=..., q=...)` works only with `presolve_enable = False`.
-- On the real 512-path trees, progressive hedging does not converge within 200–300 iterations
-  (fixed or adaptive penalty), while SDDP reaches the extensive-form value in 14–24 iterations.
-- At λ_ms = 0.05 the multistage root is all cash; at λ_ms = 0 it is −13.6 bp (TREND 2.6, cash −1.6).
+- On the real trees, progressive hedging converges on some dates only (2 of 4 at 512 paths, for
+  ρ ≥ ρ_ref); elsewhere the adaptive penalty grows by 10⁵ and stops 23–57 bp from the optimum.
+  SDDP reaches the extensive-form value in 14–34 iterations on every tree (full E3a, 2026-12-29).
+- At λ_ms = 0.05 the multistage root is all cash for H ≤ 2 (and on the E3c trees at H = 3); in the
+  E3b weekly simulation H ≥ 3 holds sleeves. With mean-matched scenarios the risk-neutral
+  two-stage LP equals the mean-value LP: VSS ≈ 0, SP = B2.
+- Validation 2013–2019: only B3 ends above its start; all Sharpe ratios within ±0.7.
 - pandas indexes read from parquet may have a non-nanosecond unit: never round-trip dates
   through `asi8`; store `datetime64[ns]`.
 
@@ -223,15 +232,16 @@ bibliography, in particular Grinold and Kahn, RiskMetrics, Israelsen 2005 (17).
 counts for 2020–2026, and data-coverage counts for that period were computed. An
 early version of `scripts/01_panel.py` printed three daily returns above 25% dated
 after 2019-12-31 (now counted, not shown). No return of any strategy, sleeve or
-portfolio after 2019-12-31 has been computed. None of it was used for a design
-choice. The probe data files and the frozen raw files contain 2020–2026; the code
+portfolio after 2019-12-31 had been computed before the single test run of
+2026-12-29 (`progress.md` §5 and §8). None of it was used for a design choice. The probe data files and the frozen raw files contain 2020–2026; the code
 loads them truncated at 2019-12-31 unless `allow_test=True` (only `e4.run_test`).
 
 ## 9. Practical notes
 
-- Environment: `uv sync`; tests `uv run pytest` (114, 31 s; `-m "not slow"` 3 s); lint
+- Environment: `uv sync`; tests `uv run pytest` (115, 32 s; `-m "not slow"` 3 s); lint
   `uv run ruff check src tests scripts`; quick end-to-end `bash scripts/run_all.sh --quick`
-  or the notebook with `QUICK = True` (about 3 minutes).
+  or the notebook with `QUICK = True` (about 3 minutes). The full validation run takes 1 h 26 min
+  with `--processes 6`.
 
 - Run a probe: `cd docs/specs/probes/data` then
   `uv run --no-project --python 3.12 --with pandas --with numpy --with scipy --with scikit-learn --with yfinance --with requests python ../probe10.py`.

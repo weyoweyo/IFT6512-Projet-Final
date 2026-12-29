@@ -249,6 +249,7 @@ def decision_sleeve_returns(
     signals: Signals, market: Market, j_prev: int, j: int
 ) -> tuple[np.ndarray, float]:
     """Sleeve excess returns and bill return from t_{j_prev} to t_j (known at t_j)."""
+    j_prev, j = int(j_prev), int(j)  # I22: a state reloaded from JSON may hold "660"
     a, b = int(signals.pos[j_prev]), int(signals.pos[j])
     r = np.nan_to_num(market.panel.r[a + 1 : b + 1])
     cum = np.expm1(np.log1p(r).sum(axis=0))
@@ -302,7 +303,7 @@ class SPMS:
             root.a, d.gamma, float(cfg.limits.leverage), float(cfg.multistage.min_leverage_cap)
         )
         wk.state["ms_w"] = root.w_root.tolist()
-        wk.state["ms_j"] = wk.j
+        wk.state["ms_j"] = int(wk.j)  # I22: a JSON-native int, so the saved state reloads as it was
         alpha = wk.alpha(weights)
         inp = wk.inputs(alpha=alpha, leverage_cap=Lt if st.cap_from_tree else None)
         scen = wk.sample(alpha, st.n)

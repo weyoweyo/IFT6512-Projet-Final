@@ -3,23 +3,23 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-28, night.
+Last updated: 2026-12-29, evening.
 
 ## 1. Status
 
 | | |
 |---|---|
-| Phase | **First version implemented.** Specs 01–17 are coded and tested; the whole workflow ran end to end in quick mode |
-| Code | Package `spmm` in `src/` (about 7,000 lines), 16 scripts, notebook `notebooks/run_project.ipynb`; 114 tests pass (`uv run pytest`, 31 s); ruff clean |
+| Phase | **Validation done, settings frozen (code 8f17b30aafa2), test period run once (2026-12-29). Report drafted in `reports/`** |
+| Code | Package `spmm` in `src/` (about 7,000 lines), 18 scripts, notebook `notebooks/run_project.ipynb`; 115 tests pass (`uv run pytest`, 32 s); ruff clean. **`src/` and `config.yaml` must stay at code version 8f17b30aafa2** (the frozen one) |
 | Data | Frozen under `data/raw/` (manifest committed, files not in git); panel built |
-| Results | Quick-mode results only (`results/quick/`, not in git). **No full validation run yet. Test period not run** |
-| Git | First commit on `main`, pushed to `origin` (see `git log`). `docs/` stays ignored |
+| Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Findings in §5 |
+| Git | First commit on `main`, pushed to `origin` (see `git log`). `docs/` stays ignored. Nothing of 2026-12-29 is committed yet (code fixes I21–I22, `reports/`, scripts 91–92, records). The notebook holds outputs with local paths: clear them before committing |
 | Deadline | End of December 2026 |
-| Next step | The full validation run: `bash scripts/run_all.sh` (several hours with 4 processes), then read the results before `scripts/30_select.py` and the single test run |
+| Next step | The author reads and edits `reports/main.tex` (placeholders: name, student ID, repository URL, commit hash, the AI-declaration line on personal checks), verifies the references, compiles on Overleaf |
 
 ## 2. Waiting on the author
 
-1. **Review the implementation decisions I1–I20 (§4)** and the specs' D1–D21. The author asked
+1. **Review the implementation decisions I1–I21 (§4)** and the specs' D1–D21. The author asked
    for an independent first version; every judgement call is listed in §4 so it can be reverted.
 2. **Feedback on the interim report.** Not seen by the assistant; the final report must integrate it.
 3. **Values taken from memory**, to verify: futures margin ratios (D13), futures multipliers and
@@ -27,7 +27,15 @@ Last updated: 2026-12-28, night.
    (the code reproduces the book's −108,390, which supports it).
 4. **Submission route**: StudiUM archive or GitHub. The raw data is not in git (I17); a StudiUM
    archive should include `data/raw/`.
-5. **Launch the full validation run** (hours) and decide when to freeze and run the test period.
+5. **Before the freeze** (validation run of 2026-12-29, §5):
+   - Done: E3c rerun at λ_ms = 0 (the author's decision, I21). E2a kept as run: the plain
+     scheme is informative; report the mean-matched column as exact (empty book).
+   - Four selections sit at the edge of their grid: λ_mv = 2 (lowest), ε = 0.01 (lowest),
+     H = 4 (highest), λ_ms = 0.05 (highest). **The author kept the grids of the specs**
+     (2026-12-29); the report says so.
+   - **Frozen** on 2026-12-29 at 14:38 UTC (code 0aa32f0d7ce9); after the fix I22, **frozen
+     again** at 14:49:36 UTC with the same settings (code 8f17b30aafa2).
+   - **Test run done** at 14:57:24 UTC (`test_run_done` in `selected.json`). Never run it again.
 6. Is a Gurobi licence available? Only an optional cross-check; not used.
 
 ## 3. Checklist
@@ -55,14 +63,14 @@ Last updated: 2026-12-28, night.
 - [x] B1 and the backtest engine; identity, reconciliation and no-look-ahead checks (14)
 - [x] **Gate:** golden tests of 01–10 and 14 pass; B1 runs through 2013–2019
 
-### Phase 2 — two-stage and chance-constrained models (code done; full runs to do)
+### Phase 2 — two-stage and chance-constrained models (done 2026-12-29)
 
 - [x] Two-stage LP; variants MV, static, WS; golden table (12)
 - [x] Chance-constrained model, Forms A and B; golden table (11)
 - [x] B2 and B3 (14)
 - [x] E0, E2a, E1, E2c, E2b, E2d, B3 and CC grids: code, quick runs
-- [ ] Full validation runs of these experiments
-- [ ] **Gate:** WS ≤ RP ≤ EEV on every week (holds in the quick run); N, λ, λ_mv, ε selected
+- [x] Full validation runs of these experiments (2026-12-29)
+- [x] **Gate:** WS ≤ RP ≤ EEV on every week (all 365); N, λ, λ_mv, ε selected
 
 ### Phase 3 — multistage, final run, report
 
@@ -71,10 +79,13 @@ Last updated: 2026-12-28, night.
 - [x] E3a, E3c, E3b: code, quick runs
 - [x] SP-MS in the backtest
 - [x] Tables, figures, README with the script map, notebook, `CODE_STRUCTURE.md`
-- [ ] Full runs of E3b, E3a, E3c, E4 validation
-- [ ] `results/selected.json` frozen; **the single test run** (E4)
-- [ ] Report, 15 pages at most (17); references verified at the source
-- [ ] AI declaration written from §7 below
+- [x] Full runs of E3b, E3a, E3c, E4 validation (2026-12-29)
+- [x] Author's decisions on §2 item 5: E3c at λ_ms = 0 (I21), grids kept (2026-12-29)
+- [x] `results/selected.json` frozen (2026-12-29, code 0aa32f0d7ce9)
+- [x] **The single test run** (E4), then the report step again (2026-12-29; first attempt stopped, I22)
+- [x] Report drafted in `reports/` (12 body pages, 15 with references and AI declaration)
+- [ ] Report read and edited by the author; placeholders filled; references verified at the source
+- [x] AI declaration drafted from §7 below (one line left to the author)
 - [ ] Submission checklist of spec 17 item 8
 
 ## 4. Implementation decisions (first version, 2026-12-28)
@@ -106,6 +117,9 @@ ambiguities found by an audit of the specs.
 | I18 | `costs.cost_multiplier` (E5) also scales the short-ETF fee | "Costs × 2" should double every cost |
 | I19 | Gaussian ranks round their inputs to 12 decimals, so values equal up to floating-point error tie | Spec 07 case 4: exactly opposite ranks must give every score 0; without rounding, noise of 1e-17 was ranked |
 | I20 | A Jupyter notebook runs the end-to-end workflow (spec 16 had preferred scripts only); it calls the package functions only, and the scripts remain | The author's request |
+| I21 | E3c builds its trees at λ_ms = `experiments.e3c_lam_ms` (0), not at the selected λ_ms (2026-12-29) | At the selected 0.05 the root was all cash on every tree, so Figure 4 showed nothing; the author chose λ_ms = 0. E3c selects nothing. The λ_ms = 0.05 outputs are kept in `results/e3c_lam_ms_0.05/` |
+| I22 | Bug fix: SP-MS stores `ms_j` as a Python int, and `decision_sleeve_returns` casts its indices to int (2026-12-29) | The first test attempt stopped: `ms_j` was an `np.int64`, saved by `json.dumps(default=str)` as the text "660", so the hand-over from validation to test failed. Regression test `test_sp_ms_state_survives_the_hand_over` |
+| I23 | The report's tables and figures are written by `scripts/91_report_tables.py` and `scripts/92_report_figures.py`, outside `src/` (2026-12-29) | A change in `src/` changes the code version; the report-only changes (no title inside the figures, labels that do not overlap, stress shading of the test in Figure 5) must not. A change to `report/figures.py` made after the test was reverted, so the code version is again the frozen 8f17b30aafa2 |
 
 Other notes:
 
@@ -144,6 +158,92 @@ Other notes:
   environment instructions and the script → table/figure map; `data/NOTES.md`.
 - Quick end-to-end run of the notebook: 154 s, no error. Full validation not run.
 - Lint: ruff check and format clean.
+- Commit 8a29945 pushed to `origin/main`.
+
+### 2026-12-29 — full validation run
+
+Ran every step of `scripts/run_all.sh` except `30_select.py`, with 6 processes, from 07:45 to
+09:10 (1 h 26 min): E2a 31 min, grids 18 min, E3a/E3c 20 min, E4 7 min, the rest under 6 min.
+No error. Logs in `results/logs/`. The author also ran the notebook in full mode during the run
+(E0 again at 08:24, then E2a interrupted): E0 rewrote identical files, `selected.json` got a
+duplicate b/τ history entry, the ledger two B1 lines. No result changed.
+
+Selected (not frozen): b = 0.15, τ = ∞, N = 100, Form A, admissible ε {0.01, 0.05, 0.10},
+λ = 0.05, λ_mv = 2, ε = 0.01, H = 4, λ_ms = 0.05.
+
+E4 validation, 2013–2019 (net return a year, volatility, maximum drawdown, Sharpe):
+
+| | B1 | B2 | B3 | CC | SP | SP-CVaR | SP-MS |
+|---|---|---|---|---|---|---|---|
+| Net return | −1.5% | −3.2% | +1.9% | −1.6% | −3.3% | −1.8% | −2.1% |
+| Volatility | 5.4% | 23.9% | 11.6% | 22.4% | 23.9% | 3.5% | 6.3% |
+| Max drawdown | 19.6% | 58.4% | 31.0% | 48.8% | 58.4% | 20.4% | 22.8% |
+| Sharpe | −0.39 | −0.04 | 0.16 | 0.01 | −0.05 | −0.68 | −0.42 |
+
+Findings (checked; none is a code bug):
+
+- **The sleeves lost their edge in 2013–2019**: gross Sharpe 2008–2012 → 2013–2019: BETA
+  0.85 → 0.16, TREND 0.82 → 0.07, CARRY 1.48 → −0.60, COUNTRY 0.51 → −0.17, SECTOR −0.11 →
+  0.13. Only B3 ends above 100. Sharpe ratios of ±0.2 over 7 years are within one standard error
+  (about 0.38): validation cannot rank the methods with confidence. Say so in the report.
+- **The score S jumps at a zero mean by design** (D17: m/C when m ≥ 0, m·C when m < 0), so any
+  candidate with a positive validation mean beats all others. That is why λ_mv = 2 and ε = 0.01
+  win (the only positive means). With all means negative (E3b), S prefers the smallest loss.
+- **VSS ≈ 0 for the risk-neutral model at every fund size** (median 7e-13 bp, mean 0.004 bp; at
+  $5B 3e-13 bp): with mean-matched scenarios the linear objective depends only on the mean, so
+  SP = B2 (identical curves in Figure 5). With the CVaR term VSS_λ ≈ 15 bp. EVPI ≈ 750 bp.
+  WS ≤ RP ≤ EEV every week.
+- **E2a is degenerate at λ = 0.05**: mean-matched v̂ ≈ 0 (empty book) for every N, so N = 100 is
+  chosen by the rule. The plain scheme shows the SAA bias falling with N: −40.7 bp at N = 100,
+  −14.3 at 250, −3.7 at 500, −0.37 at 1000, −0.02 at 2000 (the risk noted in §4).
+- **E3c is degenerate at λ_ms = 0.05**: on the 12 dates (H = 3) the root is all cash on every
+  tree except 2014-01-08 (95%). Figure 4 showed nothing. **Rerun at λ_ms = 0 (I21, 11 s)**: the
+  root holds one sleeve on 9 of 12 dates (TREND at 2.6–3.4 × wealth on 8, SECTOR 1.8 on
+  2016-01-06; a linear objective picks a corner) and is all cash on 2017-01-04, 2018-01-03 and
+  2018-12-26. The same set is held on all 20 trees of every date; the weights vary by about 1%
+  (sd 0.01–0.04) and the value by ±0.03–0.13 bp (95% half-width): the 512-path trees are stable.
+  Report rebuilt; 114 tests pass, ruff clean. Figure 4 lists the dates in config order (calm
+  dates, then stress dates), not by date.
+- **Code version**: the validation runs carry 0389639ebb26 in the ledger; I21 changed
+  `config.yaml` (one new key), `experiments/e3.py` (E3c only) and `report/figures.py` (Figure 4
+  title), so the code version is now 0aa32f0d7ce9. Nothing used by E4 or by any selection changed;
+  the freeze will record the new version and the test run must use it.
+- **E3b**: H = 1 is all cash for any λ_ms > 0; H = 2 at 0.05 also; H ≥ 3 holds sleeves. D21's
+  premise (root all cash at 0.05) holds at H ≤ 2 only. Selected H = 4, λ_ms = 0.05 (least loss).
+- **E1**: out-of-sample breach rates below ε (0.4%, 1.9%, 3.9% for ε = 1%, 5%, 10%): conservative.
+- **B1 runs at 5.4% volatility, not 10%**: the capital row binds (usage 0.90 of 0.90), the cut
+  divides the book by 2.1 on average (as in `memory.md` §6). Its target exceeds a limit in 65 weeks
+  (up to 5%) because the trade cap v̄ stops it from moving back inside after drift: by spec 14.
+- **breach_freq** counts weeks whose drifted book x0 is over a limit at the decision: B1 49%
+  (capital row), SP 42%, CC 10%, SP-CVaR 3%. Methods that sit on a limit drift over it.
+- **PH (E3a, 4 dates, 512 paths)**: converges on 2018-01-03 and 2018-12-26 for ρ ≥ ρ_ref (58–244
+  iterations, gap < 0.001 bp); on 2013-01-02 and 2015-08-26 the adaptive rule stops 23–57 bp away
+  (status Wrong: the penalty grows by 10⁵ and forces consensus too early, Figure 3), fixed 0.1ρ_ref
+  never reaches non-anticipativity in 500 iterations (Infeasible). Large trees (1,728 and 4,096
+  paths): adaptive PH Wrong (29–57 bp). SDDP converges on all 8 trees in 14–34 iterations and
+  under 3 s; the extensive form solves 4,096 paths in 11–17 s.
+
+### 2026-12-29 (afternoon) — test run and report
+
+- E3c rerun at λ_ms = 0 (I21); grids kept; settings frozen at 14:38 UTC.
+- **First test attempt** stopped on SP-MS (`IndexError`; cause and fix in I22). Its outputs moved
+  to `results/e4/test_attempt1/` with the first `selected.json`. Re-froze at 14:49:36 UTC (code
+  8f17b30aafa2, same settings) and ran the test: exit 0 at 14:57:24 UTC. The daily NAV of B1, B2,
+  B3, SP, SP-CVaR and CC is identical to the first attempt (largest difference 0.0).
+- **Test results 2020–2026** (net return per year, volatility, Sharpe, max drawdown): B1 0.4%,
+  6.8%, −0.31, 22.6%; B2 0.5%, 26.8%, 0.05, 54.5%; B3 4.0%, 10.6%, 0.16, 24.8%; **CC 8.6%, 21.8%,
+  0.36, 41.4%**; SP 1.1%, 26.6%, 0.07, 54.4%; SP-CVaR 1.9%, 1.3%, −0.75, 6.4%; SP-MS 0.9%, 11.0%,
+  −0.12, 27.4%. 70 of 356 test weeks are stress weeks (20%). Weeks starting above a limit: B1 48%,
+  B2 41%, SP 36%, SP-MS 6.5%, CC 6.2%, B3 3.4%, SP-CVaR 0%. CC's realized breach rate: 3.0%
+  (validation), 1.4% (test), target 1%. In 2022 CC +13.0% and SP-MS +12.7%; B1, B2, B3, SP lost
+  6–12%. SP-MS held almost only cash from 2024 (leverage about 0.04).
+- **Report** in `reports/` (Overleaf folder: `main.tex`, `references.bib`, `tables/`, `figures/`):
+  written in plain English after the style of the interim report; 10 tables, 5 figures; body 12
+  pages, 15 with the references and the AI declaration. Table bodies by `scripts/91_report_tables.py`,
+  figures by `scripts/92_report_figures.py` (I23). Compiled locally with Tectonic 0.17.0 (installed
+  with Homebrew for this; `brew uninstall tectonic` removes it): no warning, no overfull box. A
+  compiled draft is in `results/report_draft.pdf` (not in git). README §4.1 maps report numbers to
+  scripts.
 
 ## 6. Verification record
 
@@ -158,11 +258,15 @@ Other notes:
 | Multistage toy (spec 13) | λ = 0 / 0.2 / 0.6: w = 2 / 2 / 0, objective −0.05 / −0.03 / 0; node form = scenario form with NA rows; SDDP lower = upper | Match |
 | Farmer problem | Extensive form −108,390 at (170, 80, 250); WS −115,406; EEV −107,240; PH fixed and adaptive Converged within 0.1%; SDDP lower = upper = −108,390 | Match |
 | Real trees | 585 nodes, 512 paths, Σp = 1, set means = μ to 1e-12; SDDP bounds monotone and bracketing the extensive form | Pass |
-| PH on real trees | Adaptive: status Wrong after 290 iterations; fixed ρ ∈ {0.1, 1, 10}·ρ_ref not converged in 200 | Reported as found; known behaviour of PH on such LPs |
+| PH on real trees | Full E3a (2026-12-29): converges on 2 of 4 dates for ρ ≥ ρ_ref; Wrong (23–57 bp) or Infeasible on the others and on the large trees; SDDP converges everywhere | Reported as found (§5); known behaviour of PH on such LPs |
+| Full validation run | Logs scanned for errors; every selection traced to its table; S jumps, VSS ≈ 0, B1 volatility and breach counts explained from the code and specs; Figures 3 and 5 inspected | No bug found; two degenerate experiments (§2 item 5) |
 | Backtest | Reconciliation < 1e-6 $; ZERO grows at the bill rate; determinism; doubling costs never helps; no look-ahead for all seven methods on five random weeks with the data cut at t_j | Pass |
 | Vault, ledger, freeze | Tests in a temporary folder | Pass |
 | Notebook | Executed headless in quick mode | 154 s, no error |
-| References | Not checked at the source | **To do by the author** |
+| Test run | Rerun after the I22 fix compared with the first attempt | Six methods identical to the cent (SP-MS is the only one that changed: it had crashed) |
+| Code version after the report work | `code_version()` | 8f17b30aafa2 = frozen version; 115 tests pass; ruff clean |
+| Report numbers | Every table body generated from `results/tables/*.csv`; numbers in the text checked against the tables and result files | Several draft claims corrected (§5 log of the session) |
+| References | Copied from the interim report's list and the course list, with DOIs; not re-checked at the source | **To do by the author** |
 | Values from memory (`memory.md` §7) | Not checked | **To do** |
 
 ## 7. AI-use log (source for the declaration)
@@ -175,6 +279,9 @@ Other notes:
 | 2026-12-28 | same | Drafted the specifications | Specs 01–17 | Golden cases recomputed by script; a second agent reviewed the memos |
 | 2026-12-28 | same | Wrote `memory.md` and `progress.md` | Project records | Read by the author |
 | 2026-12-28 | Claude Code in Visual Studio Code (extension 2.1.337, CLI 2.1.331), model claude-opus-5-5 | Wrote the whole first version of the code: package, scripts, notebook, tests, README, `CODE_STRUCTURE.md`, data notes; resolved the ambiguities of the specs (§4) | `src/`, `scripts/`, `tests/`, `notebooks/`, `README.md`, `CODE_STRUCTURE.md`, `data/NOTES.md` | 114 tests including every golden case of the specs; the farmer problem against the textbook values; no-look-ahead and reconciliation checks; a second agent audited the specs; **the author has not yet reviewed the code** |
+
+| 2026-12-29 | same | Ran the full validation (every step but the freeze), at the author's request; checked and summarized the results | `results/`, this file | Logs, tables and figures read; anomalies traced to the code and specs (§5) |
+| 2026-12-29 | same | Reran E3c at λ_ms = 0, froze the settings, ran the test period (fixed bug I22 and re-froze), wrote the report draft and scripts 91–92 | `src/spmm/methods.py`, `experiments/e3.py`, `tests/`, `scripts/91–92`, `reports/` | Regression test; rerun identical for six methods; every report number traced to a result file; pages rendered and inspected; **the author has not yet read the report** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.
@@ -191,16 +298,18 @@ See `memory.md` §8. In addition, during the implementation:
   computed from them and no design choice used them.
 - No return of any strategy, sleeve or portfolio after 2019-12-31 has been computed. The tests
   never load the test period.
-- Test run: not done.
+- Test run: done once, 2026-12-29 (first attempt stopped by a bug, I22; rerun after re-freezing
+  with the same settings). The report says so (Section 5.8). Figure 5's stress shading of the
+  test weeks was added after the run (report only, I23); nothing was tuned after it.
 
 ## 9. Risks
 
 | Risk | What to do |
 |---|---|
-| The full validation run takes hours | Run `scripts/run_all.sh` with 4 processes overnight; each script can be rerun alone |
+| The full validation run takes time | 1 h 26 min with 6 processes (2026-12-29); each script can be rerun alone. Do not run the notebook in full mode while a script runs: both write `results/` and `selected.json` |
 | The MILP is slow in a weekly loop | E1 switches the backtest to Form B when the median Form A time on the 24 dates is above 20 s |
 | Progressive hedging does not converge on the real trees | Report the status and the gap honestly (Table 7); SDDP and the extensive form agree |
 | SP-CVaR or SP-MS hold empty books at the selected λ | Expected from the homogeneity of mean–CVaR (`memory.md` §6); the selection score and D21 handle it; say so in the report |
 | Validation results are weak or negative | Expected; report them |
-| The report runs over 15 pages | Budget of spec 17; tables before text |
+| The report runs over 15 pages | Body is 12 pages now (references and AI declaration excluded); keep additions under 3 pages |
 | A reference cannot be verified | Do not cite it |

@@ -227,6 +227,8 @@ The same steps as scripts; each accepts `--quick` and `--processes N` (see `--he
 | 14 | `scripts/40_e4.py --unlock-test --skip-validation` | **the single test run** | |
 | 15 | `scripts/50_e5.py` | E5 (optional): robustness, never used for selection | |
 | 16 | `scripts/90_report.py` | every table and figure, from `results/` alone | |
+| 17 | `scripts/91_report_tables.py` | the report's table bodies, `reports/tables/*.tex` | |
+| 18 | `scripts/92_report_figures.py` | the report's figures, `reports/figures/*.pdf` | |
 
 `bash scripts/run_all.sh` runs steps 3–13 and 16 in order (`bash scripts/run_all.sh --quick` for
 the smoke run). It never runs the test period.
@@ -272,12 +274,34 @@ each selected value. Lines tagged `quick` are smoke runs.
 
 Then `uv run python scripts/90_report.py` rebuilds them all.
 
+### 4.1 The final report
+
+`reports/` is the LaTeX source of the final report, ready to upload to Overleaf (main document
+`reports/main.tex`, pdfLaTeX + BibTeX). After `90_report.py`, `scripts/91_report_tables.py` writes
+the table bodies (`reports/tables/*.tex`) from `results/tables/*.csv`, so no number is typed by hand,
+and `scripts/92_report_figures.py` writes the five figures (`reports/figures/*.pdf`). These two scripts
+are outside `src/` on purpose: they do not change the code version frozen before the test run. The
+report numbers its tables in reading order:
+
+| Report | Source | Script |
+|---|---|---|
+| Table 1 (instruments), Table 3 (the seven methods) | written in `main.tex` | |
+| Table 2 | `table2_sleeves.csv` | `02_signals.py` |
+| Table 4 | `table3_chance.csv` | `12_e1.py` |
+| Table 5 | `table4_saa.csv` | `11_e2a.py` |
+| Table 6 | `table5_vss.csv`, `table5b_vss_size.csv` | `14_e2b_e2d.py` |
+| Table 7 | `table6_lambda.csv` | `13_e2c.py` |
+| Table 8 | `table7_algorithms.csv` | `21_e3a_e3c.py` |
+| Table 9 | `table6_H.csv` | `20_e3b.py` |
+| Table 10 | `table8_validation.csv`, `table8_test.csv` | `40_e4.py` |
+| Figures 1–5 | as in the table above | the same scripts, then `92_report_figures.py` |
+
 ---
 
 ## 5. Tests and code quality
 
 ```bash
-uv run pytest                     # all 114 tests, about 30 s
+uv run pytest                     # all 115 tests, about 30 s
 uv run pytest -m "not slow"       # skip the three slow checks (about 3 s)
 uv run pytest -m "not data"       # only the tests that need no data
 uv run ruff check src tests scripts && uv run ruff format --check src tests scripts

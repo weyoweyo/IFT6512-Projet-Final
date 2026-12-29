@@ -8,7 +8,7 @@ import pytest
 from spmm import backtest as bt
 from spmm.data.calendar import TEST, VALIDATION
 from spmm.data.panel import VaultError
-from spmm.methods import METHODS, Engine, make
+from spmm.methods import METHODS, Engine, decision_sleeve_returns, make
 from spmm.signals import Signals
 
 
@@ -56,6 +56,20 @@ def test_state_hand_over(engine, tmp_path):
     back = bt.BacktestResult.load(tmp_path / "b1")
     assert np.array_equal(back.state.N, a.state.N) and back.state.nav == a.state.nav
     assert back.daily.nav.equals(a.daily.nav)
+
+
+@pytest.mark.data
+def test_sp_ms_state_survives_the_hand_over(engine, tmp_path):
+    """The test run starts SP-MS from its saved validation state (I22): it must reload as it was."""
+    a = bt.run(engine, make("SP-MS"), VALIDATION, max_weeks=2)
+    a.save(tmp_path / "spms")
+    state = bt.BacktestResult.load(tmp_path / "spms").state.method_state
+    assert state == a.state.method_state  # nothing came back as a string
+    j = state["ms_j"]
+    sr, cash = decision_sleeve_returns(engine.signals, engine.market, j, j + 1)
+    assert np.isfinite(sr).all() and np.isfinite(cash)
+    sr2, cash2 = decision_sleeve_returns(engine.signals, engine.market, str(j), j + 1)  # old states
+    assert np.array_equal(sr, sr2) and cash == cash2
 
 
 @pytest.mark.data

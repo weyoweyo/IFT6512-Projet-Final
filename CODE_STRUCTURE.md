@@ -109,7 +109,7 @@ experiments).
 | `experiments/e2c.py` | E2c: λ grid, with and without recourse, validation backtests | `e2c/` |
 | `experiments/e2b.py` | E2b: VSS and EVPI along the SP run; E2d: against fund size | `e2b/`, `e2d/` |
 | `experiments/grids.py` | B3 (λ_mv) and CC (ε) grids | `grids/` |
-| `experiments/e3.py` | Farmer check; E3a (extensive form, PH, SDDP on four trees, and on larger trees of 12 and 16 outcomes per set on two dates); E3c (20 trees on 12 dates); E3b (H × λ_ms, weekly sleeve-level simulation, D21) | `e3a/`, `e3c/`, `e3b/` |
+| `experiments/e3.py` | Farmer check; E3a (extensive form, PH, SDDP on four trees, and on larger trees of 12 and 16 outcomes per set on two dates); E3c (20 trees on 12 dates, at λ_ms = `experiments.e3c_lam_ms`: I21); E3b (H × λ_ms, weekly sleeve-level simulation, D21) | `e3a/`, `e3c/`, `e3b/` |
 | `experiments/e4.py` | `freeze`; E4 validation and the single test run (guarded); E5 robustness | `e4/`, `e5/` |
 
 In quick mode every experiment writes under `results/quick/` and selects nothing.
