@@ -96,6 +96,24 @@ section,statement,value,unit
 5.6,"lambda_ms = 0, 512 paths: PH adaptive, runs that converged",10,
 5.6,"lambda_ms = 0, 512 paths: PH adaptive, runs that stopped at a wrong point",0,
 5.6,"lambda_ms = 0, 512 paths: PH adaptive, largest gap in absolute value",0.005458996791,bp
+5.6,"adaptive rule as published, lambda_ms = 0.05: runs",12,
+5.6,"adaptive rule as published, lambda_ms = 0.05: runs that converged",6,
+5.6,"adaptive rule as published, lambda_ms = 0.05: runs that stopped at a wrong point",6,
+5.6,"adaptive rule as published, lambda_ms = 0.05: runs at the iteration limit",0,
+5.6,"adaptive rule as published, lambda_ms = 0.05: runs whose paths still disagree at the limit",0,
+5.6,"adaptive rule as published, lambda_ms = 0.05, wrong stops: smallest gap",23.28491537,bp
+5.6,"adaptive rule as published, lambda_ms = 0.05, wrong stops: largest gap",58.19083067,bp
+5.6,"adaptive rule as published, lambda_ms = 0.05, runs that converged: largest gap in absolute value",3.688462222e-05,bp
+5.6,"adaptive rule as published, lambda_ms = 0.05, runs that converged: most iterations",113,
+5.6,"adaptive rule as published, lambda_ms = 0: runs",12,
+5.6,"adaptive rule as published, lambda_ms = 0: runs that converged",11,
+5.6,"adaptive rule as published, lambda_ms = 0: runs that stopped at a wrong point",1,
+5.6,"adaptive rule as published, lambda_ms = 0: runs at the iteration limit",0,
+5.6,"adaptive rule as published, lambda_ms = 0: runs whose paths still disagree at the limit",0,
+5.6,"adaptive rule as published, lambda_ms = 0, wrong stops: smallest gap",0.1855843894,bp
+5.6,"adaptive rule as published, lambda_ms = 0, wrong stops: largest gap",0.1855843894,bp
+5.6,"adaptive rule as published, lambda_ms = 0, runs that converged: largest gap in absolute value",0.006278345112,bp
+5.6,"adaptive rule as published, lambda_ms = 0, runs that converged: most iterations",177,
 5.7,most sleeves held at the root of a tree,1,
 5.7,dates with the same sleeve on every tree,12,
 5.7,dates whose root holds only cash,3,
@@ -106,6 +124,8 @@ section,statement,value,unit
 5.7,dates whose root holds SECTOR,1,
 5.7,smallest mean weight of the sleeve held,1.776299464,x
 5.7,largest mean weight of the sleeve held,3.434268721,x
+5.7,smallest leverage of a tree that holds a sleeve,3.70218288,x
+5.7,largest leverage of a tree that holds a sleeve,3.989875781,x
 5.7,largest spread of the weight across trees,1.390599669,%
 5.7,largest standard deviation of the optimal value,0.2790354904,bp
 5.7,trees of 240 whose root holds only cash at lambda_ms = 0.05,239,
@@ -118,6 +138,8 @@ section,statement,value,unit
 5.7,"Model 3 at the setting of SP-MS, mean week: trading costs inside the sleeves",7.186971265,bp
 5.7,"Model 3 at the setting of SP-MS, mean week: cost of moving money between sleeves",0.502712006,bp
 5.7,"Model 3 at the setting of SP-MS, forecast minus the sleeves' costs: weeks only in cash",100,%
+5.7,"Model 3 at the setting of SP-MS, mean week, the other draws: smallest loss against cash",16.56707013,bp
+5.7,"Model 3 at the setting of SP-MS, mean week, the other draws: largest loss against cash",23.89551062,bp
 5.7,draws other than the first,4,
 5.7,draws other than the first in which H = 3 scores better than H = 4,4,
 5.7,"lambda_ms = 0.05, H = 1, 8 outcomes per node: weeks only in cash",100,%

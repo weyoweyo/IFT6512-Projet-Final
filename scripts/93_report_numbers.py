@@ -336,6 +336,8 @@ def algorithms(ctx: Context, root: Path) -> Iterator[Row]:
     )
     if (root / "e3a_lambda0" / "summary.csv").exists():
         yield from algorithms_without_cvar(pd.read_csv(root / "e3a_lambda0" / "summary.csv"))
+    if (root / "e3a_published_rule" / "summary.csv").exists():
+        yield from published_rule(pd.read_csv(root / "e3a_published_rule" / "summary.csv"))
 
 
 def algorithms_without_cvar(t: pd.DataFrame) -> Iterator[Row]:
@@ -362,6 +364,34 @@ def algorithms_without_cvar(t: pd.DataFrame) -> Iterator[Row]:
         yield "5.6", f"{what}: PH {kind}, largest gap in absolute value", ph.gap_bp.abs().max(), "bp"
 
 
+def published_rule(t: pd.DataFrame) -> Iterator[Row]:
+    """The check of 24_ph_published_rule.py: the adaptive rule with the two tests of the paper."""
+    statuses = (
+        ("that converged", "Converged"),
+        ("that stopped at a wrong point", "Wrong"),
+        ("at the iteration limit", "Limit"),
+        ("whose paths still disagree at the limit", "Infeasible"),
+    )
+    for lam_ms, runs in t.groupby("lam_ms", sort=False):
+        what = f"adaptive rule as published, lambda_ms = {lam_ms:g}"
+        yield "5.6", f"{what}: runs", len(runs), ""
+        for name, status in statuses:
+            yield "5.6", f"{what}: runs {name}", (runs.status == status).sum(), ""
+        wrong = runs[runs.status == "Wrong"]
+        if len(wrong):
+            yield "5.6", f"{what}, wrong stops: smallest gap", wrong.gap_bp.min(), "bp"
+            yield "5.6", f"{what}, wrong stops: largest gap", wrong.gap_bp.max(), "bp"
+        good = runs[runs.status == "Converged"]
+        if len(good):
+            yield (
+                "5.6",
+                f"{what}, runs that converged: largest gap in absolute value",
+                good.gap_bp.abs().max(),
+                "bp",
+            )
+            yield "5.6", f"{what}, runs that converged: most iterations", good.iterations.max(), ""
+
+
 def stages(ctx: Context, root: Path) -> Iterator[Row]:
     c = pd.read_csv(root / "e3c" / "raw.csv")
     a = c[[f"a{k}" for k in range(5)]].to_numpy()
@@ -374,6 +404,9 @@ def stages(ctx: Context, root: Path) -> Iterator[Row]:
     held = c[c.sleeve >= 0].groupby("date").weight
     yield "5.7", "smallest mean weight of the sleeve held", held.mean().min(), "x"
     yield "5.7", "largest mean weight of the sleeve held", held.mean().max(), "x"
+    leverage = c[c.sleeve >= 0].L_t
+    yield "5.7", "smallest leverage of a tree that holds a sleeve", leverage.min(), "x"
+    yield "5.7", "largest leverage of a tree that holds a sleeve", leverage.max(), "x"
     yield "5.7", "largest spread of the weight across trees", 100 * (held.std() / held.mean()).max(), "%"
     yield "5.7", "largest standard deviation of the optimal value", by.value.std().max(), "bp"
     first = root / "e3c_lam_ms_0.05" / "raw.csv"  # the first version of the test, kept beside the final one
@@ -413,16 +446,22 @@ def draws(ctx: Context, root: Path) -> Iterator[Row]:
     ):
         yield "5.7", f"{what}, mean week: {name}", plain[column], "bp"
     yield "5.7", f"{what}, forecast minus the sleeves' costs: weeks only in cash", 100 * net.cash_share, "%"
-    s = s[~s.net_means].pivot(index="draw", columns="H", values="S")
+    other = s[~s.net_means & (s.draw > 0) & (s.H == ctx.settings.H)].excess_bp
+    if len(other):
+        yield "5.7", f"{what}, mean week, the other draws: smallest loss against cash", -other.max(), "bp"
+        yield "5.7", f"{what}, mean week, the other draws: largest loss against cash", -other.min(), "bp"
+    s = s[~s.net_means].drop_duplicates(["draw", "H"]).pivot(index="draw", columns="H", values="S")
     yield "5.7", "draws other than the first", (s.index > 0).sum(), ""
-    yield (
-        "5.7",
-        "draws other than the first in which H = 3 scores better than H = 4",
-        ((s[3] > s[4])[s.index > 0].sum()),
-        "",
-    )
+    H = ctx.settings.H
+    if H != 3 and {3, H} <= set(s.columns):  # a run that selects H = 3 has nothing to compare
+        yield (
+            "5.7",
+            f"draws other than the first in which H = 3 scores better than H = {H}",
+            ((s[3] > s[H])[s.index > 0].sum()),
+            "",
+        )
     for r in pd.read_csv(folder / "outcomes.csv").itertuples():
-        name = f"lambda_ms = 0.05, H = {r.H}, {r.outcomes} outcomes per node: weeks only in cash"
+        name = f"lambda_ms = {r.lam_ms:g}, H = {r.H}, {r.outcomes} outcomes per node: weeks only in cash"
         yield "5.7", name, 100 * r.cash_share, "%"
     for m, g in pd.read_csv(folder / "books.csv").groupby("method"):
         for column, name, scale, unit in (

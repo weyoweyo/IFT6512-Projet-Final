@@ -79,5 +79,8 @@ were not changed; the effect of each flaw was measured instead.
   [decision of 18 September 2026](https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf)). The rate enters
   only the CARRY score of the Nikkei future. With the right values, 6 of the last 45 weekly scores would change, and
   no forecast by more than 0.4 bp.
-- **One small wrong price.** The 2-year Treasury future (ZT) falls by 0.16% on 28 December 2023 without a
-  matching move in the other bonds. It costs the largest books about 0.4% of NAV.
+- **One doubtful price.** The 2-year Treasury future (ZT) falls by 0.23% on 28 December 2023, on a volume of 15
+  contracts, the day before Yahoo's series changes contract. The 5-year future falls by 0.22% on the same day, and
+  over 2023 the 2-year future moves 0.45 times as much as the 5-year one. So about 0.13% of the fall is out of line
+  (twice the usual daily difference between the two futures, so it may also be a true price). B2, SP and CC then
+  held 2.7 to 3.1 times the NAV in this future: the day may have cost them about 0.4% of NAV in the test, and B3 0.3%.

@@ -33,7 +33,8 @@ the settings are then frozen and tested on 2020–2026.
   test weeks above a risk limit, against 36% to 48% for the others (B1, B2, SP).
 - Planning several weeks ahead (SP-MS) gave no reliable gain: its result changes with the random draw of the
   scenario tree, and the model leaves out the trading costs inside the sleeves. SDDP solves this model in under
-  3 seconds; progressive hedging with the adaptive penalty can stop far from the optimum when the CVaR is penalized.
+  3 seconds; progressive hedging with the adaptive penalty can stop far from the optimum when the CVaR is penalized
+  (with the rule as coded and with the rule exactly as published).
 - Only one method of seven earned more than cash in 2013–2019 (B3), and two in 2020–2026 (CC and B3). CC gave
   the best test result, 8.6% per year, but one path of seven years is not a proof.
 
@@ -93,7 +94,7 @@ in git, because they are large or because Yahoo's terms do not allow publishing 
 | With | you can |
 |---|---|
 | the clone alone | run the 92 tests that need no data, rebuild the table bodies of the report (script 91), compile the PDF |
-| + the data (archive or download) | run all 115 tests, and the notebook in quick and full mode |
+| + the data (archive or download) | run all 116 tests, and the notebook in quick and full mode |
 | + the raw results of the archive | rebuild every table, figure and number without computing again (notebook with `MODE = "report"`; scripts 90, 92 and 93) |
 
 ---
@@ -181,8 +182,9 @@ numbers of the report, use the `data/raw/` folder of the archive.
 the test run. Asking for a backtest of the test period by mistake raises a `VaultError`; a date after 2019 is simply
 not found (`KeyError`).
 
-**Known flaws.** Two contract changes of the bond futures were not repaired (2013 and 2015), and the Bank of Japan
-rate stops in January 2025. They were found after the test run, so the data were left unchanged and the effect was
+**Known flaws.** Two contract changes of the bond futures were not repaired (2013 and 2015), the Bank of Japan
+rate stops in January 2025, and one price of the 2-year future is doubtful (28 December 2023, test period). They were
+found after the test run, so the data were left unchanged and the effect was
 measured: at most 2.5% of the fund's value over seven years. The ranking of the methods by Sharpe ratio does not
 change; by net return, CC and B1 exchange places 2 and 3. Details, and the list of extreme daily returns:
 [data/NOTES.md](data/NOTES.md).
@@ -210,6 +212,9 @@ runs/2026-12-29_15-30-00/
   report/                    main.tex, tables/, figures/ and main.pdf of this run
 ```
 
+The `report/` folder of a run holds the text of the report as it was when the run was made. The submitted report is
+`reports/main.tex` and the PDF handed in.
+
 Set the flags in the second cell:
 
 | Flag | Meaning |
@@ -231,17 +236,25 @@ uv run jupyter nbconvert --to notebook --execute notebooks/run_project.ipynb \
     --output-dir runs --output "run_project_$(date +%Y-%m-%d_%H-%M-%S)"
 ```
 
+The executed notebook is saved as `runs/run_project_<date>_<time>.ipynb`, next to the folder of the run. (In the run
+folders of the archive it was moved inside, as `run_project.ipynb`.)
+
 ### 5.2 With the scripts
 
-The submitted results were made with these scripts, in this order. **Steps 3 to 16 write to `results/`, so do not run
+The submitted results were made with these scripts. The table gives the order of a new run; steps 12, 12b and 14 were in
+fact run after step 16 (see below the table). **Steps 3 to 16 write to `results/`, so do not run
 them in the submitted folder:** the settings are frozen there, and the scripts that select a setting (10 to 13, 15
 and 20) stop with an error after writing their files. To run them, work in a second copy of the project, with the
 data, from which you have deleted `results/selected.json`. There, `bash scripts/run_all.sh` runs steps 3 to 15 and 17
-with the 4 processes of `config.yaml` (its only option is `--quick`); for another number of processes, run the scripts
+with the 4 processes of `config.yaml` (its only option is `--quick`; in the submitted folder it stops at once, before
+it writes anything); for another number of processes, run the scripts
 one by one with `--processes N`.
 
 Steps 17 to 20 only rebuild the tables, the figures and the quoted numbers from the saved raw results. They can be
-run in the submitted folder (archive only: the raw results are not in git).
+run in the submitted folder. Steps 17, 19 and 20 need the raw results (archive only: they are not in git); step 18
+also works in a clone. The tables and `text_numbers.csv` come out identical. Steps 17 and 19 write the figures again:
+each PDF file gets a new creation date, so git shows the PDF files of `results/figures/` and `reports/figures/` as
+changed although the pictures are the same.
 
 | Order | Script | What it does | Selects | Time |
 |---|---|---|---|---|
@@ -257,6 +270,7 @@ run in the submitted folder (archive only: the raw results are not in git).
 | 10 | `20_e3b.py` | E3b: number of stages | H, λ_ms | 5.5 min |
 | 11 | `21_e3a_e3c.py` | farmer problem; E3a: extensive form, progressive hedging, SDDP; E3c: tree quality | | 20 min |
 | 12 | `22_e3a_lambda0.py` | E3a again without the CVaR term (a check added at the final review) | | 15 min |
+| 12b | `24_ph_published_rule.py` | the adaptive runs of E3a again, with the rule exactly as published, with and without the CVaR term (a check added at the second final review) | | 4.5 min |
 | 13 | `40_e4.py` | E4 on 2013–2019: the seven methods | | 7.5 min |
 | 14 | `23_random_draws.py` | the same validation with four other random draws; trees at the setting of SP-MS; costs that Model 3 leaves out (checks added at the final review) | | 17 min |
 | 15 | `30_select.py` | freezes the settings with the version of the code | | seconds |
@@ -266,11 +280,11 @@ run in the submitted folder (archive only: the raw results are not in git).
 | 19 | `92_report_figures.py` | figures of the report, `reports/figures/*.pdf` | | seconds |
 | 20 | `93_report_numbers.py` | numbers quoted in the sentences, `reports/tables/text_numbers.csv` | | 0.5 min |
 
-Times are for the test machine with 6 processes, except step 16, which always uses 4. Steps 12 and 14 use validation
+Times are for the test machine with 6 processes, except step 16, which always uses 4. Steps 12, 12b and 14 use validation
 dates only, select nothing and were added after the test run. `50_e5.py` (E5, robustness) is optional, was not run and is
-not in the report.
+not in the report. Its option `--with-test` is closed (the script stops with a message): the test period was run once.
 
-Options: scripts 10 to 23, 40 and 50 accept `--quick` (small run into `results/quick/`, selects nothing) and
+Options: scripts 10 to 24, 40 and 50 accept `--quick` (small run into `results/quick/`, selects nothing) and
 `--processes N`; `21_e3a_e3c.py --only e3a` or `--only e3c` runs one part; `00_download.py --force` downloads
 again; `02_signals.py --rebuild` ignores the saved signals; `90_report.py --quick` reads `results/quick/`.
 
@@ -331,6 +345,7 @@ the codes of the experiments, explained in [CODE_STRUCTURE.md](CODE_STRUCTURE.md
 | Figure 5 | NAV of the seven methods | | E4 | `40_e4.py` |
 | Section 5.1 | chosen settings | `table6_b_tau`, `table6_eps`, `table6_lambda_mv`; Tables 4, 5, 7 and 9 | E0, E1, E2a, E2c, E3b, grids | 10 to 13, 15, 20 |
 | Section 5.6 | the algorithms without the CVaR term | `results/e3a_lambda0/summary.csv` | E3a | `22_e3a_lambda0.py` |
+| Section 5.6 | progressive hedging with the adaptive rule as published | `results/e3a_published_rule/summary.csv` | E3a | `24_ph_published_rule.py` |
 | Sections 5.7, 5.8 | other random draws, thin trees, costs inside the sleeves | `results/draws/*.csv` | draws | `23_random_draws.py` |
 | sentences | the numbers quoted in the text that come from the results | `reports/tables/text_numbers.csv` | all | `93_report_numbers.py` |
 
@@ -342,7 +357,7 @@ raw results (results/e0 ... e4, draws) ─┬─► 90_report.py ─► results/
                                         └─► 93_report_numbers.py ─► reports/tables/text_numbers.csv
 ```
 
-So the numbers of Tables 2 and 4 to 10 are never typed by hand. The numbers inside the sentences of `main.tex` are
+Scripts 90 and 93 also read the prepared data. So the numbers of Tables 2 and 4 to 10 are never typed by hand. The numbers inside the sentences of `main.tex` are
 typed, then checked against `text_numbers.csv` and the tables.
 
 ---
@@ -350,8 +365,8 @@ typed, then checked against `text_numbers.csv` and the tables.
 ## 7. Tests
 
 ```bash
-uv run pytest                     # all 115 tests, about 30 seconds (needs the data)
-uv run pytest -m "not slow"       # without the three slow ones, about 3 seconds
+uv run pytest                     # all 116 tests, about 40 seconds (needs the data)
+uv run pytest -m "not slow"       # without the three slow ones, about 5 seconds
 uv run pytest -m "not data"       # the 92 tests that need no data
 uv run ruff check src tests scripts && uv run ruff format --check src tests scripts
 ```
@@ -363,7 +378,7 @@ uv run ruff check src tests scripts && uv run ruff format --check src tests scri
   the daily accounts add up to the NAV, two runs give the same result, the test period stays locked, and the settings
   cannot change after the freeze.
 
-Without the data, the 23 tests marked `data` are skipped. The tests never write to `results/` or to `RESEARCH_LOG.md`.
+Without the data, the 24 tests marked `data` are skipped. The tests never write to `results/` or to `RESEARCH_LOG.md`.
 
 ---
 
@@ -376,8 +391,8 @@ computations and the number of processes do not matter); one thread per solver; 
 
 **What was checked.** The full study was run a second time with the notebook on 29 December 2026. The 10 settings, the
 1,225 numbers of the 14 CSV tables and the raw files are equal to the submitted ones. Only the computing times differ.
-The two checks added later (steps 12 and 14) were then computed with the notebook in a copy of that run: their raw files
-are equal too, and so are the numbers quoted in the sentences. One quoted number is not computed again by the notebook:
+The three checks added later (steps 12, 12b and 14) were then computed with the notebook in a copy of that run: their raw
+files are equal too, and so are the numbers quoted in the sentences. One quoted number is not computed again by the notebook:
 "239 of the 240 trees" (Section 5.7) comes from an earlier run of E3c, kept in `results/e3c_lam_ms_0.05/`.
 
 **What to expect elsewhere**
@@ -453,7 +468,7 @@ memory.md, progress.md    working notes
 | tests are skipped with "frozen panel missing" | prepare the data (Section 4) |
 | the raw data changed (new download) | run `01_panel.py` again: it also removes the signals saved from the old data, and the next run computes them again. Do not run `02_signals.py` in the submitted folder: it rewrites Tables 1 and 2 in `results/tables/` |
 | a script stops with "results/selected.json is frozen" | expected in the submitted folder (Section 5.2) |
-| the notebook prints "PDF not built" | the PDF needs the test period (`RUN_TEST`) and a LaTeX program (Section 3) |
+| the notebook prints "PDF: not built" | the PDF is never built in quick mode. In full mode it needs the test period (`RUN_TEST = True`), and in full and report mode a LaTeX program (Section 3) |
 
 ---
 

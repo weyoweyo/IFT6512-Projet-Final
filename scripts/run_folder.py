@@ -66,20 +66,22 @@ def start(mode: str, name: str | None = None) -> Path:
     """Create ``runs/<date>_<time>/`` (or reopen the run called ``name``) and redirect to it."""
     if mode not in ("quick", "full", "report"):
         raise ValueError(f"MODE is 'quick', 'full' or 'report', not {mode!r}")
+    from spmm.experiments import common
+
     if name:
         folder = RUNS / name
         info = folder / "run_info.json"
         if not info.exists():
             raise FileNotFoundError(f"no run called {name!r} in {RUNS}")
-        if (old := json.loads(info.read_text())["mode"]) != mode:
-            raise ValueError(f"run {name} was started with MODE = {old!r}")
+        saved = json.loads(info.read_text())
+        if saved["mode"] != mode:
+            raise ValueError(f"run {name} was started with MODE = {saved['mode']!r}")
+        if saved["code_version"] != (now := common.code_version()):  # its finished steps are from other code
+            raise ValueError(f"run {name} was made with code version {saved['code_version']}, not {now}")
     else:
         folder = RUNS / dt.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         folder.mkdir(parents=True)  # fails rather than reuse an existing folder
     redirect(folder)
-
-    from spmm.experiments import common
-
     common.ProcessPoolExecutor = _Pool
     if not name:
         submitted = json.loads((SUBMITTED / "selected.json").read_text())
@@ -156,8 +158,9 @@ def compare_settings(root: Path) -> pd.DataFrame:
 def compare_tables(folder: Path) -> pd.DataFrame:
     """Every CSV table of this run against the submitted one; solve times are left out.
 
-    A number counts as different when it differs by more than one millionth of the largest number
-    of its column. So a change of a small score is seen, and rounding noise around zero is not.
+    A number counts as different when it differs by more than one millionth of its own size (and by
+    more than 1e-9: rounding noise around zero is not counted). Each cell is judged alone, because a
+    table can mix large and small numbers in one column.
     """
     rows = []
     for ref_path in sorted((SUBMITTED / "tables").glob("*.csv")):
@@ -174,12 +177,12 @@ def compare_tables(folder: Path) -> pd.DataFrame:
         for col in [c for c in ref.columns if not c.startswith("time")]:
             if pd.api.types.is_numeric_dtype(ref[col]) and pd.api.types.is_numeric_dtype(new[col]):
                 a, b = ref[col].to_numpy(float), new[col].to_numpy(float)
-                tolerance = 1e-6 * np.nanmax([1e-6, *np.abs(a)])
-                unequal = ~((a == b) | (np.isnan(a) & np.isnan(b)))  # empty cells match each other
-                a, b = a[unequal], b[unequal]
-                gap = np.abs(a - b)  # NaN when only one side is empty: counted as different
+                # two empty cells match, and so do two infinite values; one empty cell is a difference
+                same = np.isclose(a, b, rtol=1e-6, atol=1e-9, equal_nan=True)
+                with np.errstate(invalid="ignore"):
+                    gap = np.abs(a - b)[~same]
                 row["numbers"] += len(ref)
-                row["different"] += int(np.sum(~(gap <= tolerance)))
+                row["different"] += int((~same).sum())
                 row["largest difference"] = max(row["largest difference"], float(np.nanmax([0.0, *gap])))
             else:
                 same_text &= bool((ref[col].astype(str) == new[col].astype(str)).all())

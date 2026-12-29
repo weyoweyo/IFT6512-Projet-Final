@@ -3,23 +3,23 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-29, evening (final check of all the files, commit 81b0e02 and the one after it).
+Last updated: 2026-12-29, night (second final check, with the model claude-fable-5-2: commit @@C1 and the one after it).
 
 ## 1. Status
 
 | | |
 |---|---|
-| Phase | **Validation done, settings frozen (code 8f17b30aafa2), test period run once (2026-12-29). Report written in `reports/`; final check of all the files done** |
-| Code | Package `spmm` in `src/` (about 7,000 lines); 20 numbered scripts, `run_all.sh` and two helpers of the notebook; `notebooks/run_project.ipynb`; 115 tests pass (`uv run pytest`, 32 s); ruff clean. **`src/` and `config.yaml` must stay at code version 8f17b30aafa2** (the frozen one) |
+| Phase | **Validation done, settings frozen (code 8f17b30aafa2), test period run once (2026-12-29). Report written in `reports/`; two final checks of all the files done (models claude-opus-5-6, then claude-fable-5-2)** |
+| Code | Package `spmm` in `src/` (about 7,000 lines); 21 numbered scripts, `run_all.sh` and two helpers of the notebook; `notebooks/run_project.ipynb`; 116 tests pass (`uv run pytest`, 40 s); ruff clean. **`src/` and `config.yaml` must stay at code version 8f17b30aafa2** (the frozen one) |
 | Data | Frozen under `data/raw/` (manifest committed, files not in git); panel built |
-| Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Two checks added after the test run, on validation dates only: `results/e3a_lambda0/` and `results/draws/`. Findings in §5 |
-| Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation; the commit cited in the report) and the commit that puts this hash in the report |
+| Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
+| Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: @@C1 (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
 | Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4) |
 
 ## 2. Waiting on the author
 
-1. **Review the implementation decisions I1–I26 (§4)** and the specs' D1–D20. The author asked
+1. **Review the implementation decisions I1–I27 (§4)** and the specs' D1–D20. The author asked
    for an independent first version; every judgement call is listed in §4 so it can be reverted.
 2. **Feedback on the interim report.** Not seen by the assistant; the final report must integrate it.
 3. **Values taken from memory**, to verify: futures margin ratios (D13), futures multipliers and
@@ -88,6 +88,7 @@ Last updated: 2026-12-29, evening (final check of all the files, commit 81b0e02 
 - [x] **The single test run** (E4), then the report step again (2026-12-29; first attempt stopped, I22)
 - [x] Report drafted in `reports/` (now 15 body pages, 18 with references and AI declaration)
 - [x] Final check of all the files (2026-12-29): formulas, numbers, code, documentation; two more checks run
+- [x] Second final check with another model (2026-12-29): the same, and the code written at the first check; one more check run
 - [x] Details of every reference with a DOI compared with Crossref (2026-12-29)
 - [ ] Report read and edited by the author; placeholders filled
 - [x] AI declaration drafted from §7 below (one line left to the author)
@@ -128,6 +129,7 @@ implementation choices, or resolutions of ambiguities found by an audit of the s
 | I24 | The notebook writes each run to a new folder `runs/<date>_<time>/`; `scripts/run_folder.py` redirects the output paths of `spmm` from outside `src/`, in worker processes too (2026-12-29) | The author's request: a run must not overwrite `results/`. Editing `src/` would change the frozen code version. The test period is replayed only on request (`RUN_TEST`), and only with the submitted settings |
 | I25 | Two checks added at the final review, after the test run: E3a at λ_ms = 0 (`scripts/22_e3a_lambda0.py`) and *draws* (`scripts/23_random_draws.py`: other seeds, trees at the setting of SP-MS, thin trees, costs inside the sleeves). Validation dates only; they select nothing; 20 more lines in the ledger with the tag `draws` (2026-12-29) | On the trees of Table 8 the best plan is all cash, an easy answer, and every result rested on one random draw. The report says that these checks came after the test |
 | I26 | The two missed contract changes (ZN and ZB, December 2013 and September 2015) and the Bank of Japan table that stops in January 2025 are reported and measured, not corrected (2026-12-29) | They were found after the test run. A correction would change the data of the frozen study and need a second test run |
+| I27 | The adaptive penalty rule of `models/ph.py` differs from Zehtabian and Bastin (2016) in two tests (the mean without the absolute value in Step 1; Step 2 skipped at the first iteration). It is reported, not corrected; `scripts/24_ph_published_rule.py` runs the 24 adaptive runs of E3a with the paper's tests, outside the package. Table 8 and Figure 3 keep the runs of the package (2026-12-29, second final check) | Found after the test run: `src/` must stay at the frozen version. The report draws a conclusion about the rule of that paper, so the conclusion had to be tested with the rule as published. It holds: the six wrong stops with the CVaR term remain |
 
 Other notes:
 
@@ -340,6 +342,59 @@ The author's request: scan the project, check every file, then improve `CODE_STR
   gives the same picture (CC against SP-CVaR 0.008, B1 0.06, B2 0.06, SP 0.07, B3 0.41).
 - `01_panel.py` and the notebook now delete the signals saved from an older panel.
 
+### 2026-12-29 (night) — second final check, with another model
+
+The author's request: a second final check with the model claude-fable-5-2, also of what the first check wrote and
+checked; correct the errors; then recompile, commit and push.
+
+- **Method.** Five independent reviewers (agents, same model, read-only) read (A) the formulas of the report against the
+  code, and `models/ph.py` against the paper of Zehtabian and Bastin (2016); (B) every number and claim of the report
+  against the result files; (D) the documentation; (E) the package and the scripts behind the results; (F) the code
+  written at the first final check (notebook, its two helpers, scripts 22, 23, 91, 92 and 93, tests). Each finding was
+  checked again before a file was changed. Checked apart from the reviewers: the references against Crossref, the
+  chapters cited of Birge and Louveaux against its table of contents, constants and problem sizes by hand, the daily
+  bill rate of the public file.
+- **What holds.** No wrong number in a table or in a sentence: the 375 quoted numbers and the 506 cells of the tables
+  were computed again. The accounts of the seven saved validation backtests were replayed from the saved books with
+  separately written code (volatility, volume, costs, NAV, measures): same NAV to within $0.000001, same measures.
+  Equations (1) to (15) agree with the code. The 41 references with a DOI agree with Crossref, and the 44 entries are
+  all cited. `src/` and `config.yaml` were not touched (code version 8f17b30aafa2).
+- **Main finding: the adaptive rule of progressive hedging is not exactly the published one (I27).** Step 1 of the
+  paper compares the penalty term with the mean over the paths of |f_s + π_s'(X_s − X̂_s)|; `ph.py` takes the mean
+  without the absolute value. In Model 3 it is negative while a gain is expected, so Steps 2 and 3 are never reached.
+  The code also skips Step 2 at the first iteration. The package is frozen, so `scripts/24_ph_published_rule.py` runs the
+  24 adaptive runs of E3a with the paper's tests (4.4 minutes with 4 processes): with the CVaR term the six wrong stops
+  remain (23 to 58 bp; the package: 22 to 57 bp) and six runs converge; without it, 11 of the 12 runs converge within
+  0.006 bp and one stops 0.19 bp away (2018-12-26, start 5×; the package: 10 converge, 2 reach 500 iterations, none
+  wrong). The conclusion of Section 5.6 stays, and the section now states the difference.
+- **Code outside the package, corrected.** (1) `run_folder.compare_tables` judged a table with one tolerance per column
+  and could answer "same" when cells differed; it now compares cell by cell (tried on changed copies; the three saved
+  runs still compare equal, largest difference 0). (2) `50_e5.py --with-test` could have opened the test period: the
+  option is closed. (3) `run_all.sh` would have rewritten submitted files before stopping at E0: it now refuses a full
+  run where the settings are frozen. (4) Continuing a run folder with another code version is refused. (5) The
+  notebook rebuilds the panel when a raw file is newer than it. (6) Scripts 23 and 93 no longer assume H = 4.
+- **Tests: 116.** Two tests could not fail and were corrected: the look-ahead test compared empty books for SP-CVaR and
+  SP-MS (they are now also solved with λ = 0 and λ_ms = 0, and every method must hold a book); the tree test did not
+  check that the history stops before the decision. One test added: the loop copied in script 24, with the package's
+  tests, gives the same iterations as the package.
+- **Report.** The caution on the adaptive rule (Section 5.6); the Sharpe ratio uses the simple mean, so a positive ratio
+  can go with less than cash; the scenarios were "too calm" (3.0% of breaches against 1% asked); the loss of Model 3
+  with the four other draws (17 to 24 bp per week; the text gave only the draw of the study, 8.9 bp); the leverage of
+  3.7 to 4.0 beside the weights of 2.6 to 3.4; the 290 bp of B1 are all its costs; the sampling of the scenarios (with
+  replacement, probabilities ψ); the doubtful price of the 2-year future on 28 December 2023 (Section 6); the
+  description of the adaptive rule; the declaration of AI use (tool d). `scripts/93_report_numbers.py` now writes 397
+  numbers (the 375 earlier ones unchanged). 18 pages; the body ends on page 15.
+- **Documentation.** Twelve small inaccuracies of `README.md` and `CODE_STRUCTURE.md` corrected; the new check, the
+  rule difference and four more known weak points written in `CODE_STRUCTURE.md`; the note on the 2-year future in
+  `data/NOTES.md` corrected (the fall is 0.23%, of which about 0.13% is out of line with the 5-year future).
+- **Notebook.** The new check is a step of the notebook. Run again in its three modes: quick 4.3 minutes (4 processes);
+  report 0.3 minute, 396 of the 397 quoted numbers reproduced (the other is a computing time) and the 14 tables equal;
+  the copy of the full run continued (`runs/2026-12-29_11-30-56_plus_final_checks/`, 4.9 minutes): the new check gives the
+  same file as `results/e3a_published_rule/` (times apart), 395 of the 397 numbers reproduced, none different.
+- **Left to the author.** The cells of §7 that say "the author has not yet read / reviewed" can only be changed by
+  the author. `results/report_draft.pdf` and the `report/` folders of the runs hold older copies of the report: leave
+  them out of the archive, or say what they are.
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -366,6 +421,14 @@ The author's request: scan the project, check every file, then improve `CODE_STR
 | Random draws | Script 23, five draws | B2, SP, CC stable; SP-CVaR and SP-MS not (§5) |
 | References | Every entry with a DOI compared with its Crossref record (2026-12-29) | Goulart and Chen completed (volume, number, pages); the others agree. Reading the works cited is the author's part |
 | Values from memory (`memory.md` §7) | The moves of the Bank of Japan after January 2025 were checked at the source (`data/NOTES.md`); the others not | **To do by the author** |
+| Second check: numbers | A reviewer computed the 375 quoted numbers and the 506 cells of the tables again from the raw results | All agree |
+| Second check: backtests | The accounts of the seven saved validation backtests replayed from the saved books, with separately written code for the volatility, the volume, the costs, the NAV and the measures | NAV within $0.000001; measures equal |
+| Second check: PH against the paper | `models/ph.py` read beside the pages of Zehtabian and Bastin (2016): constants, ρ₀, stopping test, the three steps of the rule | Two tests of the rule differ (I27). Script 24 with the paper's tests: six wrong stops remain at λ_ms = 0.05 (23–58 bp); 11 of 12 runs converge at λ_ms = 0 |
+| Second check: loop of script 24 | Test on a 64-path tree: the copied loop with the package's tests against `ProgressiveHedging.run` | Same status, iterations and history |
+| Second check: table comparison of the notebook | `compare_tables` tried on copies of the tables with one changed cell (a change of 0.0003 in Table 10; an infinite value replaced by 2520) | Both reported as different; the three saved runs still equal |
+| Second check: references | The 41 entries with a DOI compared again with Crossref; the chapters cited of Birge and Louveaux with its table of contents | All agree; the 44 entries are all cited |
+| Second check: state of the project | `code_version()`; all tests; ruff; tables and quoted numbers built again | 8f17b30aafa2; 116 pass; clean; tables identical, 397 numbers of which the 375 earlier ones unchanged |
+| Second check: notebook | Executed headless in the three modes after the changes | Quick: 4.3 min, no error. Report: 0.3 min, 396 of the 397 quoted numbers (the other is a computing time) and the 14 tables equal to the submitted ones, PDF built. Full: the copy continued with the new check (4.9 min), its file equal to the submitted one, 395 of 397 numbers reproduced, none different, one a computing time, one not computed (239 of 240 trees) |
 
 ## 7. AI-use log (source for the declaration)
 
@@ -382,6 +445,7 @@ The author's request: scan the project, check every file, then improve `CODE_STR
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Added the repository link; expanded section 2.2 of the report (calculation of α, worked example, one reference); added section 4.1 on B1, B2 and B3; explained every experiment (E0–E5) and its place in the report in `CODE_STRUCTURE.md` | `reports/main.tex`, `reports/references.bib`, `CODE_STRUCTURE.md`, this file | Formulas compared with specs 02–08 and the code; raw IC of the example recomputed separately from the scores and returns; pages rendered and inspected; **the author has not yet read the new section** |
 | 2026-12-29 | same | Rewrote the notebook, wrote `scripts/run_folder.py` and `scripts/report_view.py`, gave scripts 91 and 92 input and output folders | `notebooks/`, `scripts/`, `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file | Quick mode runs without error; full mode with the replayed test period run once (`runs/2026-12-29_11-30-56/`, 91 min): 30 of 30 code cells without error, all 10 settings and all 14 tables equal to the submitted ones, 5 figures identical; checksums of the 488 files of `results/`, `reports/`, `data/` and `RESEARCH_LOG.md` unchanged; **the author has not yet read the new notebook** |
 | 2026-12-29 | same, with six review agents (same model) | Final check of all the files; corrected the report, `README.md`, `CODE_STRUCTURE.md` and the notes; wrote scripts 22, 23 and 93 and ran the two added checks (§5) | `reports/`, `README.md`, `CODE_STRUCTURE.md`, `data/NOTES.md`, `scripts/`, `notebooks/`, `memory.md`, this file | Each finding checked again against the code or the result files; notebook run in its three modes; 115 tests; code version and submitted results unchanged; pages of the PDF inspected; **the author has not yet read the new version** |
+| 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-fable-5-2, with five review agents (same model) | Second final check of all the files, also of the code written at the first check; corrected the report, the scripts outside the package, two tests, the notebook and the documentation; wrote `scripts/24_ph_published_rule.py` and ran it (I27) | `reports/`, `scripts/`, `tests/`, `notebooks/`, `README.md`, `CODE_STRUCTURE.md`, `data/NOTES.md`, `memory.md`, this file | Each finding checked again against the code, the result files or the paper; quoted numbers and tables computed again; backtest accounts replayed with separate code; 116 tests; notebook run in its three modes; code version and submitted results unchanged; pages of the PDF rendered and read; **the author has not yet reviewed these changes** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.
@@ -405,6 +469,10 @@ See `memory.md` §8. In addition, during the implementation:
   results were read to write the report (calendar years, contributions, size of the breaches, tests of the
   Sharpe ratios); one data check loaded the panel of 2020–2026 to measure what the missing Bank of Japan moves
   change in the CARRY scores (scores only: no method was run). The checks of I25 use validation dates only.
+- Second final check (2026-12-29, night): the saved test results were read again to verify the numbers of the report;
+  the saved test books of 27 December 2023 and the daily returns of the 2- and 5-year futures of that week were read to
+  measure the doubtful price of 28 December 2023 (`data/NOTES.md`). No method was run on the test period. The check
+  of I27 uses validation dates only.
 
 ## 9. Risks
 
@@ -415,5 +483,5 @@ See `memory.md` §8. In addition, during the implementation:
 | Progressive hedging does not converge on the real trees | Report the status and the gap honestly (Table 8); SDDP and the extensive form agree |
 | SP-CVaR or SP-MS hold empty books at the selected λ | Expected from the homogeneity of mean–CVaR (`memory.md` §6); the selection score and D21 handle it; say so in the report |
 | Validation results are weak or negative | Expected; reported |
-| The report runs over 15 pages | The body ends on page 15, with about 7 free lines: any longer addition needs a cut elsewhere |
+| The report runs over 15 pages | The body ends on page 15, with about 2 free lines (the references now start on page 16): any addition needs a cut elsewhere |
 | A reference cannot be verified | Do not cite it |

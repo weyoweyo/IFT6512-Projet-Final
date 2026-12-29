@@ -136,7 +136,8 @@ def _sleeves(ctx: Context, item: tuple[int, int, bool, int | None]) -> dict:
 
 def sleeves(ctx: Context) -> pd.DataFrame:
     H = ctx.settings.H
-    items = [(h, d, False, None) for h in (H, 3) for d in range(1 if ctx.quick else DRAWS)]
+    horizons = dict.fromkeys((H, 3))  # the selected horizon and H = 3, once each
+    items = [(h, d, False, None) for h in horizons for d in range(1 if ctx.quick else DRAWS)]
     return pd.DataFrame(pmap(_sleeves, [*items, (H, 0, True, None)], ctx))
 
 

@@ -100,9 +100,12 @@ def test_real_tree_shape_and_moments(ctx):
     assert T.n_nodes == 585 and T.n_paths == 512
     assert T.p[T.leaves].sum() == pytest.approx(1.0, abs=1e-12)
     mu = ctx.signals.mu(j, ctx.settings.theta)
+    # The outcomes are drawn from the past weeks j0 to j - 2; ``weeks`` counts from j0.
+    eng = ctx.engine()
+    assert len(ms.history_for(ctx.signals, eng.regimes, j, eng.j0).Rex) == j - 1 - eng.j0
     for s in T.sets.values():
         assert np.allclose(s.p @ s.Rex, mu, atol=1e-12)
-        assert s.weeks.max() <= j - 2  # no outcome after week j - 2
+        assert 0 <= s.weeks.min() and s.weeks.max() + eng.j0 <= j - 2  # no outcome after week j - 2
     T2, _ = tree_at(ctx, j, 3)
     assert np.array_equal(T.Rex, T2.Rex)
 
@@ -121,6 +124,36 @@ def test_real_tree_sddp_bounds(ctx):
     assert (h.lower <= v + 1e-6).all()
     assert (h.upper.dropna() >= v - 1e-6).all()
     assert r.upper - r.lower <= 0.011
+
+
+@pytest.mark.data
+def test_published_rule_script_repeats_the_package_loop(ctx):
+    """scripts/24_ph_published_rule.py copies the loop of ProgressiveHedging.run to change two tests of the
+    adaptive rule. With the tests of the package, the copy must give the same iterations as the package."""
+    import importlib.util
+
+    from spmm.experiments.e3 import tree_at
+    from spmm.models.ph import AdaptiveParams, initial_penalty
+    from spmm.paths import ROOT
+
+    spec = importlib.util.spec_from_file_location(
+        "ph_published_rule", ROOT / "scripts" / "24_ph_published_rule.py"
+    )
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    cfg = ctx.cfg
+    T, d = tree_at(ctx, ctx.j_of("2015-08-26"), 3, 1, 2)  # a small tree: 64 paths
+    v = ms.solve_extensive(T, d).obj
+    ph = ProgressiveHedging(ms.path_problems(T, d), tol=float(cfg.ph.tolerance), max_iter=40, wrong_floor=1.0)
+    start, prm = ph.initial(), AdaptiveParams.from_config(cfg.ph)
+    rho0 = initial_penalty(start[2], start[3], float(cfg.ph.zeta_ref))
+    package = ph.run(rho0, True, v_star=v, params=prm, start=start)
+    copy = script.run_adaptive(ph, start, rho0, v, prm, published=False)
+    assert (copy["status"], copy["iterations"]) == (package.status, package.iterations)
+    assert package.history.rho.nunique() > 1  # the rule did change the penalty
+    for column in ("rho", "dP", "dD", "crit", "objective"):
+        assert np.allclose(copy["history"][column], package.history[column], rtol=1e-9, atol=1e-12), column
 
 
 @pytest.mark.data

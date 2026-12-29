@@ -111,15 +111,28 @@ def test_limits_after_the_solve(engine):
 @pytest.mark.data
 @pytest.mark.slow
 def test_no_look_ahead(market, signals, engine):
-    """The book chosen at t_j is the same when every row after t_j is removed."""
+    """The book chosen at t_j is the same when every row after t_j is removed.
+
+    With the default CVaR weights, SP-CVaR and SP-MS hold nothing on these dates: equal books would
+    prove nothing. So these two are also solved without the CVaR terms, and every method must have
+    compared a book that is not empty.
+    """
     val = market.cal.traded(VALIDATION)
     picks = np.random.default_rng(9).choice(val[:-2], 5, replace=False)
+    opened = engine.settings.with_(lam=0.0, lam_ms=0.0)
+    engine_opened = Engine(market, signals, opened)
+    largest = dict.fromkeys(METHODS, 0.0)
     for j in picks:
         t = int(signals.pos[j])
         short = type(market).from_panel(market.panel.truncate(market.date(t)), market.cfg)
-        eng_s = Engine(short, Signals.build(short))
+        signals_s = Signals.build(short)
+        eng_s, eng_s_opened = Engine(short, signals_s), Engine(short, signals_s, opened)
         x0 = np.zeros(30)
-        for name in METHODS:
-            full = make(name).solve(engine.week(j, 1e8, x0, {})).x
-            cut = make(name).solve(eng_s.week(j, 1e8, x0, {})).x
+        cases = [(name, engine, eng_s) for name in METHODS]
+        cases += [(name, engine_opened, eng_s_opened) for name in ("SP-CVaR", "SP-MS")]
+        for name, whole, until_t in cases:
+            full = make(name).solve(whole.week(j, 1e8, x0, {})).x
+            cut = make(name).solve(until_t.week(j, 1e8, x0, {})).x
             assert np.allclose(full, cut, atol=1e-9), (name, str(market.date(t).date()))
+            largest[name] = max(largest[name], float(np.abs(full).sum()))
+    assert min(largest.values()) > 0.1, largest

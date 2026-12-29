@@ -99,7 +99,7 @@ On this stress week, B2, CC and SP buy Treasury futures up to a limit and sell t
 
 | Report | What | Function | Test |
 |---|---|---|---|
-| 2.1 | daily excess returns, repair of the futures series | `data/panel.build_panel`, `repaired_futures_return` | `test_bill_rate_golden` |
+| 2.1 | daily excess returns, repair of the futures series | `data/panel.build_panel`, `repaired_futures_return` | `test_bill_rate_golden` (the bill rate only; the repair has no test) |
 | 2.1 | decision days and periods | `data/calendar.decision_days`, `Calendar` | `test_calendar_examples_and_counts` |
 | (1) | volatility forecast σ̂ | `risk.ewma_variance`, `RiskModel.build` | `test_ewma_step_golden`, `test_volatility_floor` |
 | 2.2; 4.1 | correlation C_t; covariance Σ̂_t | `risk.ledoit_wolf_correlation`, `RiskModel.weekly_cov` | `test_ledoit_wolf_matches_sklearn` |
@@ -124,7 +124,7 @@ On this stress week, B2, CC and SP buy Treasury futures up to a limit and sell t
 | 4.3 | true cost F of a given book | `models/twostage.evaluate`, `recourse_losses` | `test_cvar_fast_evaluation_bounds_exact` |
 | 4.4 | scenario tree | `models/tree.transition_matrix`, `draw_set`, `has_arbitrage`, `build_tree` | `test_shapes`, `test_arbitrage_flag`, `test_real_tree_shape_and_moments` |
 | (13) | Model 3, extensive form | `models/multistage.extensive_form`, `solve_extensive` | `test_toy_tree` |
-| 4.4 | from the tree to the book (SP-MS) | `models/multistage.root_mapping`, `methods.SPMS` | `test_sp_ms_state_survives_the_hand_over` |
+| 4.4 | from the tree to the book (SP-MS) | `models/multistage.root_mapping`, `methods.SPMS` | `test_sp_ms_state_survives_the_hand_over` (the saved state only; `root_mapping` has no test) |
 | (14) | progressive hedging | `models/multistage.path_problems`, `models/ph.ProgressiveHedging.run` | `test_farmer_progressive_hedging` |
 | (15) | stopping test, ρ_ref; adaptive rule | `ph.ProgressiveHedging.run`, `initial_penalty`; `adaptive_update` | `test_farmer_progressive_hedging` |
 | 4.5 | SDDP | `models/multistage.SleeveMarkov`, `models/sddp.SDDP` | `test_farmer_sddp`, `test_real_tree_sddp_bounds` |
@@ -267,9 +267,9 @@ section titles. This section links the two.
 | E4 | Which of the seven methods is best in the end? |
 | E5 | Do the conclusions survive other assumptions? (optional, **not run**) |
 
-Three pieces of work have a name instead of a number. The *grids* only tune B3 and CC, with the same protocol as E2c.
-*E3a without the CVaR term* and *draws* are checks added at the final review, after the test run: they use validation dates
-only and select nothing.
+Four pieces of work have a name instead of a number. The *grids* only tune B3 and CC, with the same protocol as E2c.
+*E3a without the CVaR term*, *E3a with the adaptive rule as published* and *draws* are checks added at the two final
+reviews, after the test run: they use validation dates only and select nothing.
 
 ### 6.1 Where each experiment is in the report
 
@@ -287,6 +287,7 @@ The files in `results/tables/` have an older numbering, so `table3_chance` is **
 | farmer | Check of the algorithms on a known problem | 4.5 (last paragraph) | text only | none (`results/e3a/farmer.json`) | none |
 | E3a | Algorithms for Model 3 | 5.6 | Table 8, Figure 3 | `table7_algorithms` | none |
 | E3a, λ_ms = 0 | The same without the CVaR term | 5.6 (one paragraph) | text only | none (`results/e3a_lambda0/summary.csv`) | none |
+| E3a, published rule | The adaptive runs of PH with the rule exactly as published | 5.6 (two sentences) | text only | none (`results/e3a_published_rule/summary.csv`) | none |
 | E3b | Value of more stages | 5.7 ("More stages") | Table 9 | `table6_H` | H = 4, λ_ms = 0.05 |
 | E3c | Tree quality | 5.7 ("Tree quality") | Figure 4, blue | none (`results/e3c/raw.csv`) | none |
 | E4 | Final comparison | 5.8 | Table 10, Figure 5 | `table8_validation`, `table8_test` | none |
@@ -305,7 +306,7 @@ Read from the report side:
 | 5.3 Sample size | E2a |
 | 5.4 Value of the stochastic solution and of perfect information | E2b, E2d |
 | 5.5 Risk aversion | E2c |
-| 5.6 Algorithms for the multistage model | E3a, with and without the CVaR term |
+| 5.6 Algorithms for the multistage model | E3a, with and without the CVaR term; the adaptive rule as published |
 | 5.7 Tree quality and the value of more stages | E3c, E3b, then three parts of *draws* (`trees`, `outcomes`, `sleeves`) |
 | 5.8 Final comparison | E4, then the part `books` of *draws* |
 
@@ -420,6 +421,17 @@ b, τ    N      form,    λ     (measure     λ_mv, ε   H, λ_ms  (measure     
   adaptive rule end within 0.006 bp of the optimum (10 converge, 2 reach 500 iterations), against 3 of 12 runs that converge
   with a fixed penalty. So the wrong stops of the adaptive rule in E3a come from the CVaR term.
 
+**E3a with the adaptive rule as published** (`scripts/24_ph_published_rule.py` → `results/e3a_published_rule/`)
+- *Question.* The adaptive rule of the package differs from the paper of Zehtabian and Bastin (2016) in two tests (see
+  "Known weak points", Section 9). Do the wrong stops of E3a come from this difference?
+- *What it does.* Runs the 24 adaptive runs again (four dates, three starting penalties, with λ_ms = 0.05 and with
+  λ_ms = 0) with the two tests of the paper. The script holds a copy of the loop of `ProgressiveHedging.run`; a test
+  checks that the copy, with the package's tests, gives the same iterations as the package. This check was added at the
+  second final review, after the test run. It uses validation dates only and selects nothing.
+- *Result.* No. With the CVaR term the six wrong stops remain (23 to 58 bp from the optimum, on 2013-01-02 and
+  2015-08-26) and the six other runs converge. Without it, 11 of the 12 runs converge within 0.006 bp and one stops
+  0.19 bp away (2018-12-26, start 5×). Table 8 and Figure 3 of the report keep the runs of the package.
+
 **E3b: value of more stages** (`run_e3b` in `e3.py`, `scripts/20_e3b.py` → `results/e3b/`)
 - *Question.* Is it useful to plan 2, 3 or 4 weeks ahead instead of 1?
 - *What it does.* Runs Model 3 alone each week of 2013–2019, moving money between the five sleeves and cash, for 16 settings:
@@ -478,8 +490,8 @@ b, τ    N      form,    λ     (measure     λ_mv, ε   H, λ_ms  (measure     
 | `experiments/e3.py` | farmer check, E3a, E3b, E3c | `e3a/`, `e3b/`, `e3c/` |
 | `experiments/e4.py` | `freeze`, E4 (validation and test), E5 | `e4/`, `e5/` |
 
-The two checks of the final review are in `scripts/22_e3a_lambda0.py` and `scripts/23_random_draws.py`, outside the package,
-because the package was already frozen. In quick mode every experiment writes under `results/quick/` and selects nothing.
+The three checks added after the test run are in `scripts/22_e3a_lambda0.py`, `scripts/23_random_draws.py` and
+`scripts/24_ph_published_rule.py`, outside the package, because the package was already frozen. In quick mode every experiment writes under `results/quick/` and selects nothing.
 
 ---
 
@@ -511,7 +523,8 @@ its own folder:
 
 Other folders of `results/`: `tables/` and `figures/` (in git), `quick/` (small runs), `logs/` (output of the submitted runs),
 `e4/test_attempt1/` (the first test attempt, which stopped), `e3c_lam_ms_0.05/` (E3c at λ_ms = 0.05),
-`e3a_lambda0/` (the extra check of E3a), `report_draft.pdf` (an old draft).
+`e3a_lambda0/` and `e3a_published_rule/` (the two extra checks of E3a), `report_draft.pdf` (an old draft, not the
+submitted report).
 
 ---
 
@@ -524,13 +537,14 @@ Section 5.2, lists them all with their order and options. These files contain mo
 |---|---|
 | `scripts/22_e3a_lambda0.py` | E3a again with λ_ms = 0, using the functions of `experiments/e3.py` |
 | `scripts/23_random_draws.py` | the four parts of *draws* (Section 6.4), one function each |
+| `scripts/24_ph_published_rule.py` | the adaptive runs of E3a again with the rule as published: a copy of the loop of `models/ph.py` with the two tests of the paper |
 | `scripts/91_report_tables.py` | turns the CSV files of `results/tables/` into the rows of the report's tables (`reports/tables/*.tex`): choice of columns, rounding, units |
 | `scripts/92_report_figures.py` | draws the five figures of the report from the raw results (`reports/figures/*.pdf`), with labels adapted to the printed page |
 | `scripts/93_report_numbers.py` | recomputes the numbers quoted in the sentences of the report (`reports/tables/text_numbers.csv`), one function per section |
 | `scripts/run_folder.py` | for the notebook: creates `runs/<date>_<time>/` and sends every output there, in the worker processes too; runs each step once; replays the test period under its conditions; compares a run with the submitted results |
 | `scripts/report_view.py` | for the notebook: rebuilds the tables, figures, quoted numbers and PDF from a folder of results and shows them (uses 91, 92 and 93) |
 
-`scripts/run_all.sh` runs the validation steps in order. `notebooks/run_project.ipynb` runs the same steps, then rebuilds the
+`scripts/run_all.sh` runs the validation steps in order (it refuses a full run where the settings are frozen). `notebooks/run_project.ipynb` runs the same steps, then rebuilds the
 report section by section.
 
 ---
@@ -548,17 +562,25 @@ report section by section.
 - **Random draws.** Only through `seeds.rng(labels…)`. In a given week, all methods with the same N get the same sample.
 - **Solvers.** HiGHS dual simplex for every LP, branch and bound for Form A, Clarabel for the QPs; one thread each.
 - **The vault.** `Market.load()` never holds a row after 31 December 2019, unless it is called with `allow_test=True`. Only
-  `e4.run_test` does this in the project (and the optional `e4.run_e5`, which was not run).
+  `e4.run_test` does this in the project. (`e4.run_e5` could also do it; it was not run, and `scripts/50_e5.py` no longer
+  offers the option.)
 - **Style.** Python 3.12, type hints, data classes, `ruff` with lines of at most 110 characters.
 
 **Known weak points.** The code is kept exactly as it was for the test run (code version `8f17b30aafa2`), so nothing below
-was corrected. Three of them change how the results must be read, and the report says so:
+was corrected. Four of them change how the results must be read, and the report says so:
 
 - Model 3 uses the forecast of each sleeve *before* the sleeve's own trading costs (`models/tree.py` shifts the outcomes to
   `Signals.mu`). It is therefore too optimistic (report, Section 5.7).
 - A longer tree has fewer outcomes per node (`models/tree.SHAPES`), so E3b does not measure the horizon alone (Section 5.7).
-- The repair of the futures series missed two contract changes, and the file of the Bank of Japan rate stops in January
-  2025 (report, Section 6; [data/NOTES.md](data/NOTES.md)).
+- The repair of the futures series missed two contract changes, the file of the Bank of Japan rate stops in January
+  2025, and one price of the 2-year future is doubtful (report, Section 6; [data/NOTES.md](data/NOTES.md)).
+- The adaptive penalty rule of progressive hedging (`adaptive_update` in `models/ph.py`) is not exactly the rule of
+  Zehtabian and Bastin (2016). Step 1 of the paper compares the penalty term with the mean over the paths of
+  |f_s + π_s'(X_s − X̂_s)|; the code computes this mean without the absolute value (`lagr` in `ProgressiveHedging.run`).
+  In Model 3 the mean is negative as long as the plan expects a gain, so the test always holds and Steps 2 and 3 of
+  the rule are never reached. The code also skips Step 2 at the first iteration (`dD_prev` starts at `None`).
+  `scripts/24_ph_published_rule.py` repeats the adaptive runs with the paper's tests: the conclusion of Section 5.6
+  stays (report, Section 5.6; Section 6.4 above).
 
 The others change no result, or by a negligible amount:
 
@@ -567,6 +589,19 @@ The others change no result, or by a negligible amount:
   read by the code: `fund.n_instruments`, `solver.lp_tolerance`, `solver.threads` and `multistage.outcomes_per_regime`.
 - The docstring of `data/__init__.py` names a module `raw` that does not exist (the raw files are read in `data/download.py`
   and `data/panel.py`).
+- Four other docstrings and one comment are not exact. `spmm/__init__.py` lists B1–B3 under `baselines` (B2 is in
+  `models/twostage.py`, B3 in `models/meanvar.py`). `report/__init__.py` says "from results/ alone" (Tables 1 and 2 also
+  need the prepared data). `experiments/e3.py` says that E3a and E3c use the values selected by E3b (E3a uses only λ_ms, on
+  trees with H = 3; E3c uses the λ_ms of `config.yaml`). `config.yaml` points to a file of the design notes, which are not
+  in git. The header of `RESEARCH_LOG.md` does not explain the tag `draws` (README, Section 5.4).
+- The gap of E2a is measured with the objective that plans forced trades for every scenario (`twostage.evaluate`), which
+  is never below the true objective; the difference is at most 0.04 bp.
+- Tolerances. HiGHS leaves up to 0.0015 bp on the optimal value of the trees with H = 4. Form A of the chance constraint
+  stops at a relative MIP gap of 1e-4 or at the default absolute gap of HiGHS (1e-6, that is 0.01 bp of NAV), whichever
+  comes first. PH gets the status "wrong point" when it stops more than 0.1% of
+  max(1 bp, |optimum|) from the optimum.
+- `metrics.sharpe_difference_test` uses the standard deviation that divides by n, not by n − 1: the Sharpe differences of
+  Section 5.8 are larger by about 0.14% of their value.
 - The code version covers `src/` and `config.yaml`, not the data nor `uv.lock` (`data/raw/MANIFEST.json` and git cover them).
 - The saved signals are named after the parameters and the last date, not after the data. `scripts/01_panel.py` removes them
   each time it rebuilds the panel.
@@ -592,12 +627,12 @@ The others change no result, or by a negligible amount:
 | `test_limits_costs.py` | limits, caps, costs |
 | `test_solvers.py` | LP, MILP and QP on small problems |
 | `test_static_models.py` | Models 1 and 2, B1, B3 on a one-instrument example solved by hand |
-| `test_multistage.py` | Model 3 on a small tree, farmer problem, trees, SDDP bounds |
+| `test_multistage.py` | Model 3 on a small tree, farmer problem, trees, SDDP bounds; the loop copied in `scripts/24_ph_published_rule.py` against the package's |
 | `test_backtest.py` | accounts, state passed on to the test, no look-ahead, limits, vault, ledger |
 | `test_metrics.py` | drawdown, score, rule of choice, intervals |
 | `test_experiments.py` | the 24 dates, the ledger, the freeze, the refusals of the test run |
 
-115 tests in all. 23 need the data (marker `data`) and 3 are slow (marker `slow`). "Golden" in a name means that the expected
+116 tests in all. 24 need the data (marker `data`) and 3 are slow (marker `slow`). "Golden" in a name means that the expected
 value was computed by hand or by a separate script. The tests use a temporary folder, never `results/` or the ledger.
 
 ---

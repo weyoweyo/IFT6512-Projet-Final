@@ -62,7 +62,8 @@ Working rules for any assistant on this project:
    8f17b30aafa2 (SHA-256 of `src/**/*.py` and `config.yaml`). Do not edit `src/` or
    `config.yaml` any more: the submitted commit must reproduce the test run. Report-only work
    goes in `scripts/` (not hashed): 91 (tables), 92 (figures), 93 (numbers quoted in the text), and the
-   two checks added at the final review, 22 (E3a at λ_ms = 0) and 23 (other random draws).
+   three checks added at the final reviews, 22 (E3a at λ_ms = 0), 23 (other random draws) and 24 (progressive
+   hedging with the adaptive rule as published).
 9. **Recompile the report after every change to `reports/main.tex`** (the author's rule,
    2026-12-29). Each time the author asks for an update of `main.tex`, recompile so that
    `reports/main.pdf` is the new version: `cd reports && tectonic -X compile main.tex`
@@ -170,8 +171,8 @@ validation with the score S = mean/CVaR if the mean is ≥ 0, mean·CVaR otherwi
 among candidates whose volatility is at least half of B1's (in E3b: of an equal mix of the five sleeves).
 
 **Selected and frozen (2026-12-29):** b = 0.15, τ = ∞, N = 100 mean-matched, Form A with ε = 1%,
-λ = 0.05, λ_mv = 2, H = 4, λ_ms = 0.05. Two checks were added after the test run, on validation dates
-only: E3a at λ_ms = 0 (script 22) and *draws* (script 23).
+λ = 0.05, λ_mv = 2, H = 4, λ_ms = 0.05. Three checks were added after the test run, on validation dates
+only: E3a at λ_ms = 0 (script 22), *draws* (script 23) and the adaptive rule of PH as published (script 24).
 
 ## 5. Decisions that go beyond the interim report
 
@@ -200,8 +201,8 @@ Added at implementation (`progress.md` §4): **D21** λ_ms selected with H in E3
   ES the third Friday; NKD the **second** Friday; ZT and ZF the last business day
   of the month; ZN and ZB seven business days before it. Those two days are
   replaced by β times a proxy return (spec 01).
-- The French **daily** bill rate is rounded to 0.01% a day (2.5% a year when the
-  true rate was 1.6%). Use the monthly file.
+- The French **daily** bill rate is rounded to 0.01% a day (2.5% a year in
+  December 2019, when the monthly file gives 1.7%). Use the monthly file.
 - NKD is a dollar-denominated (quanto) Nikkei future. Its repair proxy is EWJ in
   dollars, not converted to yen: residual 78 bp a day against 93 bp. Its carry has
   a quanto term (spec 06).
@@ -233,8 +234,16 @@ Learned while implementing:
 - Without the CVaR term (λ_ms = 0, script 22) PH never stops at a wrong point: the 12 adaptive runs end
   within 0.006 bp (10 converge, 2 reach 500 iterations), 3 of the 12 fixed ones converge. So the wrong stops of
   the adaptive rule come from the CVaR term, which ties all the paths together through η. Zehtabian and Bastin
-  (2016) report no wrong stop of their rule, on eight linear problems without a risk term; `ph.py` follows their
-  steps, constants and stopping test (their equation 10).
+  (2016) report no wrong stop of their rule, on eight linear problems without a risk term; `ph.py` has their
+  constants, their ρ₀ and their stopping test (equation 10).
+- **The adaptive rule of `ph.py` is not exactly the published one** (found at the second final check, 2026-12-29;
+  the code is frozen, so it stays). Step 1 of the paper compares ρ·E‖x − x̂‖² with σ times the mean over the paths of
+  |f_s + π_s'(x_s − x̂_s)|; the code takes the mean without the absolute value. In Model 3 this mean is negative while
+  a gain is expected, so Steps 2 and 3 are never reached. The code also skips Step 2 at the first iteration.
+  `scripts/24_ph_published_rule.py` runs the 24 adaptive runs with the paper's tests (`results/e3a_published_rule/`):
+  at λ_ms = 0.05 the six wrong stops remain (23–58 bp) and six runs converge; at λ_ms = 0, 11 of 12 converge within
+  0.006 bp and one stops 0.19 bp away (2018-12-26, start 5×). The conclusion of Section 5.6 stays; Table 8 and
+  Figure 3 show the runs of the package.
 - At λ_ms = 0.05 the multistage root is all cash for H ≤ 2 (and on the E3c trees at H = 3); in the
   E3b weekly simulation H ≥ 3 holds sleeves.
 - **Why VSS ≈ 0 and SP ≈ B2**: the loss is linear in the returns as long as no limit is broken, and the mean-value
@@ -285,10 +294,11 @@ which was never run). `progress.md` §8 lists what was seen after the test run.
 
 ## 9. Practical notes
 
-- Environment: `uv sync`; tests `uv run pytest` (115, 32 s; `-m "not slow"` 3 s); lint
+- Environment: `uv sync`; tests `uv run pytest` (116, 40 s; `-m "not slow"` 5 s); lint
   `uv run ruff check src tests scripts`; quick end-to-end `bash scripts/run_all.sh --quick`
   or the notebook with `MODE = "quick"` (about 4 minutes). The full validation run takes 1 h 26 min with
-  `--processes 6`, plus 15 and 17 minutes for scripts 22 and 23.
+  `--processes 6`, plus 15, 17 and 5 minutes for scripts 22, 23 and 24. `run_all.sh` without `--quick` refuses to run
+  where `results/selected.json` is frozen.
 
 - Run a probe: `cd docs/specs/probes/data` then
   `uv run --no-project --python 3.12 --with pandas --with numpy --with scipy --with scikit-learn --with yfinance --with requests python ../probe10.py`.

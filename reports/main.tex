@@ -156,7 +156,8 @@ seven methods on 2013--2019, to choose the settings, and on 2020--2026, to test 
 requires, a small share of its value. \textbf{Drawdown}: the loss from the highest NAV so far.
 \textbf{VIX}: a daily index of expected stock-market volatility; I call a week \emph{stress} when the
 VIX is at least 25 when the decision is taken, and \emph{calm} otherwise.
-\textbf{Sharpe ratio}: mean excess return divided by its volatility, per year.
+\textbf{Sharpe ratio}: mean excess return divided by its volatility, per year. It uses the simple mean of the
+weekly returns, so a very volatile book can have a positive ratio and still earn less than cash over the years.
 \textbf{VaR}$_\beta$ (value at risk): the loss that is exceeded with probability $1-\beta$.
 \textbf{CVaR}$_\beta$ (conditional value at risk): the average loss in the worst $1-\beta$ share of cases
 \citep{Rockafellar2000}. \textbf{Scenario}: one possible future week. \textbf{Validation / test}: the years
@@ -281,7 +282,7 @@ instruments of the sleeve ($U_k$):
 \mathrm{IC}^{\mathrm{raw}}_{k,t}=\frac{\sum_j\sum_{i\in U_k}Z^k_{i,j}\,\tilde R_{i,j}}{\sum_j\sum_{i\in U_k}(Z^k_{i,j})^2},
 \qquad
 \mathrm{IC}_{k,t}=\max\Bigl\{0,\;\frac{n_t\,\mathrm{IC}^{\mathrm{raw}}_{k,t}+520\,\overline{\mathrm{IC}}_t}{n_t+520}\Bigr\},
-\qquad \overline{\mathrm{IC}}_t=\frac15\sum_{l=1}^{5}\mathrm{IC}^{\mathrm{raw}}_{l,t}.
+\qquad \overline{\mathrm{IC}}_t=\frac15\sum_{k'=1}^{5}\mathrm{IC}^{\mathrm{raw}}_{k',t}.
 \label{eq:ic}
 \end{equation}
 An IC of 0.03 means that a score of 1 predicted, on average, a gain of 0.03 weekly standard deviations.
@@ -400,17 +401,17 @@ where $\chi$ is the logarithm of the VIX, $b$ says how close the VIX must be and
 fast old weeks lose weight \citep{Bertsimas2020,Kannan2025}. I chose $b=0.15$ and $\tau=\infty$ (no age
 discount) on validation, because this choice gave the most accurate weekly VaR forecasts for the
 portfolio of the equal-risk rule (method B1, Section~\ref{sec:base}). The 16 pairs tried were within 4\% of each
-other, and the best one is still a little too calm: 8.5\% of the weeks, not 5\%, were worse than its 5\% VaR forecast.
+other, and the best one is still too calm: 8.5\% of the weeks, not 5\%, were worse than its 5\% VaR forecast.
 
 \textbf{Re-centring.} On the 24 dates of Section~\ref{sec:setup}, the weighted mean of the past weeks is
-25\bp{} per instrument on average (up to 250\bp), while the forecasts $\alpha$ are about 2\bp. An
+25\bp{} per instrument on average in absolute value (up to 250\bp), while the forecasts $\alpha$ are about 2\bp. An
 optimizer would trade this historical average, not the forecast.
 So I shift every scenario so that the weighted mean return equals $\alpha_t$: the scenarios give the
 \emph{spread} of outcomes, the forecast gives their \emph{center}.
 
 \textbf{Sampling.} The \emph{pool} $P_t$ is the set of all these scenarios $\xi_d=(r_d,\sigma_d)$ with their
 probabilities $\psi_d$; it grows from 1,372 scenarios at the start of validation to 3,129 at its end. The
-models use a sample of $N$ scenarios drawn from the pool, with probability $1/N$ each. In the
+models use $N$ scenarios drawn from the pool with probabilities $\psi_d$ (with replacement); each then has probability $1/N$. In the
 \emph{mean-matched} sample, I shift the sample so that its mean is exactly $\alpha_t$. Every random
 draw uses a seed built from the date, the experiment and the replication.
 
@@ -663,7 +664,8 @@ best plan of path $s$ alone, the test and the reference penalty are
 \end{equation}
 This $\rho_{\text{ref}}$ is a starting value proposed by \citet{Zehtabian2016}. I test a fixed penalty of 0.1, 1 or 10
 times $\rho_{\text{ref}}$, and the adaptive rule of the same paper, started from 0.1, 1 or 5 times $\rho_{\text{ref}}$, which
-raises or lowers $\rho$ depending on whether the paths disagree more than the averages move. I solve
+raises $\rho$ when the paths disagree more than the averages move, lowers it in the opposite case, and raises it once the
+averages no longer move. I solve
 all path problems as one block-diagonal QP with Clarabel \citep{Goulart2026}. In plain
 words: PH plans each possible future alone, then asks the plans to agree wherever the futures still
 look the same, and repeats; the penalty $\rho$ says how hard it pushes them to agree.
@@ -707,7 +709,7 @@ the methods are judged on the test period (Section~\ref{sec:final} tells how thi
 \textbf{Software.} Python 3.12.13; HiGHS 1.16.1 \citep{Huangfu2018} for LPs and MILPs (dual simplex: on a
 two-stage LP with 1,372 scenarios, the interior-point method without crossover stopped 8.6\bp{} from the optimum);
 Clarabel 0.11.1 for QPs; numpy 2.6, pandas 3.1.2 and scipy 1.18.1. Machine: Apple M4,
-8 cores, 16~GB; the whole study takes about two hours. All seeds are fixed. 115 automatic tests
+8 cores, 16~GB; the whole study takes about two hours. All seeds are fixed. 116 automatic tests
 check the main formulas on hand-computed cases. The repository (address in the summary; commit \commitid) holds the
 code, the data script and a README that gives the script behind each table and figure.
 
@@ -839,7 +841,7 @@ When the model only cares about the average gain, the gain of a book depends onl
 return of each instrument, and the mean-value problem keeps exactly this average. So
 every book has the same expected gain under the many scenarios as under their mean: as long as no limit is
 broken, the loss $\ell_s$ is a linear function of $r_s$, and its mean is the loss of the mean scenario. Only
-forced trades break this equality, and they are small and cheap. At \$100 million, the two-stage book
+forced trades break this equality, and they are cheap. At \$100 million, on the 24 dates, the two-stage book
 needs one in 14\% of calm scenarios and 29\% of stress scenarios, but in the backtest the cheapest trades that bring
 the SP book back inside its limits cost only about 10\bp{} of NAV per \emph{year}. At larger fund sizes (\$1 and 5
 billion) the VSS stays near zero: the liquidity caps make the
@@ -922,9 +924,13 @@ the four trees again without the CVaR term ($\lambda_{ms}=0$). The best plan is 
 2013-01-02 and 2015-08-26 it puts 2.6 and 2.8 times the wealth in TREND. SDDP again finds the optimum, in 8 to 29
 iterations. PH never stops at a wrong point, and the adaptive rule is now its best version: all 12 runs end within
 0.006\bp{} of the optimum (10 converge, 2 reach 500 iterations), while only 3 of the 12 runs with a fixed penalty converge.
-So the adaptive rule, which reached the optimum in every test of \citet{Zehtabian2016} (linear problems without a risk
-term), failed on exactly the two dates where the CVaR term must hold back a bet that the expected gain alone would take. A
+So the adaptive rule, which reached the optimum in every test of \citet{Zehtabian2016}, on eight linear test problems,
+failed on exactly the two dates where the CVaR term must hold back a bet that the expected gain alone would take. A
 likely reason is that the CVaR belongs to all paths together: a path alone knows only its own loss.
+One caution: my code differs from the paper in two tests of the rule; the main one compares the penalty term with the
+mean over the paths of $f_s+\pi_s^\top(X_s-\hat X_s)$, where the paper takes the mean of its absolute value. I ran the 24
+adaptive runs again with the paper's tests: with the CVaR term the six wrong stops remain (23 to 58\bp{} away); without it,
+11 of the 12 runs converge and one stops 0.2\bp{} away.
 
 On larger trees of these two dates (1,728 and 4,096 paths) the EF still solves in 2 to 17 seconds and SDDP in under 3
 seconds, while PH takes 6 to 14 minutes and stops 29 to 57\bp{} away. For this problem size, the extensive form is the right
@@ -998,7 +1004,7 @@ $H$ & outcomes & 0 & 0.01 & 0.02 & 0.05 \\
 with new random draws. I built 20 trees with $H=3$ on each of 12 dates. At $\lambda_{ms}=0.05$ the first decision was
 ``all cash'' on 239 of the 240 trees, so the test said nothing; I therefore ran it at $\lambda_{ms}=0$
 (Figure~\ref{fig:trees}, blue). On 9 of the 12 dates, all 20 trees put the money in the same single sleeve (TREND on 8
-dates, at 2.6 to 3.4 times the wealth; SECTOR on one); on the other 3, all of them hold only cash. Between trees, the standard
+dates, at 2.6 to 3.4 times the wealth, a leverage of 3.7 to 4.0; SECTOR on one); on the other 3, all of them hold only cash. Between trees, the standard
 deviation is about 1\% for the weight and at most 0.28\bp{} for the optimal value. (One sleeve is the answer because the goal is then linear, and a
 linear goal is best at an extreme plan.) But the setting that SP-MS uses ($H=4$, $\lambda_{ms}=0.05$, orange) is \emph{not}
 stable: on 5 of the 12 dates, some of the 20 trees hold only cash while others ask for a leverage of up to 4.
@@ -1013,9 +1019,9 @@ against it. The score chose $H=4$ and $\lambda_{ms}=0.05$, the smallest loss amo
 luck: with each of four other draws of the trees, $H=3$ scored better than $H=4$.
 
 \textbf{Why Model 3 lost.} It sees the cost of moving money between the sleeves, but not the trading costs \emph{inside} them.
-At the chosen setting it expected to gain 7.4\bp{} per week over cash, and it lost 8.9\bp. These costs explain 7.2\bp{} of the
-difference; most of the rest is forecasts that did not come true. When I subtract from each forecast the average cost of the
-sleeve over the last two years, the model holds only cash in every week.
+At the chosen setting it expected to gain 7.4\bp{} per week over cash, and it lost 8.9\bp{} (17 to 24\bp{} with the four other draws). These costs explain 7.2\bp{} of the
+difference; most of the rest is forecasts that did not come true. With each forecast reduced by the sleeve's average cost of the last
+two years, the model holds only cash.
 
 \subsection{Final comparison of the seven methods}
 \label{sec:final}
@@ -1053,11 +1059,11 @@ Method codes and names as in Tables~\ref{tab:methods} and~\ref{tab:final}. Scrip
 six of the seven methods lost money. Only the mean--variance model (B3) earned more than cash, with a
 Sharpe ratio of 0.16. The risk-neutral two-stage model (SP) and the mean-value model (B2) behave almost
 the same (their curves overlap), as the VSS of Table~\ref{tab:vss} predicted. They hold the largest
-books (leverage 3.2 to 3.3; without risk weights, positions of 11.5 times the NAV, 85\% of them in Treasury futures), sit on
+books (leverage 3.2 to 3.3; without risk weights, positions of about 11.5 times the NAV, 85\% of them in Treasury futures), sit on
 at least one limit in 61\% and 79\% of the weeks, most often the one on net Treasury exposure, and fell by 58\% at their worst. The two-stage model with CVaR
 (SP-CVaR) has the lowest volatility (3.5\%), but it lost slowly, with a maximum drawdown of 20\%.
 The equal-risk rule (B1) cannot hold its 10\% volatility target: the capital limit cuts its book in 363 of 365 weeks,
-by a factor of 2.1 on average, and it runs at 5.4\%. Its weekly trades cost about 290\bp{} per year, more than its gross gain.
+by a factor of 2.1 on average, and it runs at 5.4\%. Its costs are about 290\bp{} per year, more than its gross gain.
 
 \textbf{Test (2020--2026), with frozen settings.} The test period is very different: 70 of its
 356 weeks are stress weeks (20\%, against 3\% in validation), with the crash of 2020 and the rise of
@@ -1090,13 +1096,13 @@ then sell. The risk-neutral two-stage model (SP) plans forced trades but, as it 
 average, it still goes up to its limits and starts 36\% of the weeks above one. The chance-constrained model (CC), the
 mean--variance model (B3) and the two-stage model guided by the multistage model (SP-MS) start above a
 limit in only 3\% to 6.5\% of weeks, and the two-stage model with CVaR (SP-CVaR), whose book is small, never.
-So a book chosen with next week's risk in mind needs far fewer forced sales. But this saves at most 11\bp{} a year, and it does not require
+So a book chosen with next week's risk in mind needs far fewer forced sales. But this saves about 11\bp{} a year at most, and it does not require
 stochastic programming: the covariance matrix of B3 gives it as well as the scenarios of CC. The size of the breaches
 matters too: B2 and SP start 19\% and 16\% of test weeks more than 5\% above a limit, CC 4.5\%, and the four others at most
 3\%, B1 included, because its book sits exactly on the capital limit.
 
 CC aims at a breach probability of 1\%. Measured as in the model, the realized rate was 3.0\% in validation and 1.4\% in
-test, so the scenarios are a little too calm. The rates of Table~\ref{tab:final} (10\% and 6\%) are higher for another
+test, so the scenarios were too calm in validation. The rates of Table~\ref{tab:final} (10\% and 6\%) are higher for another
 reason: in the backtest, a rise in volatility also tightens the limits on net exposure, while the model lets it act on
 the leverage limit only. In validation, 36 of these 38 weeks break the limit on net Treasury exposure.
 
@@ -1104,10 +1110,11 @@ the leverage limit only. In validation, 36 of these 38 weeks break the limit on 
 (a hash of every source file). A first attempt stopped on SP-MS, because a saved number was read back as
 text when the method passed from validation to test. I fixed this error without changing any setting,
 froze again with the corrected code, and ran the test again; the six other methods gave
-exactly the same results. Later I replayed the whole study once in a new folder: all the numbers except the computing
+exactly the same results. Later I replayed the whole study in a new folder: all the numbers except the computing
 times came out the same. Before the freeze, early data checks had counted the stress days of 2020--2026 and printed three
-very large daily returns of these years; no choice used them. The checks that I added after the test (no CVaR
-term, thin trees, other random draws, the costs inside the sleeves) use validation weeks only and changed no setting.
+very large daily returns of these years; no choice used them. The checks added after the test (no CVaR
+term, thin trees, other draws, costs inside the sleeves, the adaptive rule as published) use validation weeks
+only and changed no setting.
 
 \textbf{Is the ranking reliable?} Only in part. It changed between validation and test: the Sharpe ratio of CC
 rose from 0.01 to 0.36, that of SP-MS from $-0.42$ to $-0.12$. A test of the difference between two Sharpe ratios, in the
@@ -1123,7 +1130,8 @@ forecasts clearly profitable.
 
 \textbf{Data.} The futures series come from a free source and are repaired around each contract
 change. The repair missed two changes of the 10- and 30-year futures (December 2013 and September 2015): false losses of 0.5\%
-to 1.2\% in one day, which cost B2, SP and CC 2.2\% to 2.5\% of NAV in validation; the ranking by Sharpe ratio stays the same. My file of
+to 1.2\% in one day, which cost B2, SP and CC 2.2\% to 2.5\% of NAV in validation; the ranking by Sharpe ratio stays the same. In the test, one doubtful
+price of the 2-year future (28 December 2023) may have cost them 0.4\%. My file of
 the Japanese policy rate, used by CARRY, misses the moves after January 2025 (effect on any forecast: at most 0.4\bp). ETF closes and futures settlements are not taken at the same minute. The 30 instruments were
 chosen in 2026, so instruments that disappeared are missing. Spreads, margins and fund fees are constants
 that I set, not real quotes.
@@ -1182,10 +1190,11 @@ all of them treat it as known. This is where I would continue.
 % =================================================================================================
 \section*{Declaration of AI use}
 
-I used three AI tools for the final project. (a) Claude Code (Anthropic) 2.1.331 in Visual Studio Code
+I used four AI tools for the final project. (a) Claude Code (Anthropic) 2.1.331 in Visual Studio Code
 with the model claude-fable-5-2, on 28 December 2026. (b) The Claude Code extension for Visual Studio Code
 2.1.337 (command-line version 2.1.331) with the model claude-opus-5-5, on 28 and 29 December 2026. (c) The same
-extension, version 2.1.358, with the model claude-opus-5-6, on 29 December 2026. The tools used for the interim report are declared in that report.
+extension, version 2.1.358, with the model claude-opus-5-6, on 29 December 2026. (d) The same extension, version 2.1.358,
+with the model claude-fable-5-2, on 29 December 2026. The tools used for the interim report are declared in that report.
 
 I chose the research topic, the 30 instruments, the three models, the baselines, the experiment plan,
 the backtest design and the measures (interim report). For the final work I took the following decisions
@@ -1210,14 +1219,21 @@ the same frozen settings, to check that the results reproduce (tool c);
 results; correct the sentences that said more than the results show; run four more checks on the validation years (the
 algorithms without the CVaR term, thin trees, other random draws, the costs left out by Model~3; Sections~\ref{sec:e3a}
 to~\ref{sec:final}); add the notation and parameter tables, one more check in the automatic tests and a script that recomputes
-the numbers quoted in the text; and rewrite the README and the description of the code (tool~c).
+the numbers quoted in the text; and rewrite the README and the description of the code (tool~c);
+\item make a second, independent check of all the files with another model: compare again the formulas with the code, the
+numbers with the saved results, the references with Crossref and the statements on progressive hedging with
+\citet{Zehtabian2016}; replay the accounts of the seven validation backtests from their saved books with separately written code; and correct what was found: a
+difference between my code and the adaptive rule of that paper (now stated and measured by a new script with its own test,
+Section~\ref{sec:e3a}), sentences that said more than the results show, two automatic tests that could not fail, the
+comparison of tables in the notebook, and a script option that could have opened the test period again (tool~d).
 \end{enumerate}
 
 How the results were checked: the main formulas have automatic tests against values computed by hand; the
 farmer problem reproduces the textbook values; the daily accounts of every backtest add up to the NAV; a
 test checks that no method uses future data; the rerun of the test period reproduced the first attempt
-exactly for the six methods that had completed (Section~\ref{sec:final}). The references come from the reference list of my interim report and from the course's reference
-list; one more, \citet{Grinold1994}, was added by tool c, which also compared the details of every reference that has a DOI
+exactly for the six methods that had completed (Section~\ref{sec:final}); the last check replayed the accounts of the seven validation
+backtests from their saved books with separately written code and found the same NAV to within \$0.000001. The references come from the reference list of my interim report and from the course's reference
+list; one more, \citet{Grinold1994}, was added by tool c; tools c and d each compared the details of every reference that has a DOI
 with Crossref. [To complete: what I read and checked myself --- equations, code, references.]
 
 \end{document}
