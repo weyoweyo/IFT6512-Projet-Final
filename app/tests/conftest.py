@@ -9,6 +9,7 @@ The file names start with ``test_app_`` so that they never collide with the stud
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -29,6 +30,18 @@ def pytest_collection_modifyitems(config, items) -> None:
     for item in items:
         if "data" in item.keywords and not HAVE_DATA:
             item.add_marker(skip)
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """On GitHub, a failure is also a note on the run, which can be read without the log."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    for kind in ("failed", "error"):
+        for report in terminalreporter.stats.get(kind, []):
+            crash = getattr(report.longrepr, "reprcrash", None)
+            said = " ".join((crash.message if crash else str(report.longrepr)).split())[:400]
+            terminalreporter.ensure_newline()
+            terminalreporter.write_line(f"::error title=Test of the app::{report.nodeid}: {said}")
 
 
 @pytest.fixture(scope="session")
