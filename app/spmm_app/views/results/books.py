@@ -120,8 +120,8 @@ def _positions(c: parts.Choice, method: str) -> None:
         fig,
         f"instruments_{method}_{c.period}",
         "Gain by instrument",
-        f"Over the whole period, before costs, from the best to the worst. {len(held)} of the 30 instruments "
-        "were held.",
+        f"Over the whole period, before costs, from the largest gain to the largest loss. {len(held)} of "
+        "the 30 instruments were held.",
     )
 
 

@@ -7,8 +7,22 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-from . import about, overview
+from . import about, links
 from .results import algorithms, books, costs, performance, reliability, risk, scoreboard, stochastic
+from .study import (
+    backtest,
+    data,
+    limits,
+    measures,
+    methods,
+    overview,
+    practice,
+    problem,
+    scenarios,
+    signals,
+    solving,
+    workflow,
+)
 
 STUDY = "The study"
 RESULTS = "Results"
@@ -27,6 +41,17 @@ class PageDef:
 
 PAGES = (
     PageDef("overview", "Overview", STUDY, overview.render, default=True),
+    PageDef("problem", "Problem", STUDY, problem.render),
+    PageDef("data", "Data and universe", STUDY, data.render),
+    PageDef("signals", "Signals and forecast", STUDY, signals.render),
+    PageDef("limits", "Limits and costs", STUDY, limits.render),
+    PageDef("scenarios", "Scenarios", STUDY, scenarios.render),
+    PageDef("methods", "Methods", STUDY, methods.render),
+    PageDef("solving", "Solving the tree", STUDY, solving.render),
+    PageDef("backtest", "Backtest and settings", STUDY, backtest.render),
+    PageDef("measures", "Measures", STUDY, measures.render),
+    PageDef("workflow", "Workflow", STUDY, workflow.render),
+    PageDef("practice", "Real-world use", STUDY, practice.render),
     PageDef("about", "About", STUDY, about.render),
     PageDef("scoreboard", "Scoreboard", RESULTS, scoreboard.render),
     PageDef("performance", "Performance", RESULTS, performance.render),
@@ -42,6 +67,7 @@ PAGES = (
 def navigation():
     """Build the menu, follow a deep link if there is one, and return the page to run."""
     built = {p.path: st.Page(p.render, title=p.title, url_path=p.path, default=p.default) for p in PAGES}
+    links.remember(built)
     menu = {s: [built[p.path] for p in PAGES if p.section == s] for s in SECTIONS}
     current = st.navigation({s: pages for s, pages in menu.items() if pages}, expanded=True)
     _follow_deep_link(built)

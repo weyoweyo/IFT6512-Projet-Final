@@ -104,9 +104,10 @@ def _sample(results: Results, p: Palette) -> None:
     f = ex.sample_facts(results)
     _question("How many scenarios does the two-stage model need?")
     st.markdown(
-        "A model that sees a sample of N possible weeks fits its book to that sample. Here the best book "
-        "is empty (λ = 0.05, starting from cash), so its true cost is zero, and everything else is an "
-        "effect of the sample. A mean-matched sample is shifted so that its mean is exactly the forecast."
+        "A model that sees a sample of N possible weeks fits its book to that sample. Here the right "
+        "answer is an empty book (λ = 0.05, starting from cash), so its true cost is zero, and "
+        "everything else is an effect of the sample. A mean-matched sample is shifted so that its mean "
+        "is exactly the forecast."
     )
     parts.answer(
         parts.minus(
@@ -114,7 +115,7 @@ def _sample(results: Results, p: Palette) -> None:
             f"a gain that does not exist, and its book really costs {f['costs'][100]:.0f} bp. This is the "
             f"optimism of sample average approximation; it is still {f['reports'][500]:.1f} bp at N = 500. "
             "With a mean-matched sample the error is zero at every N, so the study uses N = "
-            f"{f['chosen']}, mean-matched. The test says little about N when the best book is not empty."
+            f"{f['chosen']}, mean-matched. The test says little about N when the right book is not empty."
         )
     )
     fig = studies.curves(

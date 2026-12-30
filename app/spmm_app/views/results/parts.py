@@ -1,25 +1,23 @@
-"""What the results pages share: the row of controls, and how a figure is shown.
+"""What the results pages share: the row of controls, and the words around the figures.
 
 The controls write their value in the address and keep it from page to page, so a view can be
-sent as a link. A figure always comes with one line that says how to read it, and with its numbers.
+sent as a link.
 """
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 
 import pandas as pd
 import streamlit as st
 
 from ... import wiring
-from ...charts.figures import Figure
 from ...charts.palette import Palette, palette
 from ...content.methods import METHODS, full_name
 from ...ports import Results
-from ...services import diagnostics
 from ...services import results as saved
+from ...services.words import minus
+from ..show import BIND, dark, figure, table
 
 PERIODS = {
     "Validation": "validation",
@@ -27,9 +25,19 @@ PERIODS = {
 }  # name in the menu and in the address -> name in the data
 # One method per family, chosen for the reading of the charts and not for its result.
 HIGHLIGHTED = ("B1", "CC", "SP", "SP-MS")
-BIND = "query-params"
 ENDS = ("first_execution", "last_day")
-LONG = 40  # rows: a longer table scrolls inside its frame
+__all__ = [  # some come from the module that every section shares
+    "BIND",
+    "Choice",
+    "answer",
+    "controls",
+    "dark",
+    "figure",
+    "minus",
+    "one_method",
+    "table",
+    "validation_only",
+]
 
 
 @dataclass(frozen=True)
@@ -98,10 +106,6 @@ def controls(*, time_axis: bool = True, highlight: bool = True) -> Choice:
     return Choice(results, period, methods, front, window, palette(dark()))
 
 
-def dark() -> bool:
-    return st.context.theme.type == "dark"
-
-
 def _period_line(period: str, facts: dict) -> str:
     first, last = (pd.Timestamp(facts[k]) for k in ENDS)
     span = f"{first.day} {first:%B %Y} to {last.day} {last:%B %Y}, {facts['complete_weeks']} complete weeks"
@@ -131,59 +135,3 @@ def one_method(key: str, options: tuple[str, ...] = METHODS, default: str = "SP"
     code = st.segmented_control("Method", options, default=default, required=True, key=key, bind=BIND)
     st.caption(full_name(code) + ".")
     return code
-
-
-def minus(text: str) -> str:
-    """Hyphens in front of a digit become real minus signs."""
-    return re.sub(r"(?<![\w-])-(?=\d)", "−", text)
-
-
-# ------------------------------------------------------------------------------ figures
-def figure(fig: Figure, key: str, title: str, read: str) -> None:
-    """A title, how to read the figure, the figure, and its numbers with a download."""
-    st.markdown(f"##### {title}")
-    st.caption(read)
-    st.altair_chart(fig.chart, width="stretch", theme="streamlit", key=key, alt=fig.alt)
-    with st.expander("Show the table"):
-        table(fig.table, key, fig.formats)
-
-
-def table(
-    data: pd.DataFrame,
-    key: str,
-    formats: Mapping[str, str] | None = None,
-    names: Mapping[str, tuple[str, str]] | None = None,
-) -> None:
-    """A table with its download. ``formats``: column -> number format, as on an axis ('.1%', '.2f').
-    ``names``: column -> its title and what it means (shown on hover)."""
-    formats, names = formats or {}, names or {}
-    config = {c: _column(data[c], formats.get(c), *names.get(c, (None, None))) for c in data.columns}
-    shown = data.assign(**{c: 100 * data[c] for c in data.columns if formats.get(c, "").endswith("%")})
-    st.dataframe(
-        shown,
-        hide_index=True,
-        width="stretch",
-        height="auto" if len(shown) > LONG else "content",
-        key=f"{key}_table",
-        column_config=config,
-        placeholder="–",
-    )
-    stamp = diagnostics.stamp(wiring.results().manifest(), wiring.build_info())
-    st.download_button(
-        "Download as CSV",
-        f"# {stamp.text()}\n{data.to_csv(index=False)}",
-        file_name=f"{key}_{stamp.manifest_hash}.csv",
-        mime="text/csv",
-        key=f"{key}_csv",
-        on_click="ignore",
-    )
-
-
-def _column(values: pd.Series, fmt: str | None, title: str | None, meaning: str | None):
-    if pd.api.types.is_datetime64_any_dtype(values):
-        return st.column_config.DateColumn(title, format="YYYY-MM-DD", help=meaning)
-    if fmt is None:
-        return st.column_config.Column(title, help=meaning)
-    digits = fmt.split(".")[1][0] if "." in fmt else "0"
-    percent = "%%" if fmt.endswith("%") else ""  # the table then shows 100 times the value
-    return st.column_config.NumberColumn(title, format=f"%.{digits}f{percent}", help=meaning)

@@ -8,9 +8,10 @@ from vega import encodings, nodes
 
 from spmm_app import wiring
 from spmm_app.charts import figures, studies
+from spmm_app.charts import lessons as teaching
 from spmm_app.charts.palette import DARK, LIGHT, SERIES, blend, contrast, palette, readable_on
 from spmm_app.content.methods import METHODS
-from spmm_app.services import books, experiments, reliability
+from spmm_app.services import books, decisions, experiments, lessons, reliability
 from spmm_app.services import results as saved
 from spmm_app.views.results.algorithms import STATES
 
@@ -167,6 +168,61 @@ def experiment_figures(p) -> dict:
     }
 
 
+def teaching_figures(p) -> dict:
+    """The figures of the pages of the study."""
+    text = {"title": "unit", "label": "Some measure of the week"}
+    bands = pd.concat([saved.stress_bands(RESULTS, q) for q in ("validation", "test")], ignore_index=True)
+    nodes_, links = lessons.small_tree()
+    drawn = lessons.sampled(RESULTS, ("2014-01-08", "2015-08-26"), ("ES=F", "GLD"))
+    curve, kernel = lessons.cost_curve(RESULTS, "2015-08-26", "EWG", 1e8), lessons.kernel(15.0)
+    out = {
+        "periods": teaching.periods(lessons.periods(RESULTS), bands, p),
+        "tree": teaching.tree(nodes_, links, p, {0: "today", 1: "1 week", 2: "2 weeks", 3: "3 weeks"}),
+        "information": teaching.levels(lessons.information(RESULTS, "2015-08-26")[0], p, **text),
+        "sampled": studies.strips(
+            drawn,
+            p,
+            rows=("ES=F", "GLD"),
+            order=list(dict.fromkeys(drawn.series)),
+            fmt=".1%",
+            what="Instrument",
+            each="Scenario",
+            **text,
+        ),
+        "kernel": studies.curves(
+            kernel,
+            p,
+            x="vix",
+            order=list(dict.fromkeys(kernel.series)),
+            x_title="VIX",
+            x_log=True,
+            y_domain=(0.0, 1.05),
+            **text,
+        ),
+        "cost curve": studies.curves(
+            curve.data, p, x="trade", order=lessons.COST_SERIES, x_title="trade", **text
+        ),
+    }
+    for method in ("B1", "CC", "SP-CVaR"):
+        e = decisions.explain(RESULTS, "2015-08-26", method)
+        limit = figures.Line(1.0, "limit")
+        var, cvar = decisions.tail(e.loss, 0.95)
+        marks = [figures.Line(var, "VaR 95%:"), figures.Line(cvar, "CVaR 95%:")]
+        out |= {
+            f"book {method}": teaching.book(e.positions, method, p),
+            f"worth {method}": figures.steps(e.worth, p, **text),
+            f"limits {method}": teaching.shares(decisions.most_used(e), p, name="limit", limit=limit, **text),
+            f"loss {method}": teaching.scenario_losses(e.loss, e.broken, p, marks=marks),
+        }
+    return out
+
+
+def every_lesson():
+    for p in (LIGHT, DARK):
+        for name, fig in teaching_figures(p).items():
+            yield (None, None, p, name), fig, fig.chart.to_dict()
+
+
 def every_figure():
     for period in ("validation", "test"):
         for methods in (METHODS, ("B2", "SP-MS"), ("SP",)):
@@ -188,10 +244,11 @@ def every_study():
 
 FIGURES = list(every_figure())
 STUDIES = list(every_study())  # the series are not the seven methods, or not one line per method
+LESSONS = list(every_lesson())
 
 
 def test_one_scale_for_each_axis() -> None:
-    for where, _, spec in FIGURES + STUDIES:
+    for where, _, spec in FIGURES + STUDIES + LESSONS:
         for n in nodes(spec):
             independent = {k for k, v in n.get("resolve", {}).get("scale", {}).items() if v == "independent"}
             assert independent <= {"color"}, where  # the ink of a number is not on the scale of its cell
@@ -239,7 +296,7 @@ def test_a_chart_by_method_without_legend_names_the_methods_on_its_axis() -> Non
 
 
 def test_every_figure_has_its_table_and_its_description() -> None:
-    for where, fig, _ in FIGURES + STUDIES:
+    for where, fig, _ in FIGURES + STUDIES + LESSONS:
         assert len(fig.table) > 0 and len(fig.alt) > 20, where
         assert set(fig.formats) <= set(fig.table.columns), where
 
@@ -291,6 +348,36 @@ def test_numbers_and_times_are_written_for_a_reader() -> None:
     assert studies.number(-0.123, ".2f") == "−0.12" and studies.number(float("nan"), ".2f") == "–"
     assert [studies.duration(s) for s in (0.14, 34.4, 311.1)] == ["0.1 s", "34 s", "5.2 min"]
     assert studies._decades(pd.Series([0.05, 6.5])) == [0.01, 0.1, 1.0, 10.0]
+
+
+def test_a_teaching_figure_uses_the_colours_of_the_palette_and_names_them() -> None:
+    legends = 0
+    for (_, _, p, name), _, spec in LESSONS:
+        allowed = {*p.methods, *p.steps, p.gain, p.loss, p.total, p.muted, p.ink, p.second_ink, p.surface}
+        for e in encodings(spec, "color"):
+            if "scale" not in e or "range" not in e["scale"]:
+                continue
+            names, colours = e["scale"]["domain"], e["scale"]["range"]
+            assert len(names) == len(colours) and set(colours) <= allowed, name
+            if e.get("legend"):
+                legends += 1
+                assert e["legend"]["orient"] == "top", name
+                widest = max(map(len, map(str, names))) * 7 + 24  # what a phone can hold: 300 pixels
+                columns = e["legend"].get("columns", len(names))
+                assert columns == 1 or widest * columns <= 300, name
+    assert legends > 10
+
+
+def test_the_losses_of_the_scenarios_are_all_drawn_and_no_line_crosses_a_name() -> None:
+    for (_, _, _, name), fig, spec in LESSONS:
+        if not name.startswith("loss"):
+            continue
+        assert fig.table.scenarios.sum() == 100, name
+        lines = next(v for v in spec["datasets"].values() if "foot" in v[0])
+        by_value = sorted(lines, key=lambda r: r["value"])
+        assert [r["name"].split(" ")[0] for r in by_value] == ["VaR", "CVaR"], name
+        low, high = by_value  # the name of the right line stands above the end of the left line
+        assert low["top"] < high["at"] and low["at"] < low["top"], name
 
 
 def test_the_window_zooms_the_lines() -> None:

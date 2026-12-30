@@ -8,7 +8,7 @@
 //          --python <exe>    the Python that runs the stand-in server (default: python3)
 //
 // It fails on any console error, on any request that fails, and on any request to a host other
-// than the site itself and the package CDN. Takes about 45 s. Screenshots for a review by eye: shots.mjs.
+// than the site itself and the package CDN. Takes about 75 s. Screenshots for a review by eye: shots.mjs.
 
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -95,7 +95,7 @@ try {
     record(page);
     return page;
   };
-  // Three tabs that do not depend on each other. The first starts with an empty cache; the others
+  // Four tabs that do not depend on each other. The first starts with an empty cache; the others
   // open once everything has been downloaded, so nothing is downloaded twice.
   let opened;
   const downloaded = new Promise((resolve) => { opened = resolve; });
@@ -103,6 +103,7 @@ try {
     tab().then((page) => walk(page, opened)).finally(opened),
     downloaded.then(tab).then(comeBack),
     downloaded.then(tab).then(followLinks),
+    downloaded.then(tab).then(readTheStudy),
   ]);
   for (const v of visits) if (v.status === "rejected") check("a visit ran to its end", false, String(v.reason).slice(0, 500));
 
@@ -292,4 +293,70 @@ async function followLinks(page) {
     (await page.title()).startsWith("Overview") && !new URL(page.url()).searchParams.has("page"),
     page.url(),
   );
+}
+
+// ------------------------------------------------------------------ the fourth tab reads the study
+async function readTheStudy(page) {
+  // 9. every page of the first section: its figures are drawn, and on a phone nothing is cut
+  await page.goto(base);
+  await page.locator("#root h1").first().waitFor({ timeout: START });
+  const pages = [
+    ["Problem", 0],
+    ["Data and universe", 1],
+    ["Signals and forecast", 0],
+    ["Limits and costs", 1],
+    ["Scenarios", 2],
+    ["Methods", 4],
+    ["Solving the tree", 1],
+    ["Backtest and settings", 0],
+    ["Measures", 2],
+    ["Workflow", 0],
+    ["Real-world use", 0],
+  ];
+  const slow = [];
+  for (const [title, figures] of pages) {
+    const start = Date.now();
+    await openFromMenu(page, title);
+    await heading(page, title).waitFor({ timeout: 60000 });
+    await quiet(page);
+    slow.push([title, (Date.now() - start) / 1000]);
+    const { count, fault } = await chartsOf(page);
+    const formulas = await page.locator(".katex-error").count();
+    const cut = await cutOnAPhone(page);
+    check(
+      `${title}: ${figures ? "every figure is drawn, and " : ""}nothing is cut on a phone`,
+      count === figures && !fault && formulas === 0 && cut.length === 0,
+      `${count} figures${fault}${cut.length ? `; cut: ${cut.join(" | ")}` : ""}`,
+    );
+  }
+  const [name, seconds] = slow.sort((a, b) => b[1] - a[1])[0];
+  console.log(`note  the slowest page of the study: ${name}, ${seconds.toFixed(1)} s`);
+
+  // 10. a link opens the card of a method on a week, and the card shows the decision of that week
+  const link = `${base}methods?method=SP-CVaR&week=2018-02-07+stress`;
+  seen.expected404.add(link);
+  await page.goto(link);
+  await heading(page, "Methods").waitFor({ timeout: START });
+  await quiet(page);
+  const day = await page.getByText("7 February 2018").count();
+  const card = await page.getByRole("heading", { name: "SP-CVaR", exact: false }).count();
+  check("a link opens the card of a method on a week", day === 1 && card >= 1, page.url());
+}
+
+// Tables and formulas that reach beyond the right edge at the width of a phone. A formula may scroll.
+async function cutOnAPhone(page) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForTimeout(400);
+  const cut = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="stMarkdownContainer"] table, .katex-display')]
+      .filter((e) => {
+        const box = e.getBoundingClientRect();
+        return Math.max(box.right, box.left + e.scrollWidth) > window.innerWidth - 14; // the margin of a page
+      })
+      .map((e) => e.textContent.slice(0, 40)),
+  );
+  await page.setViewportSize(size);
+  await page.waitForTimeout(200);
+  return cut;
 }

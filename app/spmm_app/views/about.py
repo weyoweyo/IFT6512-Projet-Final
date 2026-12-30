@@ -9,6 +9,7 @@ import streamlit as st
 from .. import content, runtime, wiring
 from ..ports import PortError
 from ..services import diagnostics
+from ..services.references import References
 from ..services.replay import replay
 from . import frame
 
@@ -53,6 +54,7 @@ def render() -> None:
     here = runtime.current()
     st.title("About")
     st.markdown(WHAT + (IN_BROWSER if here.in_browser else ON_LAPTOP))
+    _references()
 
     st.header("Diagnostics")
     st.caption("Where the app runs, and whether the code loaded here is the code that produced the results.")
@@ -79,6 +81,15 @@ def render() -> None:
     with st.expander("Diagnostics as JSON"):
         facts = diagnostics.as_dict(here, versions, build, frozen, caps, manifest, faults, replayed)
         st.code(json.dumps(facts, indent=1), language="json")
+
+
+def _references() -> None:
+    try:
+        listed = References(wiring.results()).listed()
+    except PortError:
+        return  # the table below names the file that is missing
+    with st.expander(f"References of the study ({len(listed)})"):
+        st.markdown("\n".join(f"- {line}" for line in listed))
 
 
 def _replay() -> list:

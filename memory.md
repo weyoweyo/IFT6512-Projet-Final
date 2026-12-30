@@ -443,6 +443,13 @@ anything the author has not allowed.
 - A failure of the browser test on GitHub is written as a note on the run: read it at
   `api.github.com/repos/…/check-runs/<job id>/annotations` (the log needs a login). Never wait a fixed time in that
   test: GitHub's machine is slower than the laptop.
+- Texts of section 1: a number in a text is a name between « » that `services/cards.py` or `services/quoted.py` fills
+  from the bundle; a reference is `@Key`, linked to its DOI. The formulas of `content/` are compared with the report by
+  `test_app_formulas.py`, label by label. A sentence that states a result without a number needs its own test in
+  `test_app_lessons.py`: five such sentences were wrong when these tests were written (P27).
+- A Markdown table does not scroll on a phone, it is cut: three narrow columns at most, otherwise `parts.boxes`. A
+  formula may scroll, but is broken in lines that fit 374 pixels. The browser test measures both.
+- On the 24 stored dates the tree of SP-MS always invests something; its weeks with cash only are in the test years.
 - The variants with λ = 0.1 and 0.2 hold an empty book every week (`always_empty` in `runs`): their saved Sharpe
   ratio is rounding noise and is never printed. The interval of SP-CVaR in the test excludes zero (P12): sentences
   about significance are computed, never typed.

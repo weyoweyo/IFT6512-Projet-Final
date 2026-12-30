@@ -353,15 +353,21 @@ def heat(
     return Figure(chart, table.reset_index(), f"{label} by {row} and {column}.", formats)
 
 
-def steps(data: pd.DataFrame, p: Palette, *, title: str, label: str, fmt: str = "+,.1f") -> Figure:
-    """A bridge: each bar starts where the one before ends. ``data``: step, value, kind (change or total)."""
+def steps(
+    data: pd.DataFrame, p: Palette, *, title: str, label: str, fmt: str = "+,.1f", tip: str = "+,.0f"
+) -> Figure:
+    """A bridge: each bar starts where the one before ends. ``data``: step, value, kind (change or total).
+
+    ``tip``: how the number beside a bar is written; one that rounds to zero is written without a sign.
+    """
     rows, level = [], 0.0
     for r in data.to_dict("records"):
         start = 0.0 if r["kind"] == "total" else level
         end = r["value"] if r["kind"] == "total" else level + r["value"]
         level = end
         sign = "total" if r["kind"] == "total" else ("gain" if r["value"] >= 0 else "loss")
-        said = f"{round(r['value']):+,d}".replace("-", "−") if round(r["value"]) else "0"
+        said = format(r["value"], tip).replace("-", "−")
+        said = said if any(c in "123456789" for c in said) else said.lstrip("+−")
         rows.append(r | {"start": start, "end": end, "sign": sign, "tip": max(start, end), "said": said})
     frame = pd.DataFrame(rows)
     low, high = min(frame.start.min(), frame.end.min(), 0), max(frame.start.max(), frame.end.max(), 0)

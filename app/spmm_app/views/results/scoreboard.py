@@ -109,7 +109,8 @@ def _verdict(results) -> str:
         lines.append(f"{len(above)} of the {total} intervals lie above zero: {_list(above)}.")
     else:
         lines.append(
-            f"None of the {total} intervals lies above zero: no method is shown to beat Treasury bills."
+            f"None of the {total} intervals lies above zero: no method is shown to earn more than "
+            "Treasury bills."
         )
     if below:
         verb = "lies" if len(below) == 1 else "lie"

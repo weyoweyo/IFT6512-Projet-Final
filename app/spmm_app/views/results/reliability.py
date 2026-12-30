@@ -28,8 +28,8 @@ def _order(c: parts.Choice) -> None:
     moved = sum(int(first[m] != second[m]) for m in METHODS)
     st.markdown(
         f"The settings were chosen on 2013–2019, then frozen and used on 2020–2026. {moved} of the "
-        f"{len(METHODS)} methods changed rank. The best of the test, {second.idxmin()}, was number "
-        f"{first[second.idxmin()]} in validation; the best of validation, {first.idxmin()}, was number "
+        f"{len(METHODS)} methods changed rank. The first of the test, {second.idxmin()}, was number "
+        f"{first[second.idxmin()]} in validation; the first of validation, {first.idxmin()}, was number "
         f"{second[first.idxmin()]} in the test."
     )
     fig = studies.spread(
@@ -57,9 +57,9 @@ def _order(c: parts.Choice) -> None:
         "skewness": ("Skewness", "Below zero: the bad weeks are larger than the good ones"),
         "kurtosis": ("Kurtosis", "3 for a normal law; above it, extreme weeks are more frequent"),
         "above_luck": (
-            "Beats luck",
-            "Probability that the true ratio is above the best one that the study's search would find by "
-            "luck",
+            "Above luck",
+            "Confidence that the true ratio is above the highest one that the study's search would find "
+            "by luck: 1 minus the p-value",
         ),
     }
     table = rel.estimates(c.results, c.period, c.methods)
@@ -71,16 +71,16 @@ def _order(c: parts.Choice) -> None:
 def _pairs(c: parts.Choice) -> None:
     st.subheader("2. Is one method better than another?")
     every = rel.pairs(c.results, c.period)
-    best, count = every.iloc[0], len(every)
+    smallest, count = every.iloc[0], len(every)
     small = int((every.p < 0.05).sum())
     after = int((every.p_corrected < 0.05).sum())
     st.markdown(
         f"Seven methods make {count} pairs. In this period {small or 'none'} of the {count} differences "
-        f"{'have' if small != 1 else 'has'} a p-value below 0.05; the smallest is {best.p:.3f} "
-        f"({best.row}). But with {count} comparisons and no true difference at all, at least one such "
+        f"{'have' if small != 1 else 'has'} a p-value below 0.05; the smallest is {smallest.p:.3f} "
+        f"({smallest.row}). But with {count} comparisons and no true difference at all, at least one such "
         f"value would appear with a probability of about {rel.luck(c.results)['false_alarm']:.0%} if they "
         f"were independent. After the correction for {count} pairs the smallest p-value is "
-        f"{best.p_corrected:.2f}, and {after or 'no'} difference{'s are' if after > 1 else ' is'} "
+        f"{smallest.p_corrected:.2f}, and {after or 'no'} difference{'s are' if after > 1 else ' is'} "
         "significant."
     )
     if len(c.methods) < 2:
@@ -146,22 +146,22 @@ def _search(c: parts.Choice) -> None:
         help="Full validation backtests, repeats with other draws included.",
     )
     cells[2].metric(
-        "Best ratio by luck",
+        "Highest ratio by luck",
         f"{f['by_luck']:.2f}",
         border=True,
-        help="Expected best Sharpe ratio of that many settings without skill.",
+        help="Expected highest Sharpe ratio of that many settings without skill.",
     )
     cells[3].metric(
-        f"Best ratio found ({f['best_method']})",
+        f"Highest ratio found ({f['best_method']})",
         f"{f['best']:.2f}",
         border=True,
         help="Validation, final settings.",
     )
     st.markdown(
-        "Whoever tries many settings and keeps the best will see a good one even without any skill. For "
-        f"{f['trials']} trials that differ as much as those of this study, the best would be expected to "
-        f"show a Sharpe ratio of {f['by_luck']:.2f}. The best validation ratio of the seven methods is "
-        f"{f['best']:.2f}, below it. The spread between trials is measured on the "
+        "Whoever tries many settings and keeps the highest result will see a good one even without any "
+        f"skill. For {f['trials']} trials that differ as much as those of this study, the highest would be "
+        f"expected to show a Sharpe ratio of {f['by_luck']:.2f}. The highest validation ratio "
+        f"of the seven methods is {f['best']:.2f}, below it. The spread between trials is measured on the "
         f"{f['settings_with_a_book']} settings that hold a book."
     )
 

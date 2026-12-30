@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from spmm_app import content, wiring
-from spmm_app.content.methods import METHODS
-from spmm_app.services import experiments
+from spmm_app.content.cards import PARTS, TITLES
+from spmm_app.content.methods import METHODS, full_name
+from spmm_app.services import decisions, experiments
 from spmm_app.views import about, frame, pages
 from spmm_app.views.results import stochastic
 
@@ -129,6 +131,71 @@ def test_a_results_page_shows_the_period_of_its_address(page: str, period: str) 
     assert len(at.dataframe) >= len(charts(at)) and len(at.download_button) == len(at.dataframe)
     head = at.download_button[0].proto  # every download names the code and the results it comes from
     assert head.label == "Download as CSV"
+
+
+# ------------------------------------------------------------------------------ the pages of the study
+STUDY_PAGES = [p.path for p in pages.PAGES if p.section == pages.STUDY]
+TEACHING = [p for p in STUDY_PAGES if p not in ("overview", "about")]
+
+
+def text_of(at: AppTest) -> str:
+    return "\n".join(e.value for e in [*at.markdown, *at.caption, *at.latex])
+
+
+@pytest.mark.parametrize("page", TEACHING)
+def test_a_page_of_the_study_asks_a_question_and_ends_with_the_code(page: str) -> None:
+    at = open_app(page)
+    assert "?" in at.markdown[0].value, "the question that the page answers"
+    if page != "methods":  # there, each card ends with its own code
+        assert at.subheader[-1].value == "Where in the code"
+    assert content.CODE_URL in text_of(at)
+    assert not re.search(r"[«»]|\bnan\b|(?<![\w`])@[A-Z]\w+\d{4}", text_of(at))
+    assert len(at.dataframe) >= len(charts(at))  # a table under every figure
+
+
+def test_a_method_opens_with_its_twelve_parts() -> None:
+    heads = [f"{i}. {TITLES[p]}" for i, p in enumerate(PARTS, 1)]
+    for method in METHODS:
+        at = open_app("methods", method=method)
+        assert not at.exception and full_name(method) in [h.value for h in at.header]
+        assert [s.value for s in at.subheader] == heads, method
+        assert len(charts(at)) == 4, method
+
+
+def test_two_methods_stand_side_by_side() -> None:
+    at = open_app("methods", method="CC", **{"with": "B3"})
+    assert not at.exception and {full_name("CC"), full_name("B3")} <= {h.value for h in at.header}
+    assert len(charts(at)) == 8
+    at = open_app("methods", method="CC", **{"with": "CC"})  # a method is not compared with itself
+    assert not at.exception and len(charts(at)) == 4
+
+
+def test_the_week_of_a_decision_is_in_the_address() -> None:
+    known = decisions.dates(wiring.results())
+    for date, kind in ((known.date.iloc[0], known.kind.iloc[0]), (known.date.iloc[-1], known.kind.iloc[-1])):
+        for page in ("methods", "signals", "limits", "measures"):
+            at = open_app(page, week=f"{date} {kind}")
+            assert not at.exception and next(s for s in at.selectbox if s.key == "week").value[:10] == date
+    at = open_app("methods", week="2020-03-18 stress")  # the test years are not in the store
+    assert not at.exception and next(s for s in at.selectbox if s.key == "week").value[:10] == "2015-08-26"
+
+
+def test_the_controls_of_the_teaching_figures() -> None:
+    at = open_app("measures", book_of="SP-MS", week="2013-01-02 calm")
+    empty = "SP-MS holds nothing in that week: every scenario gives the same result."
+    assert not at.exception and [i.value for i in at.info] == [empty] and len(charts(at)) == 1
+    at = open_app("measures", book_of="SP-CVaR", week="2015-08-26 stress")
+    assert not at.info and len(charts(at)) == 2
+    at.select_slider[0].set_value(80).run()
+    assert not at.exception
+    at = open_app("limits", instrument="GLD")
+    for size in (10, 5000):
+        at.select_slider[0].set_value(size).run()
+        assert not at.exception and len(charts(at)) == 1
+    at = open_app("scenarios", vix="45")
+    assert at.slider[0].value == 45 and not at.exception
+    at = open_app("signals", instrument="TLT")  # not in the universe
+    assert not at.exception and "ES=F will earn" in text_of(at)
 
 
 def test_the_controls_filter_the_methods() -> None:

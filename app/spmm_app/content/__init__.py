@@ -9,3 +9,4 @@ REPOSITORY_URL = "https://github.com/weyoweyo/IFT6512-Projet-Final"
 # (checked against reports/main.tex by a test). The app came after it and is not part of it.
 REPORT_COMMIT = "b0e881e"
 NOTICE = "Research and teaching material. Nothing here is investment advice."
+CODE_URL = f"{REPOSITORY_URL}/blob/{REPORT_COMMIT}"  # the files of the study as the report names them
