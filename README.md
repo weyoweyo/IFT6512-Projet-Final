@@ -415,6 +415,7 @@ files are equal too, and so are the numbers quoted in the sentences. One quoted 
 
 ```
 config.yaml               every parameter of the models and experiments, with its source
+config_commented.yaml     the same values with a longer explanation of each one; for reading only, no program uses it
 src/spmm/                 the Python package (explained in CODE_STRUCTURE.md)
 scripts/                  one script per step (Section 5.2), and two helpers of the notebook
 notebooks/                run_project.ipynb, which reproduces the report

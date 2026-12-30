@@ -560,6 +560,8 @@ report section by section.
   `src/`. The settings chosen on validation are in `results/selected.json` and are read by `current_settings`. A few
   technical constants stay in the code: the shapes of the trees (`models/tree.SHAPES`), the tolerances of the solvers and
   the sizes of the quick runs.
+- **Parameters explained.** `config_commented.yaml` holds the same values with a longer explanation of each one. It is for
+  reading only: no program uses it, and it is not part of the code version.
 - **Random draws.** Only through `seeds.rng(labels…)`. In a given week, all methods with the same N get the same sample.
 - **Solvers.** HiGHS dual simplex for every LP, branch and bound for Form A, Clarabel for the QPs; one thread each.
 - **The vault.** `Market.load()` never holds a row after 31 December 2019, unless it is called with `allow_test=True`. Only
