@@ -436,6 +436,8 @@ anything the author has not allowed.
   redirects to `?page=…`; the app then switches page and keeps the rest of the query.
 - A local Streamlit server answers 404 twice (`/<page>/_stcore/…`) on a direct page address: its own
   probing, not a fault of the app.
+- The bundle must never hold the exact book of a week, only means over four weeks rounded to 1% of the NAV (P37):
+  `market_history.py` attempts to work returns back from the books at each build.
 - The bundle must never hold gains by group of instruments per week: with the weekly books they give back
   the weekly returns of the futures (`progress.md` P11). Per calendar year is safe. Any new weekly table is
   checked the same way before it is published.

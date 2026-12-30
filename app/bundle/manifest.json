@@ -1,5 +1,5 @@
 {
- "schema": 3,
+ "schema": 4,
  "code_version": "8f17b30aafa2",
  "settings": {
   "b": 0.15,
@@ -87,8 +87,8 @@
    ]
   },
   "books.npz": {
-   "sha256": "bf9f1f11a79f9461a765ae517e5b0ef90738e0b86cff66af96c811e0bd18fa2f",
-   "bytes": 734242,
+   "sha256": "aa54c2e8d8d8481a7b4832d91e4b8a2a8f568d01dfabcdcef538d888db687a71",
+   "bytes": 40241,
    "rows": null,
    "columns": [],
    "recomputable": false,

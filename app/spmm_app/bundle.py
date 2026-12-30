@@ -17,7 +17,7 @@ from types import MappingProxyType
 from . import paths
 from .ports import BundleFile, Manifest, PortError
 
-SCHEMA = 3  # raised when a file, a column or a meaning changes
+SCHEMA = 4  # raised when a file, a column or a meaning changes
 MANIFEST = "manifest.json"
 TABLES = (".parquet", ".csv")
 

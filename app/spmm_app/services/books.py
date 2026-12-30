@@ -19,7 +19,7 @@ from .statistics import WEEKS_PER_YEAR
 SLEEVES = ("BETA", "TREND", "CARRY", "COUNTRY", "SECTOR")  # order of the models: m_ms_a0 to m_ms_a4
 REST = "unexplained"
 TOTAL = "total"
-BLOCK = 4  # weeks in one column of the map of the book
+BLOCK = 4  # weeks in one mean book: the bundle never holds the book of one week (market_history.py)
 
 
 def classes(results: Results) -> tuple[str, ...]:
@@ -67,38 +67,39 @@ def instruments(results: Results, period: str, method: str) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------ the book over time
-def _book(results: Results, period: str, method: str) -> tuple[pd.DatetimeIndex, np.ndarray]:
-    dates = saved.weekly(results, period, [method]).exe_date
-    return pd.DatetimeIndex(dates), results.arrays("books")[f"{method}_{period}_executed"].astype(float)
+def _means(results: Results, period: str, method: str, kind: str) -> tuple[pd.DatetimeIndex, np.ndarray]:
+    """First day of each block of ``BLOCK`` weeks, and the means over the block as shares of the NAV."""
+    dates = saved.weekly(results, period, [method]).exe_date.iloc[::BLOCK]
+    return pd.DatetimeIndex(dates), results.arrays("books")[f"{method}_{period}_{kind}"] / 100
 
 
 def exposure(results: Results, period: str, method: str) -> pd.DataFrame:
-    """Sum of the long and sum of the short positions of each asset class, in multiples of the NAV."""
-    dates, book = _book(results, period, method)
-    members = np.array([i["group"] for i in results.facts("universe")["instruments"]])
-    parts = []
-    for name in classes(results):
-        inside = book[:, members == name]
-        for side in (np.clip(inside, 0, None), np.clip(inside, None, 0)):
-            parts.append(pd.DataFrame({"date": dates, "series": name, "value": side.sum(axis=1)}))
+    """Sum of the long and of the short positions of each asset class (multiples of NAV, block means)."""
+    dates, sides = _means(results, period, method, "exposure")
+    parts = [
+        pd.DataFrame({"date": dates, "series": name, "value": sides[:, k, side]})
+        for k, name in enumerate(classes(results))
+        for side in (0, 1)
+    ]
     return pd.concat(parts, ignore_index=True)
 
 
 def book_blocks(results: Results, period: str, method: str) -> pd.DataFrame:
     """The mean position of every instrument over blocks of ``BLOCK`` weeks."""
-    dates, book = _book(results, period, method)
-    end = pd.Timestamp(saved.period_facts(results, period)["last_day"])
-    names, parts = tickers(results), []
-    for k in range(0, len(dates), BLOCK):
-        stop = dates[k + BLOCK] if k + BLOCK < len(dates) else end
-        mean = book[k : k + BLOCK].mean(axis=0)
-        parts.append(pd.DataFrame({"date": dates[k], "end": stop, "ticker": names, "value": mean}))
+    dates, book = _means(results, period, method, "book")
+    ends = [*dates[1:], pd.Timestamp(saved.period_facts(results, period)["last_day"])]
+    names = tickers(results)
+    parts = [
+        pd.DataFrame({"date": first, "end": end, "ticker": names, "value": mean})
+        for first, end, mean in zip(dates, ends, book, strict=True)
+    ]
     return pd.concat(parts, ignore_index=True)
 
 
 def largest_exposure(results: Results, period: str) -> pd.Series:
     """Per method, the mean over the weeks of the sum of all absolute positions (multiples of NAV)."""
-    return pd.Series({m: float(np.abs(_book(results, period, m)[1]).sum(axis=1).mean()) for m in METHODS})
+    held = results.table("instruments").query("period == @period")
+    return held.groupby("method").mean_abs_position.sum().reindex(METHODS)
 
 
 # ------------------------------------------------------------------------------ the advice of the trees

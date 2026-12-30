@@ -8,6 +8,7 @@ import pytest
 from lab import CONTROLS, DATES, RESULTS, SAME, STORE, largest_difference
 
 import build_store
+from spmm_app import paths
 from spmm_app.content.methods import METHODS
 from spmm_app.engine import EngineAdapter
 from spmm_app.ports import CASH, FUND_SIZE, KNOBS, STUDY, DecisionRequest, PortError
@@ -68,14 +69,17 @@ def test_the_store_gives_the_books_of_the_study(method: str, start: str) -> None
     assert largest_difference(STORE, method, DATES, start) <= SAME
 
 
-def test_the_saved_books_are_those_of_the_results_pages() -> None:
-    weekly, books = RESULTS.table("weekly"), RESULTS.arrays("books")
+@pytest.mark.data
+def test_the_saved_books_are_those_of_the_saved_runs() -> None:
+    weekly = RESULTS.table("weekly")
     for method in METHODS:
+        with np.load(paths.ROOT / "results" / "e4" / f"{method}_validation" / "books.npz") as z:
+            target = z["target"]
         rows = weekly[weekly.run == f"final/{method}/validation"].reset_index()
         for date in DATES:
             w = rows.index[rows.date == pd.Timestamp(date)][0]
             saved = STORE.saved(date, method)
-            assert np.abs(books[f"{method}_validation_target"][w] - saved.book).max() < 1e-6
+            assert np.abs(target[w] - saved.book).max() < 1e-12
             assert saved.nav == rows.nav_t[w]
 
 

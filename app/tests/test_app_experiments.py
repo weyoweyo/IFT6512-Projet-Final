@@ -283,16 +283,18 @@ def test_the_split_by_trading_rule_adds_up_in_validation() -> None:
 
 @BOTH
 def test_the_exposures_and_the_map_are_the_saved_books(period: str) -> None:
-    book = RESULTS.arrays("books")[f"SP_{period}_executed"].astype(float)
+    book = RESULTS.arrays("books")[f"SP_{period}_book"] / 100
     parts = books.exposure(RESULTS, period, "SP")
-    np.testing.assert_allclose(parts.groupby("date").value.sum(), book.sum(axis=1), atol=1e-9)
+    rounding = 0.005 * (30 + 10)  # 30 positions and ten sums, each to the nearest 1% of the NAV
+    np.testing.assert_allclose(parts.groupby("date").value.sum(), book.sum(axis=1), atol=rounding)
     gross = parts.value.abs().groupby(parts.date).sum()
-    np.testing.assert_allclose(gross, np.abs(book).sum(axis=1), atol=1e-9)
+    assert (gross >= np.abs(book).sum(axis=1) - rounding).all()  # a mean hides a change of sign
+    whole = books.largest_exposure(RESULTS, period)["SP"]
+    weeks = np.diff([*range(0, 4 * len(book), 4), len(saved.weekly(RESULTS, period, ["SP"]))])
+    assert np.average(gross, weights=weeks) == pytest.approx(whole, abs=0.01)
     blocks = books.book_blocks(RESULTS, period, "SP")
     first = blocks[blocks.date == blocks.date.min()].set_index("ticker").value
-    np.testing.assert_allclose(
-        first.loc[books.tickers(RESULTS)], book[: books.BLOCK].mean(axis=0), atol=1e-12
-    )
+    np.testing.assert_array_equal(first.loc[books.tickers(RESULTS)], book[0])
     assert (blocks.end > blocks.date).all()
 
 

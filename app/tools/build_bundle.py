@@ -10,9 +10,10 @@ Every number is copied, or computed by the study's own functions (``spmm.metrics
 are new (yearly returns, the interval of a Sharpe ratio) are defined in memo 19 §4. The build stops
 if one of the checks of :func:`check` fails. No clock is read: the same inputs give the same bytes.
 
-What is left out on purpose: the gain of a group of instruments week by week. Beside the weekly
-books it would fix the weekly returns of every future (see ``progress.md`` §4, P11), and the site
-publishes no downloaded market history. Those gains are given per calendar year.
+What is left out on purpose, because the site publishes no downloaded market history: the book of each
+week, which moves with the market when it is not traded (``market_history.py`` tries to use it; the
+bundle holds means over four weeks, rounded to 1% of the NAV); and the gain of a group of instruments
+week by week (``progress.md`` §4, P11), given per calendar year.
 
 The inputs of the lab, ``lab/``, come from ``build_store.py``.
 """
@@ -43,10 +44,12 @@ for folder in (REPO / "app", REPO / "app" / "tools"):
         sys.path.insert(0, str(folder))
 
 import build_store  # noqa: E402
+import market_history  # noqa: E402
 import privacy  # noqa: E402
 from spmm_app.bundle import MANIFEST, SCHEMA, BundleAdapter, canonical  # noqa: E402
 from spmm_app.ports import Manifest, PortError  # noqa: E402
 from spmm_app.services import statistics as stat  # noqa: E402
+from spmm_app.services.books import BLOCK  # noqa: E402
 
 METHODS = ("B1", "B2", "B3", "CC", "SP", "SP-CVaR", "SP-MS")
 PERIODS = ("validation", "test")
@@ -263,12 +266,26 @@ def variants_table(variants: list[Run]) -> pd.DataFrame:
     return out.astype({c: "float32" for c in out.columns if out[c].dtype == "float64"})
 
 
-def books_arrays(finals: list[Run]) -> dict[str, np.ndarray]:
-    return {
-        f"{r.method}_{r.period}_{kind}": r.books[kind].astype(np.float32)
-        for r in finals
-        for kind in ("target", "executed")
-    }
+def books_arrays(finals: list[Run], groups: dict[str, list[str]], tickers: tuple[str, ...]) -> dict:
+    """The books after the trades, as means over ``BLOCK`` weeks in whole hundredths of the NAV.
+
+    ``book``: blocks × instruments. ``exposure``: blocks × asset classes × (long, short). Never the book
+    of one week: see ``market_history.py``.
+    """
+    members = [np.isin(tickers, names) for names in groups.values()]
+    out = {}
+    for r in finals:
+        held = r.books["executed"]
+        sides = np.stack(
+            [
+                np.stack([np.clip(held[:, m], 0, None).sum(axis=1), np.clip(held[:, m], None, 0).sum(axis=1)])
+                for m in members
+            ]
+        )  # classes × sides × weeks
+        for name, weekly in (("book", held), ("exposure", np.moveaxis(sides, 2, 0))):
+            hundredths = np.rint(100 * market_history.by_blocks(weekly, BLOCK)).astype(np.int16)
+            out[f"{r.method}_{r.period}_{name}"] = hundredths
+    return out
 
 
 def attribution_table(finals: list[Run], groups: dict, signals) -> pd.DataFrame:
@@ -598,7 +615,7 @@ def assemble(repo: Path = REPO, say: Callable[[str], None] = lambda text: None) 
         "daily.parquet": Item(daily_table(finals), of(finals), True),
         "weekly.parquet": Item(weekly_table(finals), of(finals), True),
         "variants_weekly.parquet": Item(variants_table(variants), of(variants), False),
-        "books.npz": Item(books_arrays(finals), of(finals), True),
+        "books.npz": Item(books_arrays(finals, GROUPS, TICKERS), of(finals), True),
         "attribution.parquet": Item(
             attribution_table(finals, GROUPS, ctx.signals), [*of(finals), signals], True
         ),
@@ -760,6 +777,15 @@ def check(bundle: BundleAdapter, repo: Path = REPO) -> list[str]:
             quoted[f"{period}: return of cash per year"], 100 * periods_[period]["cash_annual_return"]
         ):
             out.append(f"{period}: the return of cash is not the report's")
+    # 6. the books are means over some weeks, in hundredths of the NAV: never the book of one week
+    weeks = weekly.groupby(["method", "period"]).size()
+    expected = {f"{m}_{p}_{kind}" for m in METHODS for p in PERIODS for kind in ("book", "exposure")}
+    if set(bundle.arrays("books")) != expected:
+        out.append("books.npz holds something else than mean books and mean exposures")
+    for name, a in bundle.arrays("books").items():
+        method, period, _ = name.rsplit("_", 2)
+        if a.dtype != np.int16 or len(a) != math.ceil(weeks[method, period] / BLOCK):
+            out.append(f"books.npz: {name} is not a mean over {BLOCK} weeks in hundredths of the NAV")
     # 7. the statistics come from the same series as the measures
     s = bundle.table("sharpe").set_index("run")
     for run, w in weekly.groupby("run"):
@@ -771,8 +797,29 @@ def check(bundle: BundleAdapter, repo: Path = REPO) -> list[str]:
     return out
 
 
+def check_history(bundle: BundleAdapter) -> list[str]:
+    """No market history can be worked back from the books. Needs the prepared data (validation only)."""
+    from spmm.config import default_config
+    from spmm.data.panel import load_panel
+
+    panel = load_panel(default_config())
+    days = panel.dates
+    weekly, daily = (bundle.table(n).query("period == 'validation'") for n in ("weekly", "daily"))
+    exe = pd.DatetimeIndex(weekly[weekly.method == METHODS[0]].exe_date)
+    level = np.cumprod(1 + np.nan_to_num(panel.r), axis=0)[days.get_indexer(exe)]
+    navs = [daily[daily.method == m].set_index("date").nav.reindex(exe).to_numpy() for m in METHODS]
+    found = market_history.share_found(
+        [bundle.arrays("books")[f"{m}_validation_book"] / 100 for m in METHODS],
+        [market_history.by_blocks(nav, BLOCK) for nav in navs],
+        market_history.by_blocks(level, BLOCK),
+    )
+    if found > market_history.ALLOWED:
+        return [f"the books give away {found:.1%} of the moves of the market"]
+    return []
+
+
 def check_texts(bundle: BundleAdapter) -> list[str]:
-    """6. No personal identifier in a table, a fact or the manifest."""
+    """No personal identifier in a table, a fact or the manifest."""
     texts = {}
     for name in bundle.manifest().files:
         stem = name.rsplit(".", 1)[0]
@@ -827,7 +874,7 @@ def build(out: Path, repo: Path = REPO, say: Callable[[str], None] = lambda text
 
     say("checking the bundle")
     new = BundleAdapter(fresh)
-    faults = check(new, repo) + check_texts(new)
+    faults = check(new, repo) + check_texts(new) + check_history(new)
     if fingerprint(protected(repo)) != before:
         faults.append("the build changed a file of results/, data/processed/ or RESEARCH_LOG.md")
     if faults:

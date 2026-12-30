@@ -222,6 +222,7 @@ differs from them. The author can revert each one.
 | P34 | Windows of 52 weeks or less: no Sharpe ratio, no volatility, and returns, costs and turnover over the window, not per year. An annual return of a loss of 9% in 12 weeks is a number that nobody earned | Memo 20 asked for the label "mechanics only"; the first pictures of the page showed that annual numbers contradicted it |
 | P35 | The deflated Sharpe ratio counts the 47 trials of the study plus the distinct settings of the session. Another window is another setting; the same run again is not; a reference is never counted | Choosing the weeks is choosing too |
 | P36 | In the browser CC uses Form B for both runs, and a job longer than 5 minutes is refused with its estimate. The estimate uses one measured time per method, not one factor for all | SP-MS is 1.5 times slower in the browser than on the laptop, SP 4 times: one factor refused jobs that were short |
+| P37 | The bundle holds the books as means over four weeks, in whole hundredths of the NAV, not week by week as memo 19 plans; the past commits were cleaned of the weekly file, with the author's agreement (2026-12-30) | Found at the review (M8): the strict data policy did not hold for the weekly books, and the figure of 0.08% in P11 came from a test that was too narrow. The build now tries to work market returns back from the books and stops if it can (`app/tools/market_history.py`): 0.0% with the new file |
 
 ## 5. Log
 

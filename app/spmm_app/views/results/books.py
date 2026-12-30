@@ -92,7 +92,8 @@ def _positions(c: parts.Choice, method: str) -> None:
         fig,
         f"exposure_{method}_{c.period}",
         "Long and short positions",
-        "Long positions above zero, short ones below, without risk weights; on average they add up to "
+        f"Means over {books.BLOCK} weeks. Long positions above zero, short ones below, without risk weights; "
+        "on average they add up to "
         f"{gross:.1f} times the NAV. Treasury futures move little, so their positions are large; the "
         "leverage limit gives them a smaller weight.",
     )

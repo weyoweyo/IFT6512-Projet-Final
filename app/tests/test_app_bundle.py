@@ -17,11 +17,15 @@ import pytest
 
 import build_bundle
 import build_store
+import market_history
 from build_bundle import METHODS, PERIODS
 from privacy import AT
+from spmm.config import default_config
+from spmm.data.panel import load_panel
 from spmm_app import paths
 from spmm_app.bundle import MANIFEST, BundleAdapter
 from spmm_app.ports import PortError
+from spmm_app.services.books import BLOCK
 
 REPO = Path(__file__).resolve().parents[2]
 PRICES = ("price", "close", "volume", "dividend", "adv", "vix")
@@ -80,7 +84,8 @@ def test_no_market_history_is_published(bundle) -> None:
     # gains by group of instruments: per year only, since the weekly ones would give weekly returns
     attribution = bundle.manifest().files["attribution.parquet"].columns
     assert "year" in attribution and not {"date", "exe_date", "week_end"} & set(attribution)
-    assert {k.rsplit("_", 1)[1] for k in bundle.arrays("books")} == {"target", "executed"}
+    # the book of one week moves with the market when it is not traded: means over four weeks only
+    assert {k.rsplit("_", 1)[1] for k in bundle.arrays("books")} == {"book", "exposure"}
 
 
 def test_the_facts_of_the_study(bundle) -> None:
@@ -156,7 +161,7 @@ def test_a_page_cannot_change_what_the_next_one_reads(bundle) -> None:
     mine["sharpe"] = 99.0
     assert bundle.table("runs").sharpe.max() < 1
     with pytest.raises(ValueError, match="read-only"):
-        bundle.arrays("books")["CC_test_target"][0, 0] = 1.0
+        bundle.arrays("books")["CC_test_book"][0, 0] = 1.0
 
 
 # ------------------------------------------------------------------------------ planted faults
@@ -277,12 +282,34 @@ def test_a_folder_that_is_not_a_bundle_is_never_replaced(tmp_path: Path) -> None
 
 
 @pytest.mark.data
-def test_the_saved_books_and_accounts_are_copied_as_they_are(bundle) -> None:
+def test_the_accounts_are_copied_and_the_books_are_averaged(bundle) -> None:
     books, daily = bundle.arrays("books"), bundle.table("daily")
     for method in METHODS:
         for period in PERIODS:
             folder = REPO / "results" / "e4" / f"{method}_{period}"
             with np.load(folder / "books.npz") as z:
-                assert np.abs(z["target"] - books[f"{method}_{period}_target"]).max() < 1e-6
+                means = market_history.by_blocks(z["executed"], BLOCK)
+            shown = books[f"{method}_{period}_book"] / 100
+            assert np.abs(means - shown).max() <= 0.005 + 1e-9  # rounded to 1% of the NAV
             nav = daily[daily.run == f"final/{method}/{period}"].nav.to_numpy()
             assert (nav == pd.read_parquet(folder / "daily.parquet").nav.to_numpy()).all()
+
+
+@pytest.mark.data
+def test_no_market_history_can_be_worked_back_from_the_books(bundle) -> None:
+    """The books of every week gave returns away until the review of 30 December 2026."""
+    assert build_bundle.check_history(bundle) == []
+    weekly, daily = bundle.table("weekly"), bundle.table("daily")
+    exe = pd.DatetimeIndex(weekly[weekly.run == "final/B1/validation"].exe_date)
+    panel = load_panel(default_config())
+    level = np.cumprod(1 + np.nan_to_num(panel.r), axis=0)[panel.dates.get_indexer(exe)]
+    books, navs = [], []
+    for method in METHODS:
+        with np.load(REPO / "results" / "e4" / f"{method}_validation" / "books.npz") as z:
+            books.append(z["executed"])
+        nav = daily[daily.run == f"final/{method}/validation"].set_index("date").nav
+        navs.append(nav.reindex(exe).to_numpy())
+    exact = market_history.share_found(books, navs, level)
+    rounded = market_history.share_found([b.round(2) for b in books], navs, level)
+    assert exact > 0.3  # the reader of the check does find them when they are there
+    assert rounded < market_history.ALLOWED
