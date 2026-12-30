@@ -6,7 +6,8 @@ writes no file and has no way to reach the test period.
 
 * ``health.py``   which code is loaded where the app runs, and two problems with a known answer;
 * ``stored.py``   a week of the decision store, seen by the study's methods as a week of the study;
-* ``history.py``  the study's own engine, on a machine that has the prepared data;
+* ``history.py``  the study's own engine, where the prepared data are;
+* ``weekly.py``   the study's weekly backtest on these data, one week per call;
 * ``judge.py``    a solved book in every scenario of its week, and the value of information.
 """
 
@@ -14,14 +15,15 @@ from __future__ import annotations
 
 import json
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 from time import perf_counter
 from types import MappingProxyType
 
 from .. import paths
 from ..ports import (
+    LAST_DAY,
     STUDY,
+    Backtests,
     Capabilities,
     Decision,
     DecisionDate,
@@ -34,35 +36,32 @@ from ..ports import (
     SavedDecision,
 )
 
-LAST_DAY = "2019-12-31"  # the last day of validation: nothing that the lab uses is later
-
-
-@contextmanager
-def _said_plainly():
-    """A solver that gives up is an answer for the visitor, not a crash of the page."""
-    from spmm.models.solve import SolverError
-
-    try:
-        yield
-    except SolverError as exc:
-        raise PortError(f"the solver found no answer ({exc})") from exc
-
 
 class EngineAdapter:
     """Implements :class:`spmm_app.ports.Decisions`.
 
     ``store`` is the results bundle, which holds the decision store. With ``history`` the study's own
-    engine is used when the prepared data are on this machine; the public site never has them.
+    engine is used when the prepared data are on this machine; the public site never has them. ``panel``
+    is the content of the file ``panel.parquet`` when a visitor gives it to the page: this adapter then
+    serves that visitor alone.
     """
 
-    def __init__(self, store: Results | None = None, root: Path = paths.ROOT, history: bool = True) -> None:
+    def __init__(
+        self,
+        store: Results | None = None,
+        root: Path = paths.ROOT,
+        history: bool = True,
+        panel: bytes | None = None,
+    ) -> None:
         self._store = store
         self._root = root
         self._use_history = history
+        self._panel = panel
         self._frozen: Frozen | None = None
         self._capabilities: Capabilities | None = None
         self._stored = None
         self._history = None
+        self._weekly = None
 
     # ------------------------------------------------------------------ the frozen settings
     def frozen(self) -> Frozen:
@@ -121,9 +120,11 @@ class EngineAdapter:
         week, source = self._week(request)
         from spmm.methods import make
 
+        from .failures import said_plainly
+
         x0 = week.x0.copy()
         start = perf_counter()
-        with _said_plainly():
+        with said_plainly():
             out = make(request.method).solve(week)
         seconds = perf_counter() - start
 
@@ -148,17 +149,31 @@ class EngineAdapter:
 
     def judge(self, decision: Decision, n: int) -> Judged:
         week, _ = self._week(decision.request)
+        from .failures import said_plainly
         from .judge import judged
 
-        with _said_plainly():
+        with said_plainly():
             return judged(week, decision, n)
 
     def information(self, request: DecisionRequest) -> Information:
         week, _ = self._week(request)
+        from .failures import said_plainly
         from .judge import information
 
-        with _said_plainly():
+        with said_plainly():
             return information(week)
+
+    def backtests(self) -> Backtests:
+        if not self.capabilities().can_solve:
+            raise PortError("no model can be solved here: the research code or a solver is not as expected")
+        if not self._has_history():
+            raise PortError("a backtest needs the market history, which is not here")
+        if self._weekly is None:
+            history = self._the_history()
+            from .weekly import Weekly
+
+            self._weekly = Weekly(history)
+        return self._weekly
 
     def _week(self, request: DecisionRequest):
         """The week of a request as the study's methods see it, and where its inputs come from."""
@@ -196,6 +211,8 @@ class EngineAdapter:
         return self._stored
 
     def _has_history(self) -> bool:
+        if self._panel is not None:
+            return True
         return self._use_history and (self._root / "data" / "processed" / "panel.parquet").is_file()
 
     def _the_history(self):
@@ -203,5 +220,5 @@ class EngineAdapter:
             self._load()
             from .history import History
 
-            self._history = History(dict(self.frozen().settings), LAST_DAY)
+            self._history = History(dict(self.frozen().settings), LAST_DAY, self._panel)
         return self._history

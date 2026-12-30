@@ -71,12 +71,12 @@ SECTIONS = (
     ),
     (
         "Lab",
-        "The models of the study, solved where you are with your own settings: one real week at a time. "
-        "And the 18 backtests that the study ran with other settings.",
+        "The models of the study with your own settings: one real week, or a whole backtest if you have "
+        "the market data. And the 18 backtests that the study ran with other settings.",
         (
             ("decision", "Decision lab"),
             ("variants", "Saved variants"),
-            ("about", "About and self-check"),
+            ("backtests", "Backtest lab"),
         ),
     ),
 )

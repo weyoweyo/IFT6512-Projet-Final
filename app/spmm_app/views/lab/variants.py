@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
 import streamlit as st
 
 from ... import wiring
@@ -12,6 +10,7 @@ from ...charts.palette import Palette, palette
 from ...content import lab as said
 from ...services import variants
 from .. import links, show
+from . import controls
 
 LOOKS = {  # name -> (column, title of the axis, how to read it)
     "Wealth": ("wealth", "value of one dollar", "One dollar at the start of 2013, after all costs."),
@@ -88,7 +87,7 @@ def _over_time(results, name: str, look: str, p: Palette) -> None:
         title=title,
         label=look,
         axis_format=".1f",
-        y_domain=_around(data.value) if column == "wealth" else None,
+        y_domain=controls.around(data.value) if column == "wealth" else None,
         colours=[*colours, *([p.cash] if variants.CASH in order else [])],
     )
     still = list(variants.runs(results, name).query("empty == 1").setting)
@@ -96,11 +95,6 @@ def _over_time(results, name: str, look: str, p: Palette) -> None:
         lies = "that of cash" if column == "wealth" else "zero"
         read += f" The lines of {' and '.join(still)} lie on {lies}: these books are always empty."
     show.figure(fig, f"variants_{column}", look, read)
-
-
-def _around(values) -> tuple[float, float]:
-    """An axis for wealth that starts near the lowest value: nothing is measured from zero there."""
-    return math.floor(10 * values.min()) / 10, math.ceil(10 * values.max()) / 10
 
 
 def _why(name: str, table) -> str:

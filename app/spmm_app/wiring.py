@@ -14,6 +14,13 @@ def decisions() -> Decisions:
     return EngineAdapter(store=results())
 
 
+def decisions_with(panel: bytes) -> Decisions:
+    """An engine on the content of a visitor's file. The page keeps it for that visitor's session."""
+    from .engine import EngineAdapter
+
+    return EngineAdapter(store=results(), panel=panel)
+
+
 @cache
 def results() -> Results:
     from .bundle import BundleAdapter

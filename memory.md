@@ -463,5 +463,16 @@ anything the author has not allowed.
 - A message shown only in the run of a click is lost when the page draws itself again (`st.rerun`): what the visitor must
   know goes into the head of the answer.
 - In `streamlit.testing`, set the widgets of a form and click its button without a `.run()` in between.
+- The backtest lab runs the study's own `backtest.run`, one week per call: `engine/weekly.py` gives it a copy of the
+  calendar on which only that week is "validation". Any cutting of the weeks gives the numbers of one call, and the whole
+  period gives the saved runs to the cent. A window beyond 2019 is refused three times: by `BacktestRequest`, by
+  the history (cut at 2019-12-31) and by the stepper.
+- `services/job.py` is the job: an immutable value, advanced in pieces of 1.5 s so that the page stays alive. Pause,
+  resume and cancel only change that value; a week that fails leaves the weeks before it untouched.
+- Each method also runs with the settings of the study on the same weeks. When that reference covers a saved run, the
+  page says whether the two agree. The session ledger counts distinct settings; a reference is not a trial.
+- Windows of 52 weeks or less show no Sharpe ratio, and nothing per year.
+- Speed in Chrome on the author's laptop, seconds per week: SP 0.19, SP-CVaR 0.22, CC with Form B 0.19, SP-MS 0.45, the
+  others about 0.01. CC with Form A is refused there (Form B is used for both runs). Reading the visitor's file takes 7 s.
 - `gh` is not installed on the author's machine. The state of a workflow run and of the Pages site
   can be read from GitHub's public API without a token.

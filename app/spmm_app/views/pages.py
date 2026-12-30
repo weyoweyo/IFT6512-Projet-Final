@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from . import about, links
+from .lab import backtest as backtest_lab
 from .lab import decision, variants
 from .results import algorithms, books, costs, performance, reliability, risk, scoreboard, stochastic
 from .study import (
@@ -64,6 +65,7 @@ PAGES = (
     PageDef("reliability", "Reliability", RESULTS, reliability.render),
     PageDef("decision", "Decision lab", LAB, decision.render),
     PageDef("variants", "Saved variants", LAB, variants.render),
+    PageDef("backtests", "Backtest lab", LAB, backtest_lab.render),
 )
 
 

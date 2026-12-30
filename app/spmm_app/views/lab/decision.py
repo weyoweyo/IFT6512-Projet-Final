@@ -18,22 +18,10 @@ from ...services import decisions, lab
 from ...services.replay import SAME
 from ...services.words import number, percent, plain
 from .. import frame, links, show
+from . import controls
 
 FIRST_WEEK = "2015-08-26"
 STARTS = {"its own book in the study": STUDY, "cash": CASH}
-SIZES = {
-    "as in the study": None,
-    "$10M": 10e6,
-    "$25M": 25e6,
-    "$50M": 50e6,
-    "$100M": 100e6,
-    "$250M": 250e6,
-    "$500M": 500e6,
-    "$1bn": 1e9,
-    "$2.5bn": 2.5e9,
-    "$5bn": 5e9,
-}
-PER_CENT = ("beta", "eps", "trade_share")  # shown as percentages
 KEPT = 80  # solved decisions that stay in the session
 CHOICE, BOOKS, ANSWERS, GO, VIEW = "lab_choice", "lab_books", "lab_answers", "lab_go", "lab_view"
 BP = "basis points of NAV"
@@ -91,22 +79,16 @@ def _fill(example: said.Example) -> None:
     """Every setting as in the study, then those of the example. The week stays."""
     state = st.session_state
     values = lab.frozen_values(wiring.results()) | dict(example.settings)
-    state.update(_as_shown(values))
+    state.update(controls.as_shown(values))
     state["solve"] = list(example.methods)
-    state["size"] = example.size or next(iter(SIZES))
+    state["size"] = example.size or next(iter(controls.SIZES))
     state["start"] = example.start or next(iter(STARTS))
     state[VIEW] = example.view
     state[GO] = True
 
 
-def _as_shown(values: Mapping[str, object]) -> dict[str, object]:
-    """Settings as the controls hold them: per cent for shares, one control for each sleeve."""
-    out = {k: round(100 * v, 4) if k in PER_CENT else v for k, v in values.items() if k != "sleeve_weights"}
-    return out | {f"q_{s}": v for s, v in zip(decisions.SLEEVES, values["sleeve_weights"], strict=True)}
-
-
 def _form(results: Results) -> None:
-    port = wiring.decisions()
+    port = controls.engine()
     every = port.every_week() and st.toggle(
         "All 365 weeks of 2013–2019 (the market data are on this machine)", key="every", bind=show.BIND
     )
@@ -115,13 +97,13 @@ def _form(results: Results) -> None:
     else:
         stored = decisions.dates(results)
         weeks = pd.DataFrame({"date": stored.date, "label": stored.date + " " + stored.kind, "stored": True})
-    v = _as_shown(lab.frozen_values(results))
+    v = controls.as_shown(lab.frozen_values(results))
     with st.form("lab", border=True):
         a, b, c = st.columns(3)
         first = list(weeks.date).index(FIRST_WEEK)
         week = a.selectbox("Week", weeks.label, index=first, key="week", bind=show.BIND, help=said.WEEK)
         start = b.selectbox("Starting book", STARTS, key="start", bind=show.BIND, help=said.START)
-        size = c.selectbox("Fund size", SIZES, key="size", bind=show.BIND, help=said.SIZE)
+        size = c.selectbox("Fund size", controls.SIZES, key="size", bind=show.BIND, help=said.SIZE)
         methods = st.pills(
             "Methods",
             METHODS,
@@ -131,7 +113,7 @@ def _form(results: Results) -> None:
             bind=show.BIND,
             help=said.METHODS,
         )
-        values = _forecast(v) | _models(v) | _fund(v)
+        values = controls.settings(v)
         pressed = st.form_submit_button("Solve", type="primary", icon=":material/play_arrow:")
     if not (pressed or st.session_state.pop(GO, False)):
         return
@@ -142,80 +124,12 @@ def _form(results: Results) -> None:
     begin = STARTS[start]
     if not chosen.stored:
         begin = CASH  # said above the answer
-    st.session_state[CHOICE] = lab.choose(results, chosen.date, methods, begin, SIZES[size], values)
-
-
-def _slider(name: str, value: float, low: float, high: float, step: float, fmt: str | None = None) -> float:
-    title, what = said.CONTROLS[name]
-    found = st.slider(
-        title, float(low), float(high), float(value), step, fmt, key=name, bind=show.BIND, help=what
-    )
-    return round(found / 100 if name in PER_CENT else found, 6)
-
-
-def _one_of(name: str, options: tuple, value: object) -> object:
-    title, what = said.CONTROLS[name]
-    return st.segmented_control(
-        title, options, default=value, required=True, key=name, bind=show.BIND, help=what
-    )
-
-
-def _forecast(v: Mapping) -> dict[str, object]:
-    with st.expander("Forecast"):
-        theta = _slider("theta", v["theta"], 0.25, 1.0, 0.05)
-        title, what = said.CONTROLS["sleeve_weights"]
-        st.markdown(f"{title}. {what}")
-        weights = []
-        for cell, s in zip(st.columns(len(decisions.SLEEVES)), decisions.SLEEVES, strict=True):
-            with cell:
-                weights.append(st.slider(s, 0.0, 2.0, v[f"q_{s}"], 0.25, key=f"q_{s}", bind=show.BIND))
-    return {"theta": theta, "sleeve_weights": tuple(float(w) for w in weights)}
-
-
-def _models(v: Mapping) -> dict[str, object]:
-    with st.expander("Models"):
-        left, right = st.columns(2, gap="large")
-        with left:
-            out = {
-                "lam": _slider("lam", v["lam"], 0.0, 0.2, 0.01),
-                "beta": _slider("beta", v["beta"], 90, 99, 1.0, "%.0f"),
-                "lam_mv": _slider("lam_mv", v["lam_mv"], 1, 50, 1.0, "%.0f"),
-                "eps": _slider("eps", v["eps"], 0.5, 10, 0.5, "%.1f"),
-                "cc_form": _one_of("cc_form", ("A", "B"), v["cc_form"]),
-            }
-        with right:
-            out |= {
-                "n": _one_of("n", (50, 100, 250), v["n"]),
-                "n_chance": _one_of("n_chance", (50, 100, 250), v["n_chance"]),
-                "lam_ms": _slider("lam_ms", v["lam_ms"], 0.0, 0.2, 0.01),
-                "H": _one_of("H", (1, 2, 3, 4), v["H"]),
-            }
-            title, what = said.CONTROLS["tree_no"]
-            out["tree_no"] = int(
-                st.number_input(title, 1, 20, v["tree_no"], key="tree_no", bind=show.BIND, help=what)
-            )
-            title, what = said.CONTROLS["cap_from_tree"]
-            out["cap_from_tree"] = st.toggle(
-                title, v["cap_from_tree"], key="cap_from_tree", bind=show.BIND, help=what
-            )
-    return out
-
-
-def _fund(v: Mapping) -> dict[str, object]:
-    with st.expander("Fund: limits and costs"):
-        cells = st.columns(3, gap="large")
-        with cells[0]:
-            leverage = _slider("leverage", v["leverage"], 2, 6, 0.5, "%.1f")
-        with cells[1]:
-            share = _slider("trade_share", v["trade_share"], 5, 25, 1.0, "%.0f")
-        with cells[2]:
-            costs = _slider("cost_multiplier", v["cost_multiplier"], 0.5, 3.0, 0.25)
-    return {"leverage": leverage, "trade_share": share, "cost_multiplier": costs}
+    st.session_state[CHOICE] = lab.choose(results, chosen.date, methods, begin, controls.SIZES[size], values)
 
 
 # ------------------------------------------------------------------------------ the solves
 def _key(choice: lab.Choice, method: str) -> str:
-    return choice.request(method).key(wiring.decisions().frozen().code_version)
+    return choice.request(method).key(controls.engine().frozen().code_version)
 
 
 def _answers(choice: lab.Choice) -> tuple[dict[str, lab.Solved], dict[str, str], list[str]]:
@@ -248,8 +162,8 @@ def _solve(results: Results, choice: lab.Choice, missing: list[str], waits) -> N
         key = _key(choice, m)
         try:
             if key not in books:
-                books[key] = wiring.decisions().decide(choice.request(m))
-            judged = wiring.decisions().judge(books[key], choice.n)
+                books[key] = controls.engine().decide(choice.request(m))
+            judged = controls.engine().judge(books[key], choice.n)
             held[key, choice.n] = lab.Solved(books[key], judged, _study_book(results, choice, m))
         except PortError as exc:
             held[key, choice.n] = str(exc)
@@ -275,7 +189,7 @@ def _study_book(results: Results, choice: lab.Choice, method: str):
     stored = choice.date in set(decisions.dates(results).date)
     if not stored:
         return None
-    return lab.study_book(wiring.decisions().saved(choice.date, method), choice.start)
+    return lab.study_book(controls.engine().saved(choice.date, method), choice.start)
 
 
 # ------------------------------------------------------------------------------ the answer
@@ -285,39 +199,9 @@ def _head(results: Results, choice: lab.Choice) -> None:
     start = "Each method starts from its own book in the study" if choice.start == STUDY else "Start: cash"
     if choice.date not in set(decisions.dates(results).date):
         start += ", because the study's own books are stored for its 24 dates only"
-    size = "" if choice.nav is None else f"; the fund holds \\{_size(choice.nav)}"
+    size = "" if choice.nav is None else f"; the fund holds \\{controls.size_name(choice.nav)}"
     st.subheader(f"{day.day} {day:%B %Y}", anchor="answer")
-    st.markdown(f"{start}{size}. {_changed(results, choice)}")
-
-
-def _size(nav: float) -> str:
-    """The fund size as the control writes it: $5bn."""
-    return next(name for name, value in SIZES.items() if value == nav)
-
-
-def _changed(results: Results, choice: lab.Choice) -> str:
-    if not choice.changes:
-        return "Every other setting is that of the study."
-    frozen = lab.frozen_values(results)
-    said_so = [
-        f"{said.CONTROLS[k][0].removesuffix(', %')}: **{_value(k, v)}** (study: {_value(k, frozen[k])})"
-        for k, v in choice.changes.items()
-    ]
-    text = "Changed: " + "; ".join(said_so) + "."
-    idle = [said.CONTROLS[k][0].removesuffix(", %") for k in lab.unused(choice)]
-    if idle:
-        text += f" *Not used by the chosen methods: {', '.join(idle)}.*"
-    return text
-
-
-def _value(name: str, v: object) -> str:
-    if name in PER_CENT:
-        return percent(v, 1 if name == "eps" else 0)
-    if isinstance(v, tuple):
-        return ", ".join(f"{s} {plain(q)}" for s, q in zip(decisions.SLEEVES, v, strict=True))
-    if isinstance(v, bool):
-        return "on" if v else "off"
-    return plain(v) if isinstance(v, int | float) else str(v)
+    st.markdown(f"{start}{size}. {controls.changed(results, choice.changes, lab.unused(choice))}")
 
 
 def _show(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved]) -> None:
@@ -525,7 +409,7 @@ def _model(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], 
 
 def _information(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], p: Palette) -> None:
     request = choice.information()
-    key = "lab_information_" + request.key(wiring.decisions().frozen().code_version)
+    key = "lab_information_" + request.key(controls.engine().frozen().code_version)
     state = st.session_state
     st.markdown(
         "Three books for the same scenarios. **B2** plans for their average, **SP** for all of them, and "
@@ -538,7 +422,7 @@ def _information(results: Results, choice: lab.Choice, solved: dict[str, lab.Sol
         state[key] = "asked"
     if state[key] == "asked":
         frame.announce(f"{key}_shown", f"Solving one linear program for each of {choice.n} scenarios…")
-        state[key] = wiring.decisions().information(request)
+        state[key] = controls.engine().information(request)
     _worth_knowing(state[key])
 
 

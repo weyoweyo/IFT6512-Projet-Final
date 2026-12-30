@@ -19,7 +19,7 @@ from spmm_app.engine import EngineAdapter
 from spmm_app.ports import CASH, FUND_SIZE, KNOBS, STUDY, DecisionRequest, PortError, Range
 from spmm_app.services import decisions, lab, variants
 from spmm_app.views import frame
-from spmm_app.views.lab import decision
+from spmm_app.views.lab import controls, decision
 
 REPO = Path(__file__).resolve().parents[2]
 STRESS = "2015-08-26"
@@ -129,8 +129,8 @@ def test_the_form_starts_at_the_settings_of_the_study() -> None:
     assert FROZEN["cost_multiplier"] == cfg.costs.cost_multiplier == 1.0
     assert set(FROZEN) == set(KNOBS) == set(said.CONTROLS)
     assert ask().as_in_the_study and ask().changes == {}
-    assert decision.SIZES["as in the study"] is None and "\\$100M" in said.SIZE and cfg.fund.nav == 100e6
-    assert all(v is None or FUND_SIZE.holds(v) for v in decision.SIZES.values())
+    assert controls.SIZES["as in the study"] is None and "\\$100M" in said.SIZE and cfg.fund.nav == 100e6
+    assert all(v is None or FUND_SIZE.holds(v) for v in controls.SIZES.values())
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -168,7 +168,7 @@ def test_every_example_can_be_asked_and_solved() -> None:
     for e in said.EXAMPLES:
         assert set(e.methods) <= set(METHODS) and "CC" not in e.methods  # one click must not mean a long wait
         assert e.view in decision.VIEWS and set(e.settings) <= set(KNOBS)
-        size = decision.SIZES[e.size] if e.size else None
+        size = controls.SIZES[e.size] if e.size else None
         start = decision.STARTS[e.start] if e.start else STUDY
         found = solved(ask(methods=e.methods, start=start, nav=size, **e.settings))
         assert list(found) == list(e.methods)
@@ -264,7 +264,7 @@ def no_wait(monkeypatch) -> None:
     monkeypatch.setattr(frame, "announce", lambda key, message: None)
 
 
-def controls(at) -> dict[str, object]:
+def drawn(at) -> dict[str, object]:
     return {e.key: e for e in at if getattr(e, "key", None) in {*KNOBS, "week", "start", "size", "solve"}}
 
 
@@ -316,7 +316,7 @@ def test_each_control_reaches_the_request(name: str, no_wait) -> None:
 
 
 def _in_the_address(name: str, value: object) -> str:
-    if name in decision.PER_CENT:
+    if name in controls.PER_CENT:
         return f"{100 * value:g}"
     return str(value).lower() if isinstance(value, bool) else str(value)
 
@@ -331,17 +331,17 @@ def test_the_weight_of_a_sleeve_reaches_the_request(no_wait) -> None:
 
 def test_no_control_goes_beyond_what_the_lab_allows() -> None:
     at = app.open_app("decision")
-    found = controls(at)
+    found = drawn(at)
     for name, allowed in KNOBS.items():
         if not isinstance(allowed, Range) or name == "sleeve_weights":
             continue
-        scale = 100 if name in decision.PER_CENT else 1
+        scale = 100 if name in controls.PER_CENT else 1
         assert allowed.holds(found[name].min / scale) and allowed.holds(round(found[name].max / scale, 9)), (
             name
         )
     assert found["cost_multiplier"].min == 0.5  # costs are never off
     at = app.open_app("decision", cost_multiplier="0")
-    assert controls(at)["cost_multiplier"].value == 1.0
+    assert drawn(at)["cost_multiplier"].value == 1.0
 
 
 @pytest.mark.parametrize("example", said.EXAMPLES, ids=lambda e: e.name)
@@ -352,7 +352,7 @@ def test_an_example_fills_the_form_and_solves_it(example, no_wait) -> None:
     choice = at.session_state[decision.CHOICE]
     assert choice.date == "2016-02-10" and choice.methods == example.methods
     assert choice.changes == dict(example.settings)
-    assert choice.nav == (decision.SIZES[example.size] if example.size else None)
+    assert choice.nav == (controls.SIZES[example.size] if example.size else None)
     assert list(shown(at).index) == list(example.methods)
     assert bool(at.success) == choice.as_in_the_study
 

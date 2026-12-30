@@ -137,16 +137,8 @@ class DecisionRequest:
     def __post_init__(self) -> None:
         if self.start not in (CASH, STUDY):
             raise PortError(f"unknown starting book {self.start!r}")
-        if self.nav is not None and not FUND_SIZE.holds(self.nav):
-            raise PortError(f"the fund size {self.nav!r} is outside {FUND_SIZE.low:g} to {FUND_SIZE.high:g}")
-        for name, value in self.changes:
-            if name not in KNOBS:
-                raise PortError(f"{name} is not something the lab can change")
-            if not _allowed(name, value):
-                raise PortError(f"{name} = {value!r} is outside what the lab allows")
-        if len(dict(self.changes)) != len(self.changes):
-            raise PortError("a setting is given twice")
-        object.__setattr__(self, "changes", tuple(sorted(self.changes)))
+        _check_size(self.nav)
+        object.__setattr__(self, "changes", _checked(self.changes))
 
     @classmethod
     def of(
@@ -158,6 +150,23 @@ class DecisionRequest:
         """Names the answer: the same code and the same request give the same decision."""
         content = [code_version, self.date, self.method, self.start, self.nav, self.changes]
         return hashlib.sha256(json.dumps(content, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
+def _check_size(nav: float | None) -> None:
+    if nav is not None and not FUND_SIZE.holds(nav):
+        raise PortError(f"the fund size {nav!r} is outside {FUND_SIZE.low:g} to {FUND_SIZE.high:g}")
+
+
+def _checked(changes: tuple[tuple[str, object], ...]) -> tuple[tuple[str, object], ...]:
+    """The changes in a fixed order; an unknown setting or a value outside its range is refused."""
+    for name, value in changes:
+        if name not in KNOBS:
+            raise PortError(f"{name} is not something the lab can change")
+        if not _allowed(name, value):
+            raise PortError(f"{name} = {value!r} is outside what the lab allows")
+    if len(dict(changes)) != len(changes):
+        raise PortError("a setting is given twice")
+    return tuple(sorted(changes))
 
 
 def _allowed(name: str, value: object) -> bool:
@@ -245,6 +254,72 @@ class Information:
     evpi: float  # rp - ws
     vss_lam: float | None  # the same as vss when CVaR has a price; None without one
     distance: float  # sum of the differences between the books of rp and eev, in multiples of NAV
+
+
+# ------------------------------------------------------------------------------ backtests of the lab
+FIRST_DAY, LAST_DAY = "2013-01-01", "2019-12-31"  # nothing that the lab uses is later
+SHORTEST = 4  # weeks
+
+
+@dataclass(frozen=True)
+class BacktestRequest:
+    """``weeks`` weekly decisions in a row, from the decision day ``date``; the fund starts in cash.
+
+    There is no way to ask for the test years: a first day outside 2013-2019 is refused here, and a
+    window that would end later is refused by the adapter, which knows the calendar.
+    """
+
+    date: str  # first decision day, YYYY-MM-DD
+    weeks: int
+    method: str
+    nav: float | None = None  # fund size at the start; None: the $100M of the study
+    changes: tuple[tuple[str, object], ...] = ()
+
+    def __post_init__(self) -> None:
+        if not FIRST_DAY <= self.date <= LAST_DAY:
+            raise PortError(f"{self.date} is not a day of the validation years, {FIRST_DAY} to {LAST_DAY}")
+        if isinstance(self.weeks, bool) or not isinstance(self.weeks, int) or self.weeks < SHORTEST:
+            raise PortError(f"a backtest of the lab has at least {SHORTEST} weeks")
+        _check_size(self.nav)
+        object.__setattr__(self, "changes", _checked(self.changes))
+
+    @classmethod
+    def of(cls, date: str, weeks: int, method: str, nav: float | None = None, **changes) -> BacktestRequest:
+        return cls(date, weeks, method, nav, tuple(changes.items()))
+
+    @property
+    def as_in_the_study(self) -> bool:
+        return self.nav is None and not self.changes
+
+    def key(self, code_version: str) -> str:
+        content = [code_version, "backtest", self.date, self.weeks, self.method, self.nav, self.changes]
+        return hashlib.sha256(json.dumps(content, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
+@dataclass(frozen=True, eq=False)
+class Run:
+    """A backtest, as far as it has come. A further week gives a new object and leaves this one as it is."""
+
+    request: BacktestRequest
+    days: tuple[str, ...] = ()  # the start, then the day on which each week ends
+    nav: tuple[float, ...] = ()  # value of the fund at the close of these days, in dollars
+    parts: tuple[object, ...] = ()  # one result of the study's engine per week; only the adapter opens them
+
+    @property
+    def done(self) -> int:
+        return len(self.parts)
+
+    @property
+    def finished(self) -> bool:
+        return self.done == self.request.weeks
+
+
+@dataclass(frozen=True, eq=False)
+class Measured:
+    """What a run gave, by the study's own measures."""
+
+    measures: Mapping[str, float]
+    weekly: pd.DataFrame  # one row per decision; the return is missing in the last one, as in the study
 
 
 @dataclass(frozen=True)
@@ -344,4 +419,32 @@ class Decisions(Protocol):
 
     def every_week(self) -> bool:
         """Whether ``dates`` gives every decision of 2013-2019. Cheap: nothing is imported."""
+        ...
+
+    def backtests(self) -> Backtests:
+        """The weekly loop. Raises :class:`PortError` where the market history is missing."""
+        ...
+
+
+class Backtests(Protocol):
+    """The weekly loop of the study, one week per call, on the validation years."""
+
+    def weeks(self) -> tuple[DecisionDate, ...]:
+        """Every decision day of 2013-2019."""
+        ...
+
+    def step(self, run: Run) -> Run:
+        """One more week. The first call puts the fund in cash. ``run`` itself does not change."""
+        ...
+
+    def measured(self, run: Run) -> Measured:
+        """The study's measures over the weeks done so far."""
+        ...
+
+    def difference(self, one: Measured, other: Measured) -> tuple[float, float]:
+        """Difference of the two Sharpe ratios and its p-value, by the test of the study."""
+        ...
+
+    def above_luck(self, run: Measured, trials: int, weekly_variance: float) -> float:
+        """Deflated Sharpe ratio: how surely the ratio is above what so many trials give by luck."""
         ...

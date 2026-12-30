@@ -10,9 +10,10 @@
 // It fails on any console error, on any request that fails, and on any request to a host other
 // than the site itself and the package CDN. Takes about 75 s. Screenshots for a review by eye: shots.mjs.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { parseArgs } from "node:util";
-import { DIST, PYTHON, START, chartsOf, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
+import { DIST, PYTHON, REPO, START, chartsOf, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
 
 const CDN = "cdn.jsdelivr.net";
 const DARK = "rgb(25, 25, 25)"; // the background of the dark theme
@@ -36,11 +37,14 @@ function check(name, ok, detail = "") {
 }
 
 // ------------------------------------------------------------------ what the page does, recorded
-const seen = { hosts: new Set(), bad: [], errors: [], expected404: new Set() };
+const seen = { hosts: new Set(), sent: [], bad: [], errors: [], expected404: new Set() };
 function record(page) {
   page.on("request", (r) => {
     const u = new URL(r.url());
-    if (u.protocol === "http:" || u.protocol === "https:") seen.hosts.add(u.host);
+    if (u.protocol === "http:" || u.protocol === "https:") {
+      seen.hosts.add(u.host);
+      if (!["GET", "HEAD"].includes(r.method())) seen.sent.push(`${r.method()} ${r.url()}`);
+    }
   });
   page.on("response", (r) => {
     if (r.status() >= 400 && !seen.expected404.has(r.url())) seen.bad.push(`${r.status()} ${r.url()}`);
@@ -95,7 +99,7 @@ try {
     record(page);
     return page;
   };
-  // Five tabs that do not depend on each other. The first starts with an empty cache; the others
+  // Six tabs that do not depend on each other. The first starts with an empty cache; the others
   // open once everything has been downloaded, so nothing is downloaded twice.
   let opened;
   const downloaded = new Promise((resolve) => { opened = resolve; });
@@ -105,6 +109,7 @@ try {
     downloaded.then(tab).then(followLinks),
     downloaded.then(tab).then(readTheStudy),
     downloaded.then(tab).then(solveAWeek),
+    downloaded.then(tab).then(runABacktest),
   ]);
   for (const v of visits) if (v.status === "rejected") check("a visit ran to its end", false, String(v.reason).slice(0, 500));
 
@@ -112,6 +117,7 @@ try {
   const allowed = new Set([new URL(base).host, CDN]);
   const others = [...seen.hosts].filter((h) => !allowed.has(h));
   check("requests go to the site and to the package CDN only", others.length === 0, others.join(", "));
+  check("nothing is sent: every request only asks for a file", seen.sent.length === 0, seen.sent.slice(0, 5).join(" | "));
   check("no request failed", seen.bad.length === 0, seen.bad.slice(0, 5).join(" | "));
   check("no error in the browser console", seen.errors.length === 0, seen.errors.slice(0, 5).join(" | "));
 } catch (error) {
@@ -456,4 +462,67 @@ async function cutOnAPhone(page) {
   await page.setViewportSize(size);
   await page.waitForTimeout(200);
   return cut;
+}
+
+// ------------------------------------------------------------------ the sixth tab uses the backtest lab
+async function runABacktest(page) {
+  // 15. the site has no history: the page says so, and asks for the visitor's own file
+  const short = "window=2013-01&window=2013-06&run=B2&run=SP-CVaR";
+  const link = `${base}backtests?${short}`;
+  seen.expected404.add(link);
+  await page.goto(link);
+  await heading(page, "Backtest lab").waitFor({ timeout: START });
+  await page.getByText("which this site does not carry").first().waitFor({ timeout: 60000 }).catch(() => {});
+  await quiet(page);
+  const upload = page.getByTestId("stFileUploaderDropzone");
+  const cut = await cutOnAPhone(page);
+  check(
+    "without a history the backtest lab asks for the file of the visitor, and nothing is cut on a phone",
+    (await upload.count()) === 1 && (await page.getByRole("button", { name: "Run", exact: true }).count()) === 0 && cut.length === 0,
+    cut.join(" | "),
+  );
+
+  // 16. with the prepared data of this machine, which are not on GitHub: a short backtest in the browser
+  const panel = path.join(REPO, "data/processed/panel.parquet");
+  if (!existsSync(panel)) {
+    console.log("note  no prepared data here: the backtest in the browser is not tried");
+    return;
+  }
+  let start = Date.now();
+  await page.locator('input[type="file"]').setInputFiles(panel);
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await run.waitFor({ timeout: 120000 });
+  await quiet(page);
+  check("the file of the visitor opens the lab", true, `${((Date.now() - start) / 1000).toFixed(1)} s`);
+
+  const progress = page.getByText(/weekly decisions, about/).first();
+  start = Date.now();
+  await run.click();
+  await page.getByText(/^[1-9]\d* of 52 weekly decisions/).first().waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "Pause" }).click({ timeout: 60000 });
+  await page.getByRole("button", { name: "Resume" }).waitFor({ timeout: 60000 });
+  const paused = await progress.innerText();
+  await page.waitForTimeout(2500);
+  check("a backtest can be paused", (await progress.innerText()) === paused, paused);
+  await page.getByRole("button", { name: "Resume" }).click();
+  const answer = page.getByText("give the run that the study saved, week by week");
+  await answer.waitFor({ timeout: 180000 }).catch(() => {});
+  await quiet(page);
+  const drawn = await chartsOf(page);
+  const narrow = await cutOnAPhone(page);
+  check(
+    "a backtest in the browser gives the run of the study",
+    (await answer.count()) === 1 && drawn.count === 1 && !drawn.fault && narrow.length === 0,
+    `${((Date.now() - start) / 1000).toFixed(1)} s with a pause of 3 s${drawn.fault}${narrow.length ? `; cut: ${narrow.join(" | ")}` : ""}`,
+  );
+
+  // 17. an example starts a long one, and it can be cancelled
+  await page.getByRole("button", { name: "A lower price of large losses" }).click();
+  await progress.waitFor({ timeout: 60000 });
+  await page.waitForTimeout(8000);
+  console.log(`note  a long backtest after 8 s: ${await progress.innerText()}`);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  const stopped = page.getByText(/^Cancelled after \d+ of 730 weekly decisions/);
+  await stopped.waitFor({ timeout: 60000 }).catch(() => {});
+  check("a long backtest can be cancelled", (await stopped.count()) === 1);
 }

@@ -496,7 +496,7 @@ The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the a
 packages of `app/requirements.txt` in a separate environment and takes longer. With plain `pip` (Python 3.12), in a
 new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
 
-**Built so far:** two sections and the first two tools of the third.
+**What it holds:** three sections.
 
 1. *The study*, thirteen pages: the problem, the data and the 30 instruments, the forecast, the limits and costs, the
    scenarios, each of the seven methods in twelve parts (objective, constraints, scenarios, how it is solved, a real
@@ -508,7 +508,11 @@ new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run
 3. *Lab*. The decision lab solves one week of 2013 to 2019 with the study's own models and the visitor's settings (24
    weeks are stored with the app; with the prepared data on the machine, all 365 can be chosen). It shows the books, the
    use of the limits, the trades, the loss in every scenario and the value of information. Saved variants compares the
-   18 backtests that the study ran to choose three settings. Next: a backtest lab.
+   18 backtests that the study ran to choose three settings. The backtest lab runs whole years: any months of 2013 to
+   2019, any of the methods, with the visitor's settings beside those of the study, on the same weeks. A run can be
+   paused, resumed and cancelled. The page counts the settings that were tried and says how high a Sharpe ratio luck
+   alone would reach. It needs `data/processed/panel.parquet` (Section 4): on a machine that has it, it works at once; on the
+   web, the visitor can give their own copy, which is read inside the browser and sent nowhere.
 
 **On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
 Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is

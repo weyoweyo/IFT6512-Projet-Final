@@ -22,6 +22,7 @@ FROZEN = json.loads((REPO / "results" / "selected.json").read_text(encoding="utf
 WAITS = (
     "about_engine",
     "about_replay",
+    "backtest_history",
 )  # keys of frame.announce: the harness has no timer to bring the next run
 
 
