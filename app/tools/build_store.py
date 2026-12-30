@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 SIZES = (50, 100, 250)  # scenario draws; each size has its own seed in the study
+SEEN = 100  # the scenarios on which every chosen book is shown
 BUDGET = 3_000_000  # bytes
 LAST_DAY = pd.Timestamp("2019-12-31")
 # Everything the store may hold, with the shape of one entry. A new array needs a line here, and a
@@ -50,7 +51,26 @@ ARRAYS = {
         "from_cash": (24, 7, 30),
         "allocation": (24, 6),
     },
+    # What the page Methods says about the saved decisions. All of it follows from the arrays above and
+    # the frozen code: it is stored so that the page needs no solver.
+    "lab/explained.npz": {
+        "usage_before": (24, 7, 24),  # share of each limit used by the book held before the decision
+        "usage": (24, 7, 24),  # and by the chosen book
+        "loss": (24, 7, SEEN),  # weekly loss of the chosen book in the scenarios of its week
+        "broken": (24, 7, SEEN),  # 1 when a limit is broken after the week, before any forced trade
+    },
 }
+TERMS = (  # columns of lab/terms.parquet: the parts of the objective, in basis points of NAV
+    "date",
+    "method",
+    "gain_bp",  # expected gain, with the forecast that the method uses
+    "cost_bp",  # cost of today's trades, as the models see it
+    "fee_bp",  # fee on short ETF positions
+    "variance_bp",  # B3: half of lambda_mv times the variance
+    "cvar_bp",  # SP-CVaR, SP-MS: lambda times the CVaR of the loss
+    "later_bp",  # what remains: forced trades of next week and penalties on broken limits
+    "objective_bp",  # as the method reported it; missing for B1, which minimizes nothing
+)
 
 
 def tables(ctx, runs: dict) -> dict[str, object]:
@@ -76,6 +96,7 @@ def tables(ctx, runs: dict) -> dict[str, object]:
         "lab/sleeves.npz": _sleeves(ctx),
         "lab/saved.npz": _saved(ctx, js, runs),
     }
+    files["lab/terms.parquet"], files["lab/explained.npz"] = _explained(ctx, js, runs)
     faults = contents(files)
     if faults:
         raise ValueError("; ".join(faults))
@@ -104,6 +125,9 @@ def contents(files: dict[str, object]) -> list[str]:
         out.append("lab/dates.parquet is not the table of the 24 dates")
     elif dates.date.max() > LAST_DAY:
         out.append("a stored date goes beyond validation")
+    terms = files["lab/terms.parquet"]
+    if tuple(terms.columns) != TERMS or len(terms) != 24 * 7 or set(terms.date) != set(dates.date):
+        out.append("lab/terms.parquet is not the table of the 24 dates and seven methods")
     return out
 
 
@@ -176,3 +200,52 @@ def _saved(ctx, js: list[int], runs: dict) -> dict[str, np.ndarray]:
                 gains, cash = decision_sleeve_returns(ctx.signals, ctx.market, before.j, j)
                 out["allocation"][i] = drift(root, gains, cash)
     return out
+
+
+def _explained(ctx, js: list[int], runs: dict) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+    """The saved decisions in numbers: parts of the objective, use of the limits, loss by scenario.
+
+    Nothing is solved again except the cheapest forced trades of a scenario that breaks a limit
+    (``recourse_losses``). SP-MS is judged as it saw the week: with the sleeve weights and the leverage
+    cap that its tree gave. The use of the limits is always that of the fund's own limits.
+    """
+    from spmm.methods import METHODS
+    from spmm.models.chance import breach_matrix
+    from spmm.models.multistage import root_mapping
+    from spmm.models.twostage import recourse_losses
+
+    engine, st, cfg = ctx.engine(), ctx.settings, ctx.cfg
+    shape = (len(js), len(METHODS))
+    out = {name: np.zeros((*shape, 24)) for name in ("usage_before", "usage")}
+    out |= {"loss": np.zeros((*shape, SEEN)), "broken": np.zeros((*shape, SEEN), dtype=np.int8)}
+    rows = []
+    for k, method in enumerate(METHODS):
+        run = runs[method]
+        place = {int(j): w for w, j in enumerate(run.weekly.j)}
+        for i, j in enumerate(js):
+            saved, x0 = run.weekly.iloc[place[j]], run.books["x0"][place[j]]
+            x = run.books["target"][place[j]]
+            week = engine.week(j, float(saved.nav_t), x0)
+            alpha, cap = week.alpha(), None
+            if method == "SP-MS":
+                root, cap = np.array([saved[f"m_ms_a{s}"] for s in range(5)]), float(saved.m_leverage_cap)
+                weights, _ = root_mapping(root, ctx.signals.gamma[j], float(cfg.limits.leverage), 0.0)
+                alpha = week.alpha(weights)
+            fund = week.inputs().limits
+            out["usage_before"][i, k], out["usage"][i, k] = fund.usage(x0), fund.usage(x)
+            inp = week.inputs(alpha=alpha, leverage_cap=cap)  # as the model of this method sees the week
+
+            traded, short = np.abs(x - x0), np.maximum(-x, 0.0)
+            today = float(inp.c @ traded + inp.f @ short)
+            scen = week.sample(alpha, SEEN)
+            out["loss"][i, k], _ = recourse_losses(inp, scen, x, 1.0 + scen.R @ x - today)
+            out["broken"][i, k] = breach_matrix(x, inp, scen).max(axis=1) > 1e-9
+
+            gain, cost, fee = float(alpha @ x), float(inp.c @ traded), float(inp.f @ short)
+            variance = 0.5 * st.lam_mv * float(x @ inp.Sigma @ x) if method == "B3" else 0.0
+            cvar = st.lam * float(saved.m_cvar_pred) if method in ("SP-CVaR", "SP-MS") else 0.0
+            objective = np.nan if method == "B1" else float(saved.m_obj_bp)
+            parts = 1e4 * np.array([gain, cost, fee, variance, cvar])
+            later = objective - (parts[1:].sum() - parts[0])
+            rows.append((ctx.signals.dates[j], method, *parts, later, objective))
+    return pd.DataFrame(rows, columns=list(TERMS)), out

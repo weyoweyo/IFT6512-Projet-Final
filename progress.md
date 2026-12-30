@@ -206,7 +206,8 @@ differs from them. The author can revert each one.
 | P21 | `engine.py` became the package `engine/` (health check, settings, stored week, history); it is still the only part of the app that imports `spmm` | One file of 500 lines would mix three subjects; the rule test checks the package as it checked the file |
 | P22 | Only the cost per unit and the draw of the scenarios are written again; limits, covariance, tree and models are the study's own functions, given a stand-in market. The previous allocation of SP-MS is stored already drifted, and the study's drift is asked for a span of zero days | Memo 20 planned three pieces of glue. Fewer copies, fewer places where the app and the study can differ |
 | P23 | The sleeve weights q of the lab multiply the skill estimate IC of each sleeve | Equal to `alpha(weights=q)` for every method, and the tree of SP-MS follows. B1 uses no forecast and does not react |
-| P24 | Books found on another machine or in the browser are compared by the largest difference of a position (at most 10⁻⁹ of NAV), not by a digest | Two processors may differ in the last digit of a number, and then every digest differs. The tolerance is stricter than any use of a book |
+| P24 | Books found on another machine or in the browser are compared by the largest difference of a position (at most 10⁻⁹ of NAV), not by a digest | Two processors may differ in the last digit of a number, and then every digest differs. The tolerance is stricter than any use of a book. One exception, stated in `test_app_store_cc.py`: the search of CC may stop at any book within 0.01% of the optimum, and GitHub's processor stops at a neighbour in at least one of the 24 weeks (a position differs by 0.0011 of NAV). There, the value of the book must agree within that gap, its rate of breaches must stay under ε and its limits must hold; on the kind of machine that ran the study the 10⁻⁹ still applies |
+| P25 | The store also holds what the Methods page says about the 24 saved weeks: use of the limits, loss by scenario, limits broken by scenario, and the parts of the objective (`lab/explained.npz`, `lab/terms.parquet`) | The page opens without a solver. Nothing new is given away: every number follows from arrays already in the store and the public code, and a test finds them again |
 
 ## 5. Log
 
@@ -642,6 +643,10 @@ written with claude-fable-5-2).
 - **Every control does something.** Sixteen controls, each shown to change the book on a stored week.
 - **Fault found and fixed.** After a change of schema the build said "nothing changed": it compared the new bundle with
   itself. It now says that the previous one could not be read.
+- **On GitHub.** The first run (`397ce0f`, 52665267918) failed in the tests of the app; the commit `6448568` makes a
+  failing test name itself in a public note, and run 52666047764 named one: the books of CC with the study's own incoming
+  book. Every other test passed there. The cause is the gap that the integer search accepts (P24), not the store: the test
+  now says what the solver promises.
 - **To remember for M5 and M6.** From cash, SP-CVaR holds nothing on all 24 dates and SP-MS on 21: starting costs outweigh the forecast
   at λ = 0.05. The cards and the lab should start from the study's own book, or say this.
 

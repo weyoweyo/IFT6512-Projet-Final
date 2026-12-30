@@ -47,7 +47,7 @@ def test_the_bundle_holds_what_the_memo_lists(bundle) -> None:
     assert len([n for n in files if n.startswith("tables/")]) == 14
     assert len(bundle.arrays("books")) == 28
     lab = {n: f for n, f in files.items() if n.startswith("lab/")}
-    assert set(lab) == {"lab/dates.parquet", *build_store.ARRAYS}
+    assert set(lab) == {"lab/dates.parquet", "lab/terms.parquet", *build_store.ARRAYS}
     assert sum(f.bytes for f in lab.values()) <= build_store.BUDGET
     assert sum(f.bytes for n, f in files.items() if n not in lab) <= build_bundle.DISPLAY_BUDGET
     on_disk = {p.relative_to(paths.BUNDLE).as_posix() for p in paths.BUNDLE.rglob("*") if p.is_file()}

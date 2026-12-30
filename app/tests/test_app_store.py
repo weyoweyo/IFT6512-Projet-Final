@@ -18,7 +18,7 @@ CALM, STRESS = "2014-01-08", "2018-12-26"
 # ------------------------------------------------------------------------------ what is published
 def files() -> dict[str, object]:
     held = {name: dict(RESULTS.arrays(name.removesuffix(".npz"))) for name in build_store.ARRAYS}
-    return held | {"lab/dates.parquet": RESULTS.table("lab/dates")}
+    return held | {f"lab/{name}.parquet": RESULTS.table(f"lab/{name}") for name in ("dates", "terms")}
 
 
 def test_the_store_holds_what_is_on_the_list_and_nothing_later_than_2019() -> None:
@@ -44,6 +44,7 @@ def test_the_store_holds_what_is_on_the_list_and_nothing_later_than_2019() -> No
             "date goes beyond",
         ),
         ("lab/dates.parquet", lambda f: f.__setitem__("close", 1.0), "not the table of the 24 dates"),
+        ("lab/terms.parquet", lambda f: f.__setitem__("close", 1.0), "seven methods"),
     ],
 )
 def test_a_planted_leak_is_caught(file: str, change, message: str) -> None:
@@ -76,6 +77,32 @@ def test_the_saved_books_are_those_of_the_results_pages() -> None:
             saved = STORE.saved(date, method)
             assert np.abs(books[f"{method}_validation_target"][w] - saved.book).max() < 1e-6
             assert saved.nav == rows.nav_t[w]
+
+
+@pytest.mark.parametrize("method", [m for m in METHODS if m != "CC"])
+def test_the_explained_decisions_are_those_of_the_models(method: str) -> None:
+    """The page Methods shows these numbers without a solver: here they are found again with one."""
+    stored, terms = RESULTS.arrays("lab/explained"), RESULTS.table("lab/terms")
+    k, lam = METHODS.index(method), RESULTS.manifest().settings["lam"]
+    for i, date in enumerate(DATES):
+        found = STORE.decide(DecisionRequest.of(date, method, STUDY))
+        assert np.abs(found.usage - stored["usage"][i, k]).max() < 1e-7
+        assert np.abs(found.usage_before - stored["usage_before"][i, k]).max() < 1e-7
+        row = terms[(terms.date == date) & (terms.method == method)].iloc[0]
+        cost = 1e4 * float(found.unit_cost @ np.abs(found.trades))
+        assert row.cost_bp == pytest.approx(cost, abs=1e-6)
+        if method != "SP-MS":  # its tree gives other sleeve weights, and so another forecast
+            assert row.gain_bp == pytest.approx(1e4 * float(found.forecast @ found.book), abs=1e-6)
+        if method == "B1":
+            assert np.isnan(row.objective_bp)
+        else:
+            assert row.objective_bp == pytest.approx(found.info["obj_bp"], abs=1e-6)
+            assert row.later_bp > -1e-3  # forced trades and penalties cost something or nothing
+        loss = np.sort(stored["loss"][i, k])[::-1]
+        if method in ("SP-CVaR", "SP-MS"):  # CVaR at 95% of 100 equally likely weeks: mean of the worst five
+            assert row.cvar_bp == pytest.approx(1e4 * lam * loss[:5].mean(), abs=1e-6)
+        else:
+            assert row.cvar_bp == 0
 
 
 # ------------------------------------------------------------------------------ what a visitor changes
