@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from . import about, overview
+from .results import costs, performance, risk, scoreboard
 
 STUDY = "The study"
 RESULTS = "Results"
@@ -27,6 +28,10 @@ class PageDef:
 PAGES = (
     PageDef("overview", "Overview", STUDY, overview.render, default=True),
     PageDef("about", "About", STUDY, about.render),
+    PageDef("scoreboard", "Scoreboard", RESULTS, scoreboard.render),
+    PageDef("performance", "Performance", RESULTS, performance.render),
+    PageDef("costs", "Costs and trading", RESULTS, costs.render),
+    PageDef("risk", "Risk and limits", RESULTS, risk.render),
 )
 
 
@@ -49,7 +54,8 @@ def _follow_deep_link(built: dict) -> None:
     wanted = st.query_params.get("page")
     if wanted is None:
         return
-    rest = {k: v for k, v in st.query_params.to_dict().items() if k != "page"}
+    # every value of a name that is repeated: ?methods=CC&methods=SP
+    rest = {k: st.query_params.get_all(k) for k in st.query_params if k != "page"}
     target = built.get(wanted.strip("/").lower())
     if target is None:
         del st.query_params["page"]

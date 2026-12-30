@@ -19,7 +19,10 @@ def run(page) -> None:
     body = st.container()
     footer()
     with body:
-        page.run()
+        try:
+            page.run()
+        except PortError as exc:  # a file is missing or changed: name it, and show no number from it
+            st.error(f"This page cannot be shown. {exc}")
 
 
 def footer() -> None:

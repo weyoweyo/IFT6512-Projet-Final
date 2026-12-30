@@ -353,8 +353,8 @@ Actions") is the author's own action; at the review (M8) only the fixes the auth
 - Local run: `APP streamlit run app/streamlit_app.py`. Tests of the app: `APP pytest app/tests -q`.
 - Site: `uv run python app/tools/build_site.py` writes `dist/`; `python3 app/tools/serve_site.py`
   serves it like GitHub Pages; `node app/tools/e2e.mjs` tests it in the installed Chrome
-  (`npm ci --prefix app/tools` once; `--shots <folder>` saves screenshots; `--base <address>` tests a
-  site that is already served).
+  (`npm ci --prefix app/tools` once; `--base <address>` tests a site that is already served);
+  `node app/tools/shots.mjs --out <folder>` takes screenshots of every page, light and dark, wide and phone.
 - Bundle: `uv run python app/tools/build_bundle.py` (needs the data and `results/`; about 5 s). It prints what
   changed against the committed bundle; run it with plain `uv run`, so that the bytes stay the same.
 
@@ -410,6 +410,13 @@ anything the author has not allowed.
   left alone, the browser fetches the newest version of each from PyPI at every visit. They are
   shipped in `app/site/wheels/` with a hash check. The browser test fails on a request to any host
   other than the site and `cdn.jsdelivr.net`.
+- Vega-Lite in Streamlit draws an empty chart when a time domain is given in milliseconds: give
+  `alt.DateTime`. The height of a chart includes its axes and legend (`FRAME`, `LEGEND` in `charts/figures.py`).
+- `st.download_button` works in the browser with a string, not with a function (no threads). It first asks
+  for its file at `https://stlite.invalid/`, a name that never resolves; `app/site/index.html` answers that.
+- A widget with `bind="query-params"` writes the text that it shows, not the option behind it: the options
+  of the controls are therefore their own labels. `st.query_params.to_dict()` keeps only the last value of a
+  repeated name; use `get_all`.
 - The browser paints nothing while Python is busy, and a plain `st.rerun()` starts the next run
   before the paint. A message before a slow call needs `frame.announce` (a timed fragment brings the
   next run). Long work must be cut into steps driven the same way.

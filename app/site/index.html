@@ -70,6 +70,15 @@ if (location.pathname.endsWith("/index.html")) {
   history.replaceState(null, "", location.pathname.slice(0, -"index.html".length) + location.search + location.hash);
 }
 
+// A download button first asks whether its file exists, at the address of a Streamlit server. Here
+// there is none: stlite puts a name that never resolves in its place and hands the file over itself
+// on a click. So that question gets its answer here, instead of an error in the console.
+const ask = window.fetch.bind(window);
+window.fetch = (input, init) => {
+  const address = typeof input === "string" ? input : (input && (input.url || input.href)) || "";
+  return address.startsWith("https://stlite.invalid/") ? Promise.resolve(new Response("")) : ask(input, init);
+};
+
 try {
   const { mount } = await import("https://cdn.jsdelivr.net/npm/@stlite/browser@{{STLITE}}/build/stlite.js");
   const root = document.getElementById("root");

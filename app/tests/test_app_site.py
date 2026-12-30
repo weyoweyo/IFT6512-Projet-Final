@@ -76,6 +76,9 @@ def test_the_page_starts_the_runtime_at_exact_versions(site) -> None:
     outside = set(re.findall(r"https?://[^\s\"'<>)]+", html)) - {
         "http://www.w3.org/2000/svg"
     }  # a name, not a request
+    # the name that stlite puts in place of a server: the page answers it itself, nothing is sent
+    assert 'address.startsWith("https://stlite.invalid/") ? Promise.resolve(' in html
+    outside.remove("https://stlite.invalid/")
     assert all(u.startswith((cdn, "https://github.com/")) for u in outside), outside
     assert "@latest" not in html
     assert re.search(r'^\s*"\./wheels/[^"]+\.whl",?$', html, flags=re.MULTILINE)

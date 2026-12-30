@@ -426,6 +426,7 @@ data/NOTES.md             notes on the data
 results/                  the submitted results (in git: tables, figures and selected.json)
 runs/                     one folder per run of the notebook (not in git)
 reports/                  the final report: main.tex, references.bib, tables/, figures/
+app/                      the demo app (Section 13); it reads the study and changes nothing in it
 RESEARCH_LOG.md           log of the validation backtests
 pyproject.toml, uv.lock   the project definition and the exact package versions
 memory.md, progress.md    working notes
@@ -476,3 +477,31 @@ memory.md, progress.md    working notes
 
 The code was written with Claude Code (Anthropic) under the author's direction. `progress.md` §7 lists the tools,
 their versions, the tasks and how each result was checked. The declaration at the end of the report is based on it.
+
+---
+
+## 13. Demo app
+
+`app/` holds a Streamlit application that presents the project. It is not part of the graded report and changes
+nothing in the study: it reads a copy of the saved results (`app/bundle/`), so it needs neither the downloaded data
+nor a new run.
+
+**Start it on your machine**, from the folder of the project:
+
+```bash
+uv run --with-requirements app/requirements.txt streamlit run app/streamlit_app.py
+```
+
+The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the app. The first start installs the
+packages of `app/requirements.txt` in a separate environment and takes longer. With plain `pip` (Python 3.12), in a
+new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
+
+**Built so far:** the results section, with the pages Scoreboard, Performance, Costs and trading, and Risk and
+limits. The explanation of the methods and the lab, where visitors run the methods with their own settings, come next.
+
+**On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
+Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is
+switched on in the settings of the repository (Settings, Pages, Source: "GitHub Actions").
+
+**Check it:** `bash app/tools/check.sh` (needs Node.js and Chrome for the test in the browser; `--quick` leaves
+that test out).

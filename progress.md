@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment path, and M1, the results bundle; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment path, M1, the results bundle, and M2, the first four results pages; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment pa
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M1 (§3, Phase 4) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M3 (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
 
 ## 2. Waiting on the author
 
@@ -118,7 +118,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
 - [ ] M0, last line: the author switches Pages on; then the public address is checked with the browser test
 - [x] M1 Results bundle and contract tests: 49 files, 3.4 MB, built by a script and checked against the report
       (2026-12-29; acceptance list in §5)
-- [ ] M2 Charts and the minimum tear sheet (four result pages)
+- [x] M2 Charts and the minimum tear sheet: Scoreboard, Performance, Costs and trading, Risk and limits
+      (2026-12-29; acceptance list in §5)
 - [ ] M3 The other four result pages
 - [ ] M4 Decision store and engine adapter
 - [ ] M5 Section 1 (thirteen pages, the seven method cards first)
@@ -194,6 +195,8 @@ differs from them. The author can revert each one.
 | P12 | No fixed sentence says that no Sharpe ratio differs from zero; the pages compute it from `sharpe.parquet` | The 95% interval of SP-CVaR in the test is −1.47 to −0.02, so the sentence planned in memo 19 §4 would be false. The report does not say it |
 | P13 | The split of the gain by sleeve exists per year for validation only; for the test the bundle has the totals that the test run saved | A yearly split of the test needs the signals of 2020–2026, and no tool of the app opens that period |
 | P14 | The variants whose book is empty every week (λ = 0.1 and 0.2) carry a flag, `always_empty`; pages print no Sharpe ratio for them | Their excess return is rounding noise (10⁻¹⁶); the saved ratios of 0.26 or −0.42 mean nothing |
+| P15 | The Scoreboard has two tables that fit the page (return and risk; trading and limits), and the column "share of empty books" of memo 19 is "weeks almost in cash" (leverage below 0.1, empty books included) | Thirteen columns do not fit; and from late August 2023 SP-MS follows trees that advise almost no risk: its book is never empty in the test, but its leverage is below 0.1 in 46% of the weeks. The measure of the report (0%) would hide that. The study is unchanged |
+| P16 | `app/site/index.html` answers the requests to `https://stlite.invalid/` itself | Every download button of Streamlit first asks whether its file exists; without a server this gave an error in the console for each table of a page. The files were delivered all the same |
 
 ## 5. Log
 
@@ -554,6 +557,32 @@ written with claude-fable-5-2).
 - **Limits.** The bytes of a Parquet file carry the version of the library that wrote it: the committed bundle is
   the one built with `uv run` (pyarrow 27); a rebuild with other versions is compared cell by cell.
 
+- **After the push.** Commit `c31591d`; the run on GitHub (52654680295) passed its tests; the publishing job waits
+  for the Pages switch.
+
+### 2026-12-29 (late night) — demo app, milestone M2: charts and the first four results pages
+
+- **Written.** `charts/palette.py` and `charts/figures.py` (every figure of the app: lines over time, dots with
+  intervals, bars, heat tables, a bridge, a histogram, losses against VaR; each returns the chart, its table and its
+  description); `services/results.py` (what the pages show, from the bundle); `views/results/` (the row of controls
+  and the four pages); `tools/shots.mjs` (screenshots) and `tools/site.mjs` (shared with the browser test).
+- **Acceptance list of M2, as run:**
+  - `validate_palette.js`, light surface: lightness, chroma, colour blindness (worst neighbours ΔE 11.8, tritan
+    5.6) and normal vision (20.5) pass; warning on contrast for four colours (2.88, 2.54, 2.05, 2.54 against 3), answered by the
+    table under every chart, the legend and the names at the ends of the lines. Dark surface `#191919`: all pass (ΔE 10.1, normal 21.1).
+  - Chart tests on 168 figures (two periods, three choices of methods, light and dark): one scale per axis, the
+    fixed colour of each method after any filter, a legend for two series or more, a table and a description each.
+  - The interval tests of memo 19 (they came with M1): identity with `sharpe_difference_test(e, −e)`, hand case.
+  - The four pages render for both periods, with all methods, with one method, and with none (a message).
+  - Screenshots of the built site, light and dark, 1280 and 390 pixels, looked at one by one for validation or test.
+- **Faults found by looking or by the tests, and fixed.** Time charts drawn in one column (a time domain in
+  milliseconds); charts by method squeezed (the height includes the axes); a shared link that kept only the last of several
+  methods; an error in the console per download button (P16); a clipped row of controls; clipped legends on a phone;
+  numbers that could not be read on a dark cell (the text colour is now the one with the better contrast).
+- **The checks can fail.** The rule "no file is written" now lets `frame.rename(columns=…)` pass; two planted
+  `Path.rename` calls show that it still catches a file. The browser test measures the width of the lines of every chart.
+- **Left as it is.** On a phone, the column names SP-CVaR and SP-MS nearly touch in the table "Which limits".
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -596,6 +625,8 @@ written with claude-fable-5-2).
 | Demo app M1: the checks themselves | 13 single changes and one planted e-mail address in copies of the bundle; six damaged manifests or files; six damaged bundles given to the site build | Each caught with its own message |
 | Demo app M1: standard error of one Sharpe ratio | Against `sharpe_difference_test(e, −e)` on 16 random series; the hand case of four weeks; coverage of the 95% interval on 1,000 samples | Equal to 10⁻⁹; 2.79 and 4.32; between 92% and 97% |
 | Demo app M1: can market history be rebuilt? | Rank of the weekly books against the published gains, per week and class | See P11: yes with weekly gains by class (not published); 0.08% and 0.01% of the instrument-weeks with what is published |
+| Demo app M2: figures against the study | `test_app_results.py`: last value of $1, drawdown, cash return, cost parts, bridge, calm and stress means, VaR and CVaR, weeks above a limit and VaR exceedances against the saved measures and `spmm.metrics` | Equal to 10⁻⁸ or better; the bridge to 1.5 bp per year (the first trade is paid before the first NAV) |
+| Demo app M2: the pages in a browser | `node app/tools/e2e.mjs` on the built site: controls in the address and kept between pages, every chart drawn, a download, dark mode, a shared link | 31 checks pass |
 
 ## 7. AI-use log (source for the declaration)
 
@@ -617,6 +648,7 @@ written with claude-fable-5-2).
 
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-fable-5-2 | Demo app, milestone M0: architecture note and plan; the app skeleton, the site builder, the stand-in server, the browser test, the tests and the publishing workflow; not part of the graded report | `app/`, `.github/workflows/app.yml`, `.gitignore`, `docs/architecture-app.md`, `docs/plan-app.md`, `memory.md`, this file | `bash app/tools/check.sh`: 122 tests of the app, 116 tests of the study, code version unchanged, site built twice with the same bytes, 22 checks in headless Chrome; screenshots looked at. **Not yet read by the author** |
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 (`services/statistics.py` begun with claude-fable-5-2) | Demo app, milestone M1: the results bundle, its builder, its reader and its tests; not part of the graded report | `app/`, `memory.md`, this file | `bash app/tools/check.sh`: 192 tests of the app, 116 tests of the study, code version unchanged; the bundle compared with the tables and quoted numbers of the report; planted faults caught; 24 checks in headless Chrome. **Not yet read by the author** |
+| 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M2: the charts, the first four results pages and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 282 tests of the app, 116 tests of the study, code version unchanged, 31 checks in headless Chrome; screenshots looked at one by one. **Not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.

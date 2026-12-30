@@ -106,7 +106,8 @@ def runtime_faults(source: str, module: str = "spmm_app.x") -> list[str]:
         called = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
         if called == "sleep":
             faults.append(f"line {node.lineno}: sleep()")
-        if called in WRITERS:
+        names_columns = called == "rename" and not node.args and [k.arg for k in node.keywords] == ["columns"]
+        if called in WRITERS and not names_columns:  # frame.rename(columns=...) touches no file
             faults.append(f"line {node.lineno}: {called}() writes a file")
         if called in WRITERS_WITH_TARGET and (
             node.args or any(k.arg in {"path_or_buf", "file", "fp"} for k in node.keywords)
@@ -185,6 +186,8 @@ def test_no_way_to_open_the_test_period() -> None:
         "open('x.txt', 'w')",
         "open('x.txt', mode='ab')",
         "from pathlib import Path\nPath('x').write_text('a')",
+        "from pathlib import Path\nPath('x').rename('y')",
+        "from pathlib import Path\nPath('x').rename(target='y')",
         "frame.to_parquet('x.parquet')",
         "frame.to_csv('x.csv')",
         "import json\njson.dump(data, handle)",
@@ -201,6 +204,7 @@ def test_a_planted_runtime_fault_is_caught(source: str) -> None:
         "open('x.txt')",
         "open('x.bin', 'rb')",
         "text = frame.to_csv()",
+        "frame.rename(columns={'a': 'b'})",
         "import json\ntext = json.dumps(data)",
         "import time\nt = time.perf_counter()",
         "from pathlib import Path\ntext = Path('x').read_text(encoding='utf-8')",

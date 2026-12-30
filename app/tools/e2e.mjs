@@ -3,32 +3,25 @@
 //   node app/tools/e2e.mjs                    the site in dist/, behind the stand-in server
 //   node app/tools/e2e.mjs --base <address>   a site that is already served (the public one)
 //
-// Options: --shots <folder>  also save screenshots (light and dark, 1280 and 390 pixels wide)
-//          --browser chrome|firefox|webkit    (chrome uses the installed Google Chrome)
+// Options: --browser chrome|firefox|webkit    (chrome uses the installed Google Chrome)
 //          --root <folder>   the built site (default: dist)
 //          --python <exe>    the Python that runs the stand-in server (default: python3)
 //
 // It fails on any console error, on any request that fails, and on any request to a host other
-// than the site itself and the package CDN.
+// than the site itself and the package CDN. Takes about 45 s. Screenshots for a review by eye: shots.mjs.
 
-import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { chromium, firefox, webkit } from "playwright-core";
+import { DIST, PYTHON, START, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CDN = "cdn.jsdelivr.net";
-const START = 240000; // milliseconds allowed for a start of the app (first visit: all downloads)
 
 const { values: opt } = parseArgs({
   options: {
     base: { type: "string" },
-    shots: { type: "string" },
     browser: { type: "string", default: "chrome" },
-    root: { type: "string", default: path.join(REPO, "dist") },
-    python: { type: "string", default: process.env.SPMM_PYTHON || "python3" },
+    root: { type: "string", default: DIST },
+    python: { type: "string", default: PYTHON },
   },
 });
 
@@ -37,28 +30,6 @@ function check(name, ok, detail = "") {
   console.log(`${ok ? "ok  " : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
   if (!ok) failures.push(name);
 }
-
-function startServer() {
-  const script = path.join(REPO, "app", "tools", "serve_site.py");
-  const child = spawn(opt.python, [script, "--root", opt.root, "--port", "0"], { stdio: ["ignore", "pipe", "inherit"] });
-  const url = new Promise((resolve, reject) => {
-    let text = "";
-    child.stdout.on("data", (chunk) => {
-      text += chunk;
-      if (text.includes("\n")) resolve(JSON.parse(text.split("\n")[0]).url);
-    });
-    child.on("exit", (code) => reject(new Error(`the stand-in server stopped (code ${code})`)));
-    setTimeout(() => reject(new Error("the stand-in server did not start in 15 s")), 15000);
-  });
-  return { child, url };
-}
-
-const launch = {
-  chrome: () => chromium.launch({ channel: "chrome", headless: true }),
-  firefox: () => firefox.launch({ headless: true }),
-  webkit: () => webkit.launch({ headless: true }),
-}[opt.browser];
-if (!launch) throw new Error(`unknown browser: ${opt.browser}`);
 
 // ------------------------------------------------------------------ what the page does, recorded
 const seen = { hosts: new Set(), bad: [], errors: [], expected404: new Set() };
@@ -82,8 +53,11 @@ function record(page) {
   });
 }
 
-const heading = (page, name) => page.getByRole("heading", { level: 1, name });
 const pathOf = (page) => new URL(page.url()).pathname;
+const asked = (page) => new URL(page.url()).searchParams;
+
+const background = (page) =>
+  page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="stApp"]')).backgroundColor);
 
 async function diagnostics(page) {
   await page.getByText("Diagnostics as JSON").click();
@@ -92,49 +66,68 @@ async function diagnostics(page) {
   return JSON.parse(await block.textContent());
 }
 
-async function shoot(page, file) {
-  // The app scrolls inside its own container: make the window as tall as the page.
-  const size = page.viewportSize();
-  const tall = await page.evaluate(() => {
-    const main = document.querySelector('[data-testid="stMain"]');
-    return main ? main.scrollHeight : document.body.scrollHeight;
-  });
-  await page.setViewportSize({ width: size.width, height: Math.min(Math.max(tall + 40, size.height), 8000) });
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: file });
-  await page.setViewportSize(size);
-}
-
 // ------------------------------------------------------------------ the test
-const server = opt.base ? null : startServer();
-let browser;
+const server = opt.base ? null : startServer(opt.root, opt.python);
+let browser, base, basePath, version;
 try {
-  const base = opt.base ? opt.base.replace(/\/?$/, "/") : await server.url;
-  const basePath = new URL(base).pathname;
+  base = opt.base ? opt.base.replace(/\/?$/, "/") : await server.url;
+  basePath = new URL(base).pathname;
   console.log(`site: ${base}   browser: ${opt.browser}`);
 
-  const version = await (await fetch(`${base}version.json`)).json();
+  version = await (await fetch(`${base}version.json`)).json();
   const html = await (await fetch(base)).text();
   check("version.json names the commit and the archive", Boolean(version.commit && version.archive), version.commit);
   check("the page loads the archive of version.json", html.includes(version.archive), version.archive);
   check("the archive is served", (await fetch(`${base}${version.archive}`, { method: "HEAD" })).status === 200);
 
-  browser = await launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  record(page);
+  browser = await launch(opt.browser);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const tab = async () => {
+    const page = await context.newPage();
+    record(page);
+    return page;
+  };
+  // Three tabs that do not depend on each other. The first starts with an empty cache; the others
+  // open once everything has been downloaded, so nothing is downloaded twice.
+  let opened;
+  const downloaded = new Promise((resolve) => { opened = resolve; });
+  const visits = await Promise.allSettled([
+    tab().then((page) => walk(page, opened)).finally(opened),
+    downloaded.then(tab).then(comeBack),
+    downloaded.then(tab).then(followLinks),
+  ]);
+  for (const v of visits) if (v.status === "rejected") check("a visit ran to its end", false, String(v.reason).slice(0, 500));
 
+  // nothing went wrong on the way, and nothing was asked from another host
+  const allowed = new Set([new URL(base).host, CDN]);
+  const others = [...seen.hosts].filter((h) => !allowed.has(h));
+  check("requests go to the site and to the package CDN only", others.length === 0, others.join(", "));
+  check("no request failed", seen.bad.length === 0, seen.bad.slice(0, 5).join(" | "));
+  check("no error in the browser console", seen.errors.length === 0, seen.errors.slice(0, 5).join(" | "));
+} catch (error) {
+  check("the test ran to its end", false, String(error).slice(0, 500));
+} finally {
+  if (browser) await browser.close();
+  if (server) server.child.kill();
+}
+
+console.log(failures.length ? `\n${failures.length} check(s) failed` : "\nall checks passed");
+process.exit(failures.length ? 1 : 0);
+
+// ------------------------------------------------------------------ the first tab walks through the app
+async function walk(page, opened) {
   // 1. first visit
-  let t0 = Date.now();
+  const t0 = Date.now();
   await page.goto(base);
   await page.locator("#root h1").first().waitFor({ timeout: START });
   const first = (Date.now() - t0) / 1000;
+  opened();
   check("the first page opens", (await page.title()).startsWith("Overview"), `${first.toFixed(1)} s`);
   check("the loading screen has left", (await page.locator("#boot").count()) === 0);
   check("the first page is at the base address", pathOf(page) === basePath, pathOf(page));
 
   // 2. the menu gives each page its own address
-  await page.getByTestId("stSidebarNav").getByRole("link", { name: "About" }).click();
+  await openFromMenu(page, "About");
   await heading(page, "About").waitFor({ timeout: 60000 });
   check("the menu opens About at its own address", pathOf(page) === `${basePath}about`, pathOf(page));
   const announced = await page
@@ -168,22 +161,83 @@ try {
   check("every package is installed", missing.length === 0, missing.join(", "));
   console.log(`note  packages: ${Object.entries(facts.packages).map(([k, v]) => `${k} ${v}`).join(", ")}`);
 
-  // 4. a reload on a page address comes back to that page (404.html, then ?page=)
+  // 4. the results pages: the controls are in the address and stay from page to page
+  await openFromMenu(page, "Scoreboard");
+  await heading(page, "Scoreboard").waitFor({ timeout: 60000 });
+  await quiet(page);
+  check("the address of a page with its default controls is short", new URL(page.url()).search === "", page.url());
+  const button = page.getByTestId("stDownloadButton").getByRole("button").first();
+  const arriving = page.waitForEvent("download", { timeout: 10000 });
+  await button.click();
+  const file = readFileSync(await (await arriving).path(), "utf8");
+  check(
+    "a table can be downloaded and names the code and the results it comes from",
+    file.startsWith(`# code version ${version.code_version}`) && file.includes(version.bundle) && file.split("\n").length === 10,
+    file.split("\n")[1],
+  );
+  await page.getByRole("button", { name: "Test", exact: true }).or(page.getByRole("radio", { name: "Test", exact: true })).click();
+  await page.getByText("Run once, after every setting was frozen").waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "B2", exact: true }).or(page.getByRole("checkbox", { name: "B2", exact: true })).click();
+  await quiet(page);
+  check(
+    "the controls are written in the address",
+    asked(page).get("period") === "Test" && asked(page).getAll("methods").join() === "B1,B3,CC,SP,SP-CVaR,SP-MS",
+    new URL(page.url()).search,
+  );
+  for (const [title, least] of [["Performance", 6], ["Costs and trading", 4], ["Risk and limits", 7]]) {
+    const start = Date.now();
+    await openFromMenu(page, title);
+    await heading(page, title).waitFor({ timeout: 60000 });
+    await quiet(page);
+    const seconds = ((Date.now() - start) / 1000).toFixed(1);
+    const kept = asked(page).get("period") === "Test" && asked(page).getAll("methods").length === 6;
+    const charts = page.getByTestId("stVegaLiteChart");
+    // the widest line of each chart: a chart whose axis is broken draws everything in one column
+    const widths = await charts.evaluateAll((all) =>
+      all.map((c) => Math.max(0, ...[...c.querySelectorAll("svg path")].map((e) => e.getBoundingClientRect().width))),
+    );
+    const narrow = widths.filter((w) => w < 150).length;
+    const wrong = (await page.getByTestId("stException").count()) + (await page.getByTestId("stAlert").count());
+    check(
+      `${title}: the controls are kept and every chart is drawn`,
+      kept && widths.length >= least && narrow === 0 && wrong === 0,
+      `${widths.length} charts, ${seconds} s${narrow ? `, ${narrow} too narrow` : ""}`,
+    );
+  }
+  const light = await background(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(500);
+  const dark = await background(page);
+  check("the app follows the light or dark choice of the system", light !== dark && dark === "rgb(25, 25, 25)", `${light}, then ${dark}`);
+}
+
+// ------------------------------------------------------------------ the second tab reloads a page
+async function comeBack(page) {
+  // 5. a reload on a page address comes back to that page (404.html, then ?page=)
+  await page.goto(base);
+  await page.locator("#root h1").first().waitFor({ timeout: START });
+  await openFromMenu(page, "About");
+  await heading(page, "About").waitFor({ timeout: 60000 });
   seen.expected404.add(`${base}about`);
-  t0 = Date.now();
+  const t0 = Date.now();
   await page.reload();
   await heading(page, "About").waitFor({ timeout: START });
   const again = (Date.now() - t0) / 1000;
   check("a reload on a page address returns to that page", pathOf(page) === `${basePath}about`, `${again.toFixed(1)} s`);
 
-  // 5. a shared link keeps its query
-  seen.expected404.add(`${base}about?probe=1`);
-  await page.goto(`${base}about?probe=1`);
-  await heading(page, "About").waitFor({ timeout: START });
-  const query = new URL(page.url()).searchParams;
-  check("a link to a page keeps its query", query.get("probe") === "1" && !query.has("page"), page.url());
+}
 
-  // 6. an unknown page name opens the first page
+// ------------------------------------------------------------------ the third tab opens links
+async function followLinks(page) {
+  // 6. a shared link opens its view
+  const link = `${base}risk?period=Test&methods=CC&methods=SP`;
+  seen.expected404.add(link);
+  await page.goto(link);
+  await heading(page, "Risk and limits").waitFor({ timeout: START });
+  await page.getByText("Run once, after every setting was frozen").waitFor({ timeout: 60000 });
+  check("a shared link opens its view", asked(page).getAll("methods").join() === "CC,SP" && !asked(page).has("page"), page.url());
+
+  // 7. an unknown page name opens the first page
   seen.expected404.add(`${base}no-such-page`);
   await page.goto(`${base}no-such-page`);
   await page.locator("#root h1").first().waitFor({ timeout: START });
@@ -193,43 +247,4 @@ try {
     (await page.title()).startsWith("Overview") && !new URL(page.url()).searchParams.has("page"),
     page.url(),
   );
-
-  // 7. optional screenshots, for a review by eye
-  if (opt.shots) {
-    mkdirSync(opt.shots, { recursive: true });
-    for (const scheme of ["light", "dark"]) {
-      await page.emulateMedia({ colorScheme: scheme });
-      for (const width of [1280, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        for (const name of ["overview", "about"]) {
-          await page.goto(`${base}?page=${name}`);
-          await page.locator("#root h1").first().waitFor({ timeout: START });
-          if (name === "about") await page.getByText("Diagnostics as JSON").waitFor({ timeout: 120000 });
-          await shoot(page, path.join(opt.shots, `${name}_${scheme}_${width}.png`));
-        }
-      }
-      if (scheme === "dark") {
-        const background = await page.evaluate(
-          () => getComputedStyle(document.querySelector('[data-testid="stApp"]')).backgroundColor,
-        );
-        check("the dark theme of the app is used", background === "rgb(25, 25, 25)", background);
-      }
-    }
-    console.log(`note  screenshots in ${opt.shots}`);
-  }
-
-  // 8. nothing went wrong on the way, and nothing was asked from another host
-  const allowed = new Set([new URL(base).host, CDN]);
-  const others = [...seen.hosts].filter((h) => !allowed.has(h));
-  check("requests go to the site and to the package CDN only", others.length === 0, others.join(", "));
-  check("no request failed", seen.bad.length === 0, seen.bad.slice(0, 5).join(" | "));
-  check("no error in the browser console", seen.errors.length === 0, seen.errors.slice(0, 5).join(" | "));
-} catch (error) {
-  check("the test ran to its end", false, String(error).slice(0, 500));
-} finally {
-  if (browser) await browser.close();
-  if (server) server.child.kill();
 }
-
-console.log(failures.length ? `\n${failures.length} check(s) failed` : "\nall checks passed");
-process.exit(failures.length ? 1 : 0);

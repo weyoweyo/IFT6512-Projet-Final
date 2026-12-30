@@ -35,8 +35,9 @@ SECTIONS = (
 )
 
 BUILDING = (
-    "This site is being built, one section at a time. Today it holds this page and the About page, "
-    "whose Diagnostics block shows that the research code of the study runs unchanged where you are."
+    "This site is being built, one section at a time. Today the Results section holds its first four "
+    "pages: the scoreboard, performance, costs and trading, risk and limits. The method pages and the lab "
+    "come next. The About page shows that the research code of the study runs unchanged where you are."
 )
 
 
