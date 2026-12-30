@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-from . import about, links
+from ..content.language import t
+from . import about, links, switch
 from .lab import backtest as backtest_lab
 from .lab import decision, variants
 from .results import algorithms, books, costs, performance, reliability, risk, scoreboard, stochastic
@@ -71,11 +72,13 @@ PAGES = (
 
 def navigation():
     """Build the menu, follow a deep link if there is one, and return the page to run."""
-    built = {p.path: st.Page(p.render, title=p.title, url_path=p.path, default=p.default) for p in PAGES}
+    switch.settle()
+    built = {p.path: st.Page(p.render, title=t(p.title), url_path=p.path, default=p.default) for p in PAGES}
     links.remember(built)
-    menu = {s: [built[p.path] for p in PAGES if p.section == s] for s in SECTIONS}
-    current = st.navigation({s: pages for s, pages in menu.items() if pages}, expanded=True)
+    menu = {t(s): [built[p.path] for p in PAGES if p.section == s] for s in SECTIONS}
+    current = st.navigation(menu, expanded=True)
     _follow_deep_link(built)
+    switch.follow(current)
     return current
 
 

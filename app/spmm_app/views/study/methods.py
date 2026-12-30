@@ -10,6 +10,7 @@ import streamlit as st
 from ...charts import figures, lessons
 from ...content.cards import CARDS, PARTS, TITLES, Card
 from ...content.formulas import AFTER, TODAY, aligned
+from ...content.language import day, known, t
 from ...content.methods import METHODS, NAMES, full_name
 from ...services import cards, decisions
 from ...services import results as saved
@@ -72,29 +73,36 @@ def render() -> None:
     page = _with(page, {"n_cc": cards.facts(page.results, "CC")["n_cc"]})
     rows = []
     for m in METHODS:
-        does, sees, dislikes = (page.written(t) for t in SEES[m])
+        does, sees, dislikes = (page.written(text) for text in SEES[m])
         rows.append(
-            (f"**{m}**  \n{NAMES[m]}", does, f"*Sees next week as* {sees}.  \n*Dislikes risk:* {dislikes}.")
+            (
+                f"**{m}**  \n{known(NAMES[m])}",
+                does,
+                t(
+                    "*Sees next week as* {sees}.  \n*Dislikes risk:* {dislikes}.",
+                    sees=sees,
+                    dislikes=dislikes,
+                ),
+            )
         )
     parts.boxes(rows, (3, 4, 5))
-    with st.expander("What all the models share: notation and today's constraints"):
+    with st.expander(t("What all the models share: notation and today's constraints")):
         _shared(page)
 
     st.divider()
     first = st.segmented_control(
-        "Method", METHODS, default="SP", required=True, key="method", bind=show.BIND, width="stretch"
+        t("Method"), METHODS, default="SP", required=True, **show.linked("method"), width="stretch"
     )
     row = st.container(horizontal=True, gap="medium", vertical_alignment="bottom")
     with row:
         date = parts.week(page.results)
         others = [m for m in METHODS if m != first]
         second = st.selectbox(
-            "Compare with",
+            t("Compare with"),
             others,
             index=None,
-            placeholder="another method",
-            key="with",
-            bind=show.BIND,
+            placeholder=t("another method"),
+            **show.linked("with"),
             width=230,
         )
     if second is None:
@@ -108,15 +116,15 @@ def _with(page: parts.Page, more: dict[str, str]) -> parts.Page:
 
 
 def _shared(page: parts.Page) -> None:
-    st.markdown("Positions, trades and costs are shares of today's NAV, which is set to 1.")
+    st.markdown(t("Positions, trades and costs are shares of today's NAV, which is set to 1."))
     parts.table(("Symbol", "Meaning"), SHARED_SYMBOLS)
-    st.markdown("##### Today's constraints")
+    st.markdown(t("##### Today's constraints"))
     st.latex(aligned(TODAY.lines))
     page.say(
         "The new book is the old one plus the trades. It respects the 24 limits (or pays the penalty $M_0$ "
         "= «M0» on what is still too much), the largest position and the largest trade."
     )
-    st.markdown("##### The fund one week later, before any new trade")
+    st.markdown(t("##### The fund one week later, before any new trade"))
     st.latex(aligned(AFTER.lines))
     page.say(
         "Positions move with their returns ($\\circ$ is the product entry by entry), and so does the NAV. "
@@ -129,10 +137,10 @@ def _shared(page: parts.Page) -> None:
 def _card(page: parts.Page, method: str, date: str) -> None:
     card = _written(page, method)
     st.header(full_name(method), anchor="card")
-    links = " · ".join(f"[{i}. {TITLES[p]}](#{_anchor(p)})" for i, p in enumerate(PARTS, 1))
+    links = " · ".join(f"[{i}. {t(TITLES[p])}](#{_anchor(p)})" for i, p in enumerate(PARTS, 1))
     st.caption(links)
     for i, part in enumerate(PARTS, 1):
-        st.subheader(f"{i}. {TITLES[part]}", anchor=_anchor(part))
+        st.subheader(f"{i}. {t(TITLES[part])}", anchor=_anchor(part))
         _draw(page, method, card, part, date, "")
 
 
@@ -141,7 +149,7 @@ def _side_by_side(page: parts.Page, first: str, second: str, date: str) -> None:
     for cell, (method, _) in zip(st.columns(2, gap="large"), both, strict=True):
         cell.header(full_name(method))
     for i, part in enumerate(PARTS, 1):
-        st.subheader(f"{i}. {TITLES[part]}", anchor=_anchor(part))
+        st.subheader(f"{i}. {t(TITLES[part])}", anchor=_anchor(part))
         for cell, (method, card) in zip(st.columns(2, gap="large"), both, strict=True):
             with cell:
                 st.caption(f"**{method}**")
@@ -189,36 +197,60 @@ def _objective(o, stacked: bool) -> None:
     if o.before:
         st.markdown(o.before)
     st.latex(aligned(o.lines))
-    st.markdown("**How to read it, term by term**")
+    st.markdown(t("**How to read it, term by term**"))
     parts.readings(o.terms, stacked)
 
 
 def _solved(s) -> None:
     rows = [("Class of problem", s.kind), ("Solver", s.solver)]
     if s.variables:
-        kinds = f" ({s.integers} of them binary)" if s.integers else ""
-        about = "about " if s.integers else ""  # the constants that are not needed vary with the week
-        rows.append(("Size", f"{s.variables:,} variables{kinds}, {about}{s.constraints:,} constraints"))
+        # the constants that are not needed vary with the week
+        kinds = t(" ({integers} of them binary)", integers=s.integers) if s.integers else ""
+        about = t("about ") if s.integers else ""
+        rows.append(
+            (
+                "Size",
+                t(
+                    "{variables:,} variables{kinds}, {about}{constraints:,} constraints",
+                    variables=s.variables,
+                    kinds=kinds,
+                    about=about,
+                    constraints=s.constraints,
+                ),
+            )
+        )
     parts.table(("What", "At the frozen settings"), rows)
     st.markdown(s.point)
 
 
 def _settings(rows) -> None:
     for s in rows:
-        tried = "" if s.tried == "none" else f"Tried: {s.tried}. "
-        st.markdown(f"- **{s.name}**. {tried}Used: **{s.chosen}**. {s.why}")
+        tried = "" if s.tried == known("none") else t("Tried: {tried}. ", tried=s.tried)
+        st.markdown(
+            t(
+                "- **{name}**. {tried}Used: **{chosen}**. {why}",
+                name=s.name,
+                tried=tried,
+                chosen=s.chosen,
+                why=s.why,
+            )
+        )
 
 
 def _judged(j) -> None:
-    st.markdown("**Strengths**\n" + "\n".join(f"- {t}" for t in j.strengths))
-    st.markdown("**Weaknesses**\n" + "\n".join(f"- {t}" for t in j.weaknesses))
-    st.markdown("**Compare it with**\n" + "\n".join(f"- **{t.method}**. {t.measures}" for t in j.twins))
+    st.markdown(t("**Strengths**") + "\n" + "\n".join(f"- {line}" for line in j.strengths))
+    st.markdown(t("**Weaknesses**") + "\n" + "\n".join(f"- {line}" for line in j.weaknesses))
+    st.markdown(
+        t("**Compare it with**")
+        + "\n"
+        + "\n".join(t("- **{method}**. {text}", method=w.method, text=w.measures) for w in j.twins)
+    )
 
 
-def _theory(t) -> None:
-    st.markdown(t.text)
-    st.markdown("**In the code of the study**")
-    parts.code_list(t.code)
+def _theory(theory) -> None:
+    st.markdown(theory.text)
+    st.markdown(t("**In the code of the study**"))
+    parts.code_list(theory.code)
 
 
 DRAW: dict[str, Callable] = {
@@ -241,7 +273,7 @@ def _measures(page: parts.Page, method: str) -> None:
         values = [
             sum(r[c] for c in cards.COSTS) / 1e4 if column == "costs" else r[column] for r in runs.values()
         ]
-        rows.append((name, *(write(float(v)) for v in values)))
+        rows.append((t(name), *(write(float(v)) for v in values)))
     parts.table(("Measure", "Validation 2013–2019", "Test 2020–2026"), rows)
     st.caption(
         page.written("Cash earned «cash_v» and «cash_t» per year. The Scoreboard compares the seven methods.")
@@ -251,11 +283,19 @@ def _measures(page: parts.Page, method: str) -> None:
 def _decision(page: parts.Page, method: str, date: str, look: str, key: str) -> None:
     e = decisions.explain(page.results, date, method)
     before, after = e.leverage
-    day = pd.Timestamp(date)
     st.markdown(
-        f"**{day.day} {day:%B %Y}**, a {e.kind} date (VIX {e.vix:.1f}). The fund held "
-        f"\\${e.nav / 1e6:,.1f} million. Leverage: {number(before, 2)} before the decision, "
-        f"{number(after, 2)} after it; the limit is 4. {look}"
+        t(
+            "**{date}**, a {kind} date (VIX {vix:.1f}). The fund held \\${nav:,.1f} "
+            "million. Leverage: {before} before the decision, {after} after it; the limit is 4. "
+            "{look}",
+            date=day(pd.Timestamp(date)),
+            kind=e.kind,
+            vix=e.vix,
+            nav=e.nav / 1e6,
+            before=number(before, 2),
+            after=number(after, 2),
+            look=look,
+        )
     )
     if e.advice is not None:
         _advice(e)
@@ -296,21 +336,24 @@ def _decision(page: parts.Page, method: str, date: str, look: str, key: str) -> 
     level = 0.95
     var, cvar = decisions.tail(e.loss, level)
     broken = int(e.broken.sum())
-    many = f"{broken} of them break" if broken != 1 else "one of them breaks"
     show.figure(
         lessons.scenario_losses(
             e.loss, e.broken, page.p, marks=[figures.Line(var, "VaR 95%:"), figures.Line(cvar, "CVaR 95%:")]
         ),
         f"decision_loss{key}",
-        f"What next week may bring: {len(e.loss)} scenarios",
-        f"The loss of the new book in each scenario of that week, today's costs included; {many} a limit "
-        "before any forced trade.",
+        t("What next week may bring: {count} scenarios", count=len(e.loss)),
+        t(
+            "The loss of the new book in each scenario of that week, today's costs included; {en_many} "
+            "a limit before any forced trade.",
+            broken=broken,
+            en_many="one of them breaks" if broken == 1 else f"{broken} of them break",
+        ),
     )
     links.to("decision", "Solve this week yourself", {"week": f"{date} {e.kind}", "solve": method})
 
 
 def _advice(e: decisions.Explained) -> None:
-    st.markdown("**The advice of the tree**")
+    st.markdown(t("**The advice of the tree**"))
     rows = [(r.sleeve, number(r.money, 2), number(r.weight, 2)) for r in e.advice.itertuples()]
     parts.table(("Sleeve", "Money, multiples of the NAV", "Weight in the forecast"), rows)
-    st.markdown(f"The leverage cap that follows from it is **{number(e.cap, 2)}**.")
+    st.markdown(t("The leverage cap that follows from it is **{cap}**.", cap=number(e.cap, 2)))

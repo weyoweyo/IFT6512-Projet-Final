@@ -5,16 +5,17 @@ from __future__ import annotations
 import streamlit as st
 
 from ...charts import figures
+from ...content.language import t
 from ...services import results as saved
 from . import parts
 
 
 def render() -> None:
-    st.title("Costs and trading")
-    st.markdown("How much does each method trade, and what is left after the costs?")
+    st.title(t("Costs and trading"))
+    st.markdown(t("How much does each method trade, and what is left after the costs?"))
     c = parts.controls()
 
-    st.subheader("From gross to net")
+    st.subheader(t("From gross to net"))
     method = parts.one_method("method")
     fig = figures.steps(
         saved.bridge(c.results, c.period, method),
@@ -25,7 +26,7 @@ def render() -> None:
     parts.figure(
         fig,
         f"bridge_{method}_{c.period}",
-        f"Where the gain of {method} goes",
+        t("Where the gain of {method} goes", method=method),
         "Gains in dollars divided by the mean NAV, per year (100 basis points = 1%). This is an average "
         "and not a compounded return, so it differs from the return of the scoreboard.",
     )
@@ -50,7 +51,7 @@ def render() -> None:
         "The roll is the cost of moving a futures position to the next contract.",
     )
 
-    st.subheader("Over time")
+    st.subheader(t("Over time"))
     turnover = figures.lines(
         saved.rolling_turnover(c.results, c.period, c.methods),
         "value",

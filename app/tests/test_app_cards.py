@@ -14,6 +14,7 @@ import pytest
 import yaml
 from lab import RESULTS, STORE
 
+from spmm_app import content
 from spmm_app.content.cards import CARDS, PARTS, TITLES
 from spmm_app.content.cards.card import Code
 from spmm_app.content.methods import METHODS
@@ -259,7 +260,8 @@ def test_the_workflow_page_names_scripts_and_commands_that_exist() -> None:
                 numbers = list(range(numbers[0], numbers[1] + 1))
             assert all(any(s.startswith(f"{n}_") for s in scripts) for n in numbers), named
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    commands = re.search(r"```bash\n(.*?)```", workflow.REPEAT, re.DOTALL)[1].strip().splitlines()
+    repeat = workflow.REPEAT.replace("«repository»", content.REPOSITORY_URL)
+    commands = re.search(r"```bash\n(.*?)```", repeat, re.DOTALL)[1].strip().splitlines()
     assert len(commands) == 5
     for line in commands:
         assert line in readme, line

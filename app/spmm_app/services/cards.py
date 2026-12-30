@@ -6,12 +6,14 @@ Results come from the bundle; the fixed parameters from ``content/setup.py``. No
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 
 import numpy as np
 import pandas as pd
 
 from ..content import setup
+from ..content.cards.card import Code
+from ..content.language import known
 from ..content.methods import METHODS
 from ..ports import Results
 from . import books, experiments, reliability
@@ -187,9 +189,11 @@ EXTRA: Mapping[str, Callable[[Results], dict[str, str]]] = {
 def written(part, values: Mapping[str, str], references: References):
     """The same part of a card with its numbers and its citations written out."""
     if isinstance(part, str):
-        return displayed(references.cite(fill(part, values)))
+        return displayed(references.cite(fill(known(part), values)))
     if isinstance(part, tuple):
         return tuple(written(p, values, references) for p in part)
+    if isinstance(part, Code):  # the names of a function and of a file are no words
+        return replace(part, what=known(part.what))
     if is_dataclass(part):
         return type(part)(
             **{f.name: written(getattr(part, f.name), values, references) for f in fields(part)}

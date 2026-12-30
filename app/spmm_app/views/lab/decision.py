@@ -12,7 +12,8 @@ from ...charts import figures, lessons
 from ...charts import lab as drawn
 from ...charts.palette import Palette, palette
 from ...content import lab as said
-from ...content.methods import METHODS, full_name
+from ...content.language import clauses, day, known, listed, t
+from ...content.methods import METHODS
 from ...ports import CASH, STUDY, Information, PortError, Results
 from ...services import decisions, lab
 from ...services.replay import SAME
@@ -45,22 +46,22 @@ SUMMARY = {
 
 def render() -> None:
     results = wiring.results()
-    st.title("Decision lab")
-    st.markdown(said.QUESTION)
-    st.badge(said.EXPLORATION, color="orange", icon=":material/science:")
-    st.caption(said.CAREFUL)
+    st.title(t("Decision lab"))
+    st.markdown(t(said.QUESTION))
+    st.badge(t(said.EXPLORATION), color="orange", icon=":material/science:")
+    st.caption(t(said.CAREFUL))
     _examples()
     _form(results)
     choice = st.session_state.get(CHOICE)
     if choice is None:
-        st.info("Press **Solve**, or one of the examples above.")
+        st.info(t("Press **Solve**, or one of the examples above."))
         return
     waits = st.container()  # the message of a solve, above the books that are already there
     st.divider()
     _head(results, choice)
     solved, failed, missing = _answers(choice)
     for method, why in failed.items():
-        st.error(f"{method}: {why}")
+        st.error(t("{method}: {fault}", method=method, fault=why))
     if solved:
         with show.about(controls.about(f"week of {choice.date}", choice.changes, choice.nav)):
             _show(results, choice, solved)
@@ -70,10 +71,10 @@ def render() -> None:
 
 # ------------------------------------------------------------------------------ what is asked
 def _examples() -> None:
-    st.markdown("**Examples.** One click fills the form and solves it.")
+    st.markdown(t("**Examples.** One click fills the form and solves it."))
     with st.container(horizontal=True, gap="small"):
         for e in said.EXAMPLES:
-            st.button(e.name, on_click=_fill, args=(e,), help=e.look, key=f"example_{e.name}")
+            st.button(t(e.name), on_click=_fill, args=(e,), help=t(e.look), key=f"example_{e.name}")
 
 
 def _fill(example: said.Example) -> None:
@@ -91,7 +92,7 @@ def _fill(example: said.Example) -> None:
 def _form(results: Results) -> None:
     port = controls.engine()
     every = port.every_week() and st.toggle(
-        "All 365 weeks of 2013–2019 (the market data are on this machine)", key="every", bind=show.BIND
+        t("All 365 weeks of 2013–2019 (the market data are on this machine)"), **show.linked("every")
     )
     if every:
         weeks = lab.days(port.dates(), results)
@@ -102,24 +103,34 @@ def _form(results: Results) -> None:
     with st.form("lab", border=True):
         a, b, c = st.columns(3)
         first = list(weeks.date).index(FIRST_WEEK)
-        week = a.selectbox("Week", weeks.label, index=first, key="week", bind=show.BIND, help=said.WEEK)
-        start = b.selectbox("Starting book", STARTS, key="start", bind=show.BIND, help=said.START)
-        size = c.selectbox("Fund size", controls.SIZES, key="size", bind=show.BIND, help=said.SIZE)
+        week = a.selectbox(
+            t("Week"),
+            weeks.label,
+            index=first,
+            format_func=known,
+            **show.linked("week"),
+            help=t(said.WEEK),
+        )
+        start = b.selectbox(
+            t("Starting book"), STARTS, format_func=t, **show.linked("start"), help=t(said.START)
+        )
+        size = c.selectbox(
+            t("Fund size"), controls.SIZES, format_func=known, **show.linked("size"), help=t(said.SIZE)
+        )
         methods = st.pills(
-            "Methods",
+            t("Methods"),
             METHODS,
             selection_mode="multi",
             default=said.EXAMPLES[0].methods,
-            key="solve",
-            bind=show.BIND,
-            help=said.METHODS,
+            **show.linked("solve"),
+            help=t(said.METHODS),
         )
         values = controls.settings(v)
-        pressed = st.form_submit_button("Solve", type="primary", icon=":material/play_arrow:")
+        pressed = st.form_submit_button(t("Solve"), type="primary", icon=":material/play_arrow:")
     if not (pressed or st.session_state.pop(GO, False)):
         return
     if not methods:
-        st.warning("Choose at least one method.")
+        st.warning(t("Choose at least one method."))
         return
     chosen = weeks[weeks.label == week].iloc[0]
     begin = STARTS[start]
@@ -177,7 +188,7 @@ def _solve(results: Results, choice: lab.Choice, missing: list[str], waits) -> N
 def _message(batch: list[str], fast: list[str]) -> str:
     if fast:
         first = "" if st.session_state.get(BOOKS) else " The first time, the solvers are loaded too."
-        return f"Solving {', '.join(batch)}…{first}"
+        return t("Solving {methods}…{first}", methods=listed(batch), first=first)
     if runtime.current().in_browser:
         return (
             "Solving CC with Form A, an integer program: 10 to 60 seconds in a browser. The page does not "
@@ -196,13 +207,13 @@ def _study_book(results: Results, choice: lab.Choice, method: str):
 # ------------------------------------------------------------------------------ the answer
 def _head(results: Results, choice: lab.Choice) -> None:
     """The week, the start, and every setting that differs from the study."""
-    day = pd.Timestamp(choice.date)
-    start = "Each method starts from its own book in the study" if choice.start == STUDY else "Start: cash"
+    start = t("Each method starts from its own book in the study" if choice.start == STUDY else "Start: cash")
     if choice.date not in set(decisions.dates(results).date):
-        start += ", because the study's own books are stored for its 24 dates only"
-    size = "" if choice.nav is None else f"; the fund holds \\{controls.size_name(choice.nav)}"
-    st.subheader(f"{day.day} {day:%B %Y}", anchor="answer")
-    st.markdown(f"{start}{size}. {controls.changed(results, choice.changes, lab.unused(choice))}")
+        start += t(", because the study's own books are stored for its 24 dates only")
+    size = "" if choice.nav is None else t("; the fund holds \\{size}", size=controls.size_name(choice.nav))
+    changed = controls.changed(results, choice.changes, lab.unused(choice))
+    st.subheader(day(pd.Timestamp(choice.date)), anchor="answer")
+    st.markdown(t("{start}{size}. {changed}", start=start, size=size, changed=changed))
 
 
 def _show(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved]) -> None:
@@ -216,15 +227,24 @@ def _show(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved]) -
     empty = [m for m, s in solved.items() if (abs(s.decision.book) < decisions.SMALL).all()]
     if empty:
         st.info(
-            f"{', '.join(empty)} hold{'s' if len(empty) == 1 else ''} nothing this week: with these "
-            "settings no position is worth its cost and its risk to the model."
+            t(
+                "{methods} {en_hold} nothing this week: with these settings no position is worth its "
+                "cost and its risk to the model.",
+                methods=listed(empty),
+                en_hold="holds" if len(empty) == 1 else "hold",
+            )
         )
     if VIEW in st.session_state:  # asked by an example; the control itself is forgotten during a wait
         st.session_state["show"] = st.session_state.pop(VIEW)
     view = st.segmented_control(
-        "Show", list(VIEWS), default="Books", required=True, key="show", bind=show.BIND
+        t("Show"),
+        list(VIEWS),
+        default="Books",
+        format_func=t,
+        required=True,
+        **show.linked("show"),
     )
-    st.caption(said.VIEWS[view])
+    st.caption(t(said.VIEWS[view]))
     VIEWS[view](results, choice, solved, palette(show.dark()))
     links.to("methods", "How each method works")
 
@@ -232,24 +252,36 @@ def _show(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved]) -
 def _check(choice: lab.Choice, solved: dict[str, lab.Solved]) -> None:
     """With the settings of the study, the books must be those of the study. Only CC may differ, and
     only when its book is as good: its search stops within a small distance of the optimum."""
-    known = {m: s for m, s in solved.items() if s.study is not None}
-    if not choice.as_in_the_study or not known:
+    stored = {m: s for m, s in solved.items() if s.study is not None}
+    if not choice.as_in_the_study or not stored:
         return
-    gaps = {m: float(abs(s.decision.book - s.study).max()) for m, s in known.items()}
+    gaps = {m: float(abs(s.decision.book - s.study).max()) for m, s in stored.items()}
     other, top = [m for m, gap in gaps.items() if gap > SAME], max(gaps.values())
     if not other:
         st.success(
-            "These are the books that the study saved: "
-            + (f"no position differs by more than {top:.0e} of NAV." if top else "no position differs."),
+            t(
+                "These are the books that the study saved: no position differs by more than "
+                "{gap:.0e} of NAV.",
+                gap=top,
+            )
+            if top
+            else t("These are the books that the study saved: no position differs."),
             icon=":material/check:",
         )
     elif other == ["CC"] and lab.as_good(solved["CC"]):
         st.info(
-            "The book of CC differs a little from the saved one. Its search stops at any book within "
-            "0.01 bp of the smallest cost, and another processor can stop at a neighbour."
+            t(
+                "The book of CC differs a little from the saved one. Its search stops at any book within "
+                "0.01 bp of the smallest cost, and another processor can stop at a neighbour."
+            )
         )
     else:
-        st.error(f"The book of {', '.join(other)} is not the one that the study saved: do not trust the lab.")
+        st.error(
+            t(
+                "The book of {methods} is not the one that the study saved: do not trust the lab.",
+                methods=listed(other),
+            )
+        )
 
 
 def _one(solved: Mapping[str, lab.Solved]) -> str:
@@ -257,15 +289,15 @@ def _one(solved: Mapping[str, lab.Solved]) -> str:
     options = list(solved)
     if st.session_state.get("of") not in options:
         st.session_state.pop("of", None)
-    code = st.segmented_control("Method", options, default=options[-1], required=True, key="of")
-    st.caption(full_name(code) + ".")
+    code = st.segmented_control(t("Method"), options, default=options[-1], required=True, key="of")
+    show.name(code)
     return code
 
 
 def _books(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], p: Palette) -> None:
     data = lab.books(solved, results)
     if data.empty:
-        st.info("No method holds a position.")
+        st.info(t("No method holds a position."))
         return
     fig = figures.heat(
         data,
@@ -291,7 +323,7 @@ def _books(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], 
 def _limits(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], p: Palette) -> None:
     data = lab.limits(solved, results)
     if data.empty:
-        st.info("No method holds a position, so no limit is used.")
+        st.info(t("No method holds a position, so no limit is used."))
         return
     fig = figures.heat(
         data,
@@ -312,15 +344,23 @@ def _limits(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved],
         "100% is the limit. Limits that no book uses are left out.",
     )
     rows = [(m, *lab.at_a_cap(s)) for m, s in solved.items()]
-    said_so = "; ".join(f"**{m}** {t} trades and {x} positions" for m, t, x in rows)
-    st.markdown(f"Each instrument also has a largest trade and a largest position. At that limit: {said_so}.")
+    counts = clauses(
+        t("**{method}** {trades} trades and {positions} positions", method=m, trades=a, positions=b)
+        for m, a, b in rows
+    )
+    st.markdown(
+        t(
+            "Each instrument also has a largest trade and a largest position. At that limit: {counts}.",
+            counts=counts,
+        )
+    )
 
 
 def _trades(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], p: Palette) -> None:
     code = _one(solved)
     data = lab.trades(solved[code], results)
     if data.empty:
-        st.info(f"{code} held nothing and trades nothing.")
+        st.info(t("{code} held nothing and trades nothing.", code=code))
         return
     show.figure(
         lessons.book(data[["ticker", "class", "before", "after", "trade"]], code, p),
@@ -328,7 +368,7 @@ def _trades(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved],
         "From the starting book to the new one",
         "Diamond: the position held. Dot: the position chosen. The line between them is the trade.",
     )
-    st.markdown("##### The orders")
+    st.markdown(t("##### The orders"))
     show.table(
         data.sort_values("of_cap", ascending=False, kind="stable"),
         "lab_orders",
@@ -360,24 +400,35 @@ def _scenarios(results: Results, choice: lab.Choice, solved: dict[str, lab.Solve
     show.figure(
         drawn.outcomes(lab.outcomes(solved), tails, p),
         "lab_outcomes",
-        f"Next week in {choice.n} scenarios",
-        "One stroke per scenario. The loss includes today's costs and the cheapest forced trades after a "
-        f"broken limit. The CVaR is the mean of the {percent(1 - beta, 0)} largest losses. Every book is "
-        "judged with the forecast of the fund"
-        + (", SP-MS too, whose own model believes other sleeve weights." if "SP-MS" in solved else "."),
+        t("Next week in {count} scenarios", count=choice.n),
+        t(
+            "One stroke per scenario. The loss includes today's costs and the cheapest forced trades "
+            "after a broken limit. The CVaR is the mean of the {tail} largest losses. Every book is "
+            "judged with the forecast of the fund{sp_ms}.",
+            tail=percent(1 - beta, 0),
+            sp_ms=", SP-MS too, whose own model believes other sleeve weights" if "SP-MS" in solved else "",
+        ),
     )
     code = _one(solved)
     s, row = solved[code], tails.set_index("method").loc[code]
-    marks = [figures.Line(row["var"], f"VaR {level}:"), figures.Line(row["cvar"], f"CVaR {level}:")]
+    marks = [
+        figures.Line(row["var"], t("VaR {level}:", level=level)),
+        figures.Line(row["cvar"], t("CVaR {level}:", level=level)),
+    ]
     if (abs(s.decision.book) < decisions.SMALL).all():
-        st.info(f"{code} holds nothing: every scenario gives the same result.")
+        st.info(t("{code} holds nothing: every scenario gives the same result.", code=code))
         return
     show.figure(
         lessons.scenario_losses(s.judged.loss, s.judged.broken, p, marks=marks),
         "lab_losses",
-        f"The losses of {code}",
-        f"{int(s.judged.broken.sum())} of {choice.n} scenarios break a limit before any forced trade; "
-        f"in {int(s.judged.stuck.sum())} a limit stays broken after the trades.",
+        t("The losses of {code}", code=code),
+        t(
+            "{broken} of {count} scenarios break a limit before any forced trade; in {stuck} a limit "
+            "stays broken after the trades.",
+            broken=int(s.judged.broken.sum()),
+            count=choice.n,
+            stuck=int(s.judged.stuck.sum()),
+        ),
     )
 
 
@@ -387,13 +438,16 @@ def _model(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], 
     advice = lab.advice(s)
     if advice is not None:
         table, cap = advice
-        st.markdown("##### The advice of the tree")
-        lines = ["| Sleeve | Money, multiples of the NAV | Weight in the forecast |", "|---|---|---|"]
-        lines += [
-            f"| {r.sleeve} | {number(r.money, 2)} | {number(r.weight, 2)} |" for r in table.itertuples()
-        ]
-        st.markdown("\n".join(lines))
-        st.markdown(f"The leverage limit that follows from it is **{number(cap, 2)}**. {said.TREE_COSTS}")
+        st.markdown(t("##### The advice of the tree"))
+        rows = [(r.sleeve, number(r.money, 2), number(r.weight, 2)) for r in table.itertuples()]
+        show.words(("Sleeve", "Money, multiples of the NAV", "Weight in the forecast"), rows)
+        st.markdown(
+            t(
+                "The leverage limit that follows from it is **{cap}**. {costs}",
+                cap=number(cap, 2),
+                costs=said.TREE_COSTS,
+            )
+        )
     show.figure(
         figures.steps(
             lab.worth(s), p, title="basis points of NAV", label="Value, bp", fmt="+,.2f", tip="+,.1f"
@@ -404,9 +458,8 @@ def _model(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], 
         if code != "B1"
         else "B1 minimizes nothing: this is what its trades look like with the forecast of the fund.",
     )
-    st.markdown("##### What the solver reports")
-    rows = [f"| {name} | {value} |" for name, value in lab.reported(s)]
-    st.markdown("\n".join(["| What | Value |", "|---|---|", *rows]))
+    st.markdown(t("##### What the solver reports"))
+    show.words(("What", "Value"), lab.reported(s))
 
 
 def _information(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved], p: Palette) -> None:
@@ -414,59 +467,84 @@ def _information(results: Results, choice: lab.Choice, solved: dict[str, lab.Sol
     key = "lab_information_" + request.key(controls.engine().frozen().code_version)
     state = st.session_state
     st.markdown(
-        "Three books for the same scenarios. **B2** plans for their average, **SP** for all of them, and "
-        "the third is chosen as if the scenario of next week were already known. SP is the reference, from "
-        + ("the book that SP held in the study." if choice.start == STUDY else "cash.")
+        t(
+            "Three books for the same scenarios. **B2** plans for their average, **SP** for all of them, "
+            "and the third is chosen as if the scenario of next week were already known. SP is the "
+            "reference, from {start}.",
+            start="the book that SP held in the study" if choice.start == STUDY else "cash",
+        )
     )
     if key not in state:
-        if not st.button(f"Compute (about {choice.n} small linear programs)", key="lab_information"):
+        if not st.button(
+            t("Compute (about {count} small linear programs)", count=choice.n), key="lab_information"
+        ):
             return
         state[key] = "asked"
     if state[key] == "asked":
-        frame.announce(f"{key}_shown", f"Solving one linear program for each of {choice.n} scenarios…")
+        frame.announce(
+            f"{key}_shown", t("Solving one linear program for each of {count} scenarios…", count=choice.n)
+        )
         try:
             state[key] = controls.engine().information(request)
         except PortError as exc:
             for name in (key, f"{key}_shown"):
                 state.pop(name, None)  # or every later run of the page would fail in the same way
-            st.error(f"The value of information cannot be computed: {exc}.")
-            st.button("Try again", on_click=state.update, args=({key: "asked"},))
+            st.error(t("The value of information cannot be computed: {fault}.", fault=str(exc)))
+            st.button(t("Try again"), on_click=state.update, args=({key: "asked"},))
             return
     _worth_knowing(state[key])
 
 
 def _worth_knowing(i: Information) -> None:
     with st.container(horizontal=True, gap="large"):
-        st.metric("VSS", f"{number(i.vss, 2)} bp", width="content", help="Value of the stochastic solution")
+        st.metric(
+            "VSS",
+            f"{number(i.vss, 2)} bp",
+            width="content",
+            help=t("Value of the stochastic solution"),
+        )
         if i.vss_lam is not None:
             st.metric(
-                f"VSS with λ = {plain(i.lam)}",
+                t("VSS with λ = {lam}", lam=plain(i.lam)),
                 f"{number(i.vss_lam, 2)} bp",
                 width="content",
-                help="The same, when large losses have a price in the objective",
+                help=t("The same, when large losses have a price in the objective"),
             )
         st.metric(
-            "EVPI", f"{number(i.evpi, 0)} bp", width="content", help="Expected value of perfect information"
+            "EVPI",
+            f"{number(i.evpi, 0)} bp",
+            width="content",
+            help=t("Expected value of perfect information"),
         )
     rows = (
         ("B2, the book of the average scenario (EEV)", i.eev),
         ("SP, one book for all scenarios (RP)", i.rp),
         ("One book per scenario, if the week were known (WS)", i.ws),
     )
-    lines = [f"| {name} | {number(-value, 2)} |" for name, value in rows]
-    st.markdown("\n".join(["| Book | Expected gain after costs, bp |", "|---|---|", *lines]))
-    same = "are the same book" if i.distance < 1e-6 else f"differ by {number(i.distance, 2)} of NAV in total"
+    show.words(("Book", "Expected gain after costs, bp"), [(name, number(-value, 2)) for name, value in rows])
+    same = (
+        "are the same book"
+        if i.distance < 1e-6
+        else t("differ by {distance} of NAV in total", distance=number(i.distance, 2))
+    )
     averse = (
-        f" With a price on large losses, the book of B2 is judged by the objective of SP-CVaR: it is "
-        f"{number(i.vss_lam, 2)} bp worse than the book of SP-CVaR, because an average hides the losses."
+        t(
+            " With a price on large losses, the book of B2 is judged by the objective of SP-CVaR: it "
+            "is {vss_lam} bp worse than the book of SP-CVaR, because an average hides the losses.",
+            vss_lam=number(i.vss_lam, 2),
+        )
         if i.vss_lam
         else ""
     )
     st.markdown(
-        f"**How to read it.** The VSS is the gain of SP over B2. This week the books of B2 and SP {same}."
-        f"{averse} The EVPI is the gain of knowing the week over SP. It is large because nobody can choose "
-        "the right side of thirty markets in advance: it measures the uncertainty, not something a better "
-        "model could earn."
+        t(
+            "**How to read it.** The VSS is the gain of SP over B2. This week the books of B2 and SP "
+            "{same}.{averse} The EVPI is the gain of knowing the week over SP. It is large because "
+            "nobody can choose the right side of thirty markets in advance: it measures the "
+            "uncertainty, not something a better model could earn.",
+            same=same,
+            averse=averse,
+        )
     )
     links.to("stochastic", "VSS and EVPI over all weeks", {"experiment": "Value of scenarios"})
 

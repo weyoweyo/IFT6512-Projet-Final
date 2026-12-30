@@ -50,15 +50,15 @@ async function visit(base, scheme, width) {
     await openFromMenu(page, title);
     const fold = page.getByTestId("stSidebarCollapseButton").getByRole("button");
     if (width < 768 && (await fold.count())) await fold.click(); // a phone folds the menu by itself
-    if (title !== "Overview") await heading(page, title).waitFor({ timeout: 60000 });
-    if (title === "About") await page.getByText("Diagnostics as JSON").waitFor({ timeout: 120000 });
+    if (title !== menu[0].trim()) await heading(page, title).waitFor({ timeout: 60000 });
+    if (["About", "关于"].includes(title)) await page.getByText(/JSON/).first().waitFor({ timeout: 120000 });
     await quiet(page);
     // The app scrolls inside its own container: make the window as tall as the page.
     const tall = await page.evaluate(() => document.querySelector('[data-testid="stMain"]').scrollHeight);
     await page.setViewportSize({ width, height: Math.min(Math.max(tall + 40, 900), 9000) });
     await page.waitForTimeout(800);
     if (await page.getByTestId("stException").count()) fault(`${label}: ${title}: an exception is shown`);
-    const name = title.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const name = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "_");
     await page.screenshot({ path: path.join(opt.out, `${name}_${scheme}_${width}.png`) });
   }
   await page.close();

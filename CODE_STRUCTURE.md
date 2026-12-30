@@ -681,9 +681,9 @@ module that knows both sides, gives it the *adapter* that answers. A test checks
 | `bundle.py` | Adapter 1: reads the saved results in `app/bundle/` and checks the hash of each file |
 | `engine/` | Adapter 2, the only door to `spmm`: `stored.py` (24 weeks that can be solved without the market data), `history.py` (the study's engine, where the prepared data are), `weekly.py` (the backtest of `backtest.py`, one week per call), `judge.py` (a book in every scenario, VSS and EVPI), `health.py` (are the code and the solvers those of the study?) |
 | `services/` | No drawing here. `results`, `books`, `experiments`, `reliability`, `variants`: tables of the results pages. `cards`, `quoted`, `lessons`: numbers of the texts and of the teaching figures. `decisions`, `lab`: the decision lab. `job`, `bench`, `session`, `backtests`: the backtest lab (steps, session, ledger, comparison). `statistics`: intervals and corrections |
-| `charts/` | Every figure (Altair), with one colour per method |
-| `content/` | Fixed texts: the seven method cards, the formulas, the texts of the lab |
-| `views/` | One module per page: `study/` (12 pages, and `about.py`), `results/` (8), `lab/` (3). `pages.py` is the menu |
+| `charts/` | Every figure (Altair), with one colour per method. `words.py` translates a finished figure |
+| `content/` | Fixed texts: the seven method cards, the formulas, the texts of the lab. `language.py` and `zh/`: the Chinese version (12.4) |
+| `views/` | One module per page: `study/` (12 pages, and `about.py`), `results/` (8), `lab/` (3). `pages.py` is the menu, `switch.py` the switch between the languages |
 
 ### 12.2 Where to look first
 
@@ -701,7 +701,26 @@ The script compares what it writes with the tables of the report and stops if a 
 history is in it, because Yahoo's terms do not allow publishing them; the script also tries to work returns back from the
 published books, and stops if it can. `app/bundle/lab/` holds the inputs of the 24 weekly decisions of the lab.
 
-### 12.4 Tools and tests
+### 12.4 The two languages
+
+The app is written in English, and an English text is the key of its translation. A page asks for each text with
+`t("…")` (`content/language.py`): an English reader gets the text itself, a Chinese reader the entry of `content/zh/`.
+A sentence with numbers has places for them, `t("{count} of {total}", count=1, total=7)`, because the order of the words
+differs between the languages.
+
+| Case | What is done |
+|---|---|
+| a text of a page | an entry of `content/zh/`, one module per part of the app |
+| a word that comes with the data ("calm", "2013-07-03 calm") | `known(word)`: an entry, or a pattern of `zh/words.py` |
+| a figure | drawn in English, then `charts/words.py` changes the titles, the categories and the tooltips |
+| a control | keeps its English value and only shows the Chinese word, so a switch loses no choice |
+| a file to download | stays in English |
+
+To change a text, change it in both places: when an English text is edited, its Chinese entry no longer has a key, and a test
+names it. `test_app_language.py` checks the entries, `test_app_language_views.py` opens every view in Chinese and looks
+for English that was left, `test_app_language_same.py` compares the numbers and the files of the two languages.
+
+### 12.5 Tools and tests
 
 | Command | What it does |
 |---|---|
@@ -709,7 +728,7 @@ published books, and stops if it can. `app/bundle/lab/` holds the inputs of the 
 | `uv run python app/tools/build_bundle.py` | Writes `app/bundle/` again and prints what changed (needs `results/` and `data/`) |
 | `uv run python app/tools/build_site.py` | Writes the web site into `dist/` |
 | `python3 app/tools/serve_site.py` | Serves `dist/` on the machine in the way GitHub Pages does |
-| `node app/tools/e2e.mjs` | Walks through the site in a real browser (Chrome; `--browser firefox` or `webkit`): 24 pages, a solve, a backtest, a download |
+| `node app/tools/e2e.mjs` | Walks through the site in a real browser (Chrome; `--browser firefox` or `webkit`): 24 pages, a solve, a backtest, a download, the two languages |
 
 The tests are in `app/tests/`. They compare the app with the study: formulas and quoted numbers with
 `reports/main.tex`, saved books solved again from the 24 stored weeks, backtests of the lab with the saved runs. Tests

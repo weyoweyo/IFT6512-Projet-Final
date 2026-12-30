@@ -13,6 +13,7 @@ from ...charts import figures, studies
 from ...charts.palette import Palette, palette
 from ...content import backtest_lab as said
 from ...content import lab as shared
+from ...content.language import day, known, listed, t
 from ...content.methods import METHODS
 from ...ports import Backtests, PortError, Results
 from ...services import backtests, lab
@@ -69,10 +70,10 @@ LEDGER_NAMES = {
 
 def render() -> None:
     results = wiring.results()
-    st.title("Backtest lab")
-    st.markdown(said.QUESTION)
-    st.badge(shared.EXPLORATION, color="orange", icon=":material/science:")
-    st.caption(said.CAREFUL)
+    st.title(t("Backtest lab"))
+    st.markdown(t(said.QUESTION))
+    st.badge(t(shared.EXPLORATION), color="orange", icon=":material/science:")
+    st.caption(t(said.CAREFUL))
     loop = _loop()
     if loop is None:
         return
@@ -80,7 +81,7 @@ def render() -> None:
     _form(results, loop)
     bench = _bench()
     if bench.job is None:
-        st.info("Press **Run**, or one of the examples above.")
+        st.info(t("Press **Run**, or one of the examples above."))
     else:
         st.divider()
         plan = bench.plan
@@ -120,11 +121,11 @@ def _loop() -> Backtests | None:
 
 def _ask_for_the_data() -> None:
     in_browser = runtime.current().in_browser
-    st.markdown(said.NO_HISTORY if in_browser else said.NO_HISTORY_HERE)
-    st.markdown(said.LOCALLY)
+    st.markdown(t(said.NO_HISTORY if in_browser else said.NO_HISTORY_HERE))
+    st.markdown(t(said.LOCALLY))
     st.code(said.COMMAND, language="bash")
-    st.markdown(said.OWN_FILE)
-    st.caption(said.STAYS_IN_BROWSER if in_browser else said.STAYS_ON_SERVER)
+    st.markdown(t(said.OWN_FILE))
+    st.caption(t(said.STAYS_IN_BROWSER if in_browser else said.STAYS_ON_SERVER))
     file = st.file_uploader("panel.parquet", type="parquet", key="panel", max_upload_size=50)
     if file is not None:
         frame.announce(f"panel_{file.file_id}", "Reading your file and rebuilding the signals…")
@@ -132,21 +133,21 @@ def _ask_for_the_data() -> None:
         try:
             theirs.backtests()
         except PortError as exc:
-            st.error(f"This file cannot be used: {exc}.")
+            st.error(t("This file cannot be used: {fault}.", fault=str(exc)))
         else:
             controls.use(theirs)
             st.rerun()
-    st.markdown(said.MEANWHILE)
+    st.markdown(t(said.MEANWHILE))
     links.to("variants", "Saved variants")
     links.to("decision", "Decision lab: one week, with your settings")
 
 
 # ------------------------------------------------------------------------------ what is asked
 def _examples() -> None:
-    st.markdown("**Examples.** One click fills the form and runs it.")
+    st.markdown(t("**Examples.** One click fills the form and runs it."))
     with st.container(horizontal=True, gap="small"):
         for e in said.EXAMPLES:
-            st.button(e.name, on_click=_fill, args=(e,), help=e.look, key=f"backtest_{e.name}")
+            st.button(t(e.name), on_click=_fill, args=(e,), help=t(e.look), key=f"backtest_{e.name}")
 
 
 def _fill(example: said.Example) -> None:
@@ -167,36 +168,42 @@ def _form(results: Results, loop: Backtests) -> None:
     with st.form("backtest", border=True):
         a, b = st.columns([2, 1], gap="large")
         span = a.select_slider(
-            "Months", months, (months[0], months[-1]), key="window", bind=show.BIND, help=said.WINDOW
+            t("Months"), months, (months[0], months[-1]), **show.linked("window"), help=t(said.WINDOW)
         )
         size = b.selectbox(
-            "Fund size at the start", controls.SIZES, key="size", bind=show.BIND, help=said.SIZE
+            t("Fund size at the start"),
+            controls.SIZES,
+            format_func=known,
+            **show.linked("size"),
+            help=t(said.SIZE),
         )
         methods = st.pills(
-            "Methods",
+            t("Methods"),
             METHODS,
             selection_mode="multi",
             default=said.EXAMPLES[0].methods,
-            key="run",
-            bind=show.BIND,
-            help=said.METHODS,
+            **show.linked("run"),
+            help=t(said.METHODS),
         )
         values = controls.settings(v)
-        pressed = st.form_submit_button("Run", type="primary", icon=":material/play_arrow:")
+        pressed = st.form_submit_button(t("Run"), type="primary", icon=":material/play_arrow:")
     if in_browser and "CC" in methods:
-        st.caption(said.FORM_B)
+        st.caption(t(said.FORM_B))
     if not (pressed or st.session_state.pop(GO, False)):
         return
     if not methods:
-        st.warning("Choose at least one method.")
+        st.warning(t("Choose at least one method."))
         return
     plan = backtests.plan(results, weeks, span, methods, controls.SIZES[size], values, in_browser)
     expected = jobs.remaining(jobs.begin(plan.requests, _bench().known), in_browser)
     if in_browser and expected > jobs.LONGEST_IN_BROWSER:
         st.warning(
-            f"This would take about {_time(expected)} in a browser, more than the "
-            f"{_time(jobs.LONGEST_IN_BROWSER)} that this page allows. Choose fewer methods or weeks, or run "
-            "the app on your machine."
+            t(
+                "This would take about {expected} in a browser, more than the {allowed} that this page "
+                "allows. Choose fewer methods or weeks, or run the app on your machine.",
+                expected=_time(expected),
+                allowed=_time(jobs.LONGEST_IN_BROWSER),
+            )
         )
         return
     _keep(benches.start(_bench(), plan, _desk(loop)))
@@ -218,20 +225,26 @@ def _cancel() -> None:
 def _time(seconds: float) -> str:
     if seconds < 90:
         return f"{max(1, round(seconds))} s"
-    return f"{round(seconds / 60)} minutes"
+    return t("{count} minutes", count=round(seconds / 60))
 
 
 # ------------------------------------------------------------------------------ what is shown
 def _show(results: Results, bench: benches.Bench) -> None:
     plan, job = bench.plan, bench.job
-    first = pd.Timestamp(plan.date)
     size = controls.size_name(plan.nav) if plan.nav else "$100M"
-    st.subheader(f"{plan.weeks} weeks from {first.day} {first:%B %Y}", anchor="answer")
+    st.subheader(
+        t("{weeks} weeks from {date}", weeks=plan.weeks, date=day(pd.Timestamp(plan.date))),
+        anchor="answer",
+    )
     st.markdown(
-        f"The fund starts with \\{size} in cash. {controls.changed(results, plan.changes, plan.unused)}"
+        t(
+            "The fund starts with \\{size} in cash. {changed}",
+            size=size,
+            changed=controls.changed(results, plan.changes, plan.unused),
+        )
     )
     if plan.form_b and "CC" in plan.methods:
-        st.caption(said.FORM_B)
+        st.caption(t(said.FORM_B))
     p = palette(show.dark())
     if job.status == jobs.DONE:
         _answer(results, plan, bench.outcomes, p)
@@ -251,22 +264,25 @@ def _show(results: Results, bench: benches.Bench) -> None:
 
 
 def _progress(job: jobs.Job) -> None:
-    done = f"{job.done} of {job.weeks} weekly decisions"
+    done = t("{done} of {weeks} weekly decisions", done=job.done, weeks=job.weeks)
     if job.status == jobs.FAILED:
-        st.error(f"The backtest stopped after {done}. {job.fault}.")
+        st.error(t("The backtest stopped after {done}. {fault}.", done=done, fault=job.fault))
         return
     if job.status == jobs.CANCELLED:
-        st.info(f"Cancelled after {done}. The run keeps its lines in the ledger.")
+        st.info(t("Cancelled after {done}. The run keeps its lines in the ledger.", done=done))
         return
     left = _time(jobs.remaining(job, runtime.current().in_browser))
     paused = job.status == jobs.PAUSED
-    st.progress(job.done / job.weeks, text=f"{done}, about {left} left" + (" (paused)" if paused else ""))
+    st.progress(
+        job.done / job.weeks,
+        text=t("{done}, about {left} left", done=done, left=left) + (t(" (paused)") if paused else ""),
+    )
     with st.container(horizontal=True, gap="small"):
         if paused:
-            st.button("Resume", on_click=_resume, icon=":material/play_arrow:")
+            st.button(t("Resume"), on_click=_resume, icon=":material/play_arrow:")
         else:
-            st.button("Pause", on_click=_pause, icon=":material/pause:")
-        st.button("Cancel", on_click=_cancel, icon=":material/stop:")
+            st.button(t("Pause"), on_click=_pause, icon=":material/pause:")
+        st.button(t("Cancel"), on_click=_cancel, icon=":material/stop:")
 
 
 def _answer(
@@ -276,36 +292,43 @@ def _answer(
     _check(results, plan, outcomes)
     short = weeks <= backtests.ONE_YEAR
     if short:
-        st.badge("Mechanics only", color="gray", icon=":material/build:")
+        st.badge(t("Mechanics only"), color="gray", icon=":material/build:")
         st.markdown(
-            f"In {weeks} complete weeks only a true Sharpe ratio near "
-            f"**{number(stat.smallest_detectable_sharpe(weeks), 1)}** is told from zero in four cases out of "
-            "five, so none is shown. A window this short shows how a method trades, not how good it is."
+            t(
+                "In {weeks} complete weeks only a true Sharpe ratio near "
+                "**{needed}** is told from zero in four cases out of five, so none is shown. A window "
+                "this short shows how a method trades, not how good it is.",
+                weeks=weeks,
+                needed=number(stat.smallest_detectable_sharpe(weeks), 1),
+            )
         )
     table = backtests.summary(outcomes)
     if table.sharpe.isna().all():
         table = table.drop(columns=["sharpe", "interval", "t"])
     unit = "over the window" if short else "per year"
-    st.markdown("##### Return and risk")
-    st.caption(f"Returns and costs {unit}.")
+    st.markdown(t("##### Return and risk"))
+    st.caption(t("Returns and costs {unit}.", unit=unit))
     _table(table.drop(columns="volatility") if short else table, RETURN_AND_RISK, "backtest_return_and_risk")
-    st.markdown("##### Falls")
+    st.markdown(t("##### Falls"))
     _table(table, FALLS, "backtest_falls")
-    st.markdown("##### Trading and limits")
-    st.caption(f"Turnover {unit}.")
+    st.markdown(t("##### Trading and limits"))
+    st.caption(t("Turnover {unit}.", unit=unit))
     _table(table, TRADING_AND_LIMITS, "backtest_trading_and_limits")
     empty = [o.method for o in outcomes if any(backtests.always_empty(m) for m in o.shown.values())]
     if empty:
         st.info(
-            f"{', '.join(empty)}: a book that is empty every week earns the interest on cash, and no ratio."
+            t(
+                "{methods}: a book that is empty every week earns the interest on cash, and no ratio.",
+                methods=listed(empty),
+            )
         )
     compared = [o for o in outcomes if o.luck is not None]
     for o in compared:
         st.markdown(_compared(o))
     if compared:
-        st.caption(said.HOW_TO_READ)
+        st.caption(t(said.HOW_TO_READ))
     _over_time(outcomes, p)
-    st.caption(said.HYPOTHETICAL)
+    st.caption(t(said.HYPOTHETICAL))
     links.to("measures", "How each measure is computed")
     links.to("reliability", "How far a ranking can be trusted")
 
@@ -328,24 +351,39 @@ def _check(results: Results, plan: backtests.Plan, outcomes: Sequence[backtests.
     apart = [m for m, gap in gaps.items() if gap > SAME]
     if not apart:
         st.success(
-            f"With the settings of the study, {', '.join(gaps)} give{'s' if len(gaps) == 1 else ''} the run "
-            "that the study saved, week by week.",
+            t(
+                "With the settings of the study, {methods} {en_give} the run that the study saved, "
+                "week by week.",
+                methods=listed(gaps),
+                en_give="gives" if len(gaps) == 1 else "give",
+            ),
             icon=":material/check:",
         )
         return
     largest = max(gaps[m] for m in apart)
-    told = (
-        f"With the settings of the study, {', '.join(apart)} give{'s' if len(apart) == 1 else ''} weekly "
-        "returns that differ from the saved run"
+    told = t(
+        "With the settings of the study, {methods} {en_give} weekly returns that differ from the saved run",
+        methods=listed(apart),
+        en_give="gives" if len(apart) == 1 else "give",
     )
     if largest <= EXPLAINED:
         st.warning(
-            f"{told} by up to {percent(largest, 3)}. Prices downloaded on another day, or another processor "
-            "for CC, can explain so little."
+            t(
+                "{told} by up to {largest}. Prices downloaded on another day, or another processor "
+                "for CC, can explain so little.",
+                told=told,
+                largest=percent(largest, 3),
+            )
         )
     else:
-        by = f" by up to {percent(largest, 1)}" if largest < 1 else ""
-        st.error(f"{told}{by}. That is no matter of rounding: do not trust the lab with these data.")
+        by = t(" by up to {largest}", largest=percent(largest, 1)) if largest < 1 else ""
+        st.error(
+            t(
+                "{told}{by}. That is no matter of rounding: do not trust the lab with these data.",
+                told=told,
+                by=by,
+            )
+        )
 
 
 def _compared(o: backtests.Outcome) -> str:
@@ -354,10 +392,13 @@ def _compared(o: backtests.Outcome) -> str:
     if pd.isna(o.p):
         first = "The same weekly returns as with the settings of the study"
     else:
-        first = (
-            f"A Sharpe ratio of {number(yours.sharpe, 2)} against {number(study.sharpe, 2)} with the "
-            f"settings of the study: a difference of {number(o.difference, 2, sign=True)}, p-value "
-            f"{number(o.p, 2)}"
+        first = t(
+            "A Sharpe ratio of {yours} against {studys} with the settings of the study: a difference "
+            "of {difference}, p-value {p}",
+            yours=number(yours.sharpe, 2),
+            studys=number(study.sharpe, 2),
+            difference=number(o.difference, 2, sign=True),
+            p=number(o.p, 2),
         )
     if luck.excluded:
         verdict = "For settings so alike, that is more than luck alone would give"
@@ -365,23 +406,40 @@ def _compared(o: backtests.Outcome) -> str:
         verdict = "Luck is not excluded"
     else:
         verdict = "There is no gain over cash to explain"
-    return (
-        f"**{o.method}.** {first}. This is setting {luck.trial} of {luck.here} in this session, after "
-        f"{luck.study} backtests of the study: on a window of this length, the highest of {luck.tried} "
-        f"settings without any skill would reach a ratio of about {number(luck.by_luck, 2)} if they are as "
-        f"alike as those of the study, and {number(luck.if_unrelated, 2)} if they have nothing in common. "
-        f"Deflated Sharpe ratio: {number(luck.deflated, 2)}. {verdict}."
+    return t(
+        "**{method}.** {first}. This is setting {trial} of {here} in this session, after {study} "
+        "backtests of the study: on a window of this length, the highest of {tried} settings "
+        "without any skill would reach a ratio of about {by_luck} if they are as alike as those "
+        "of the study, and {if_unrelated} if they have nothing in common. Deflated Sharpe ratio: "
+        "{deflated}. {verdict}.",
+        method=o.method,
+        first=first,
+        trial=luck.trial,
+        here=luck.here,
+        study=luck.study,
+        tried=luck.tried,
+        by_luck=number(luck.by_luck, 2),
+        if_unrelated=number(luck.if_unrelated, 2),
+        deflated=number(luck.deflated, 2),
+        verdict=verdict,
     )
 
 
 def _over_time(outcomes: Sequence[backtests.Outcome], p: Palette) -> None:
-    st.markdown("##### Week by week")
+    st.markdown(t("##### Week by week"))
     options = [o.method for o in outcomes]
     if st.session_state.get("of_run") not in options:
         st.session_state.pop("of_run", None)
     with st.container(horizontal=True, gap="medium"):
-        code = st.segmented_control("Method", options, default=options[0], required=True, key="of_run")
-        look = st.segmented_control("Show", list(said.LOOKS), default="Wealth", required=True, key="run_look")
+        code = st.segmented_control(t("Method"), options, default=options[0], required=True, key="of_run")
+        look = st.segmented_control(
+            t("Show"),
+            list(said.LOOKS),
+            default="Wealth",
+            format_func=t,
+            required=True,
+            key="run_look",
+        )
     what, title, read = said.LOOKS[look]
     outcome = next(o for o in outcomes if o.method == code)
     data, order = backtests.over_time(outcome, what)
@@ -398,20 +456,24 @@ def _over_time(outcomes: Sequence[backtests.Outcome], p: Palette) -> None:
         order=order,
         x_title=None,
         title=title,
-        label=f"{look} of {code}",
+        label=t("{what} of {method}", what=look, method=code),
         fmt=".1%" if what == "drawdown" else ".2f",
         axis_format=".0%" if what == "drawdown" else ".2f" if wide < 0.5 else ".1f",
         y_domain=controls.around(data.value) if what == "wealth" and wide >= 0.5 else None,
         colours=[colours[name] for name in order],
     )
-    show.figure(fig, f"backtest_{what}", f"{look} of {code}", read)
+    show.figure(fig, f"backtest_{what}", t("{what} of {method}", what=look, method=code), read)
 
 
 def _ledger(bench: benches.Bench) -> None:
     ledger = bench.ledger
     if not ledger.lines:
         return
-    counted = f"settings tried: {len(ledger.tried)}, windows looked at: {len(ledger.windows)}"
-    with st.expander(f"Ledger of this session ({counted})"):
-        st.caption(said.LEDGER)
+    counted = t(
+        "settings tried: {tried}, windows looked at: {windows}",
+        tried=len(ledger.tried),
+        windows=len(ledger.windows),
+    )
+    with st.expander(t("Ledger of this session ({counted})", counted=counted)):
+        st.caption(t(said.LEDGER))
         show.table(ledger.table(), "session_ledger", {"score": ".6f"}, LEDGER_NAMES)

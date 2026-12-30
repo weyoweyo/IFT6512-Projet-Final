@@ -335,7 +335,7 @@ A Streamlit app for the finished study: section 1 explains it, section 2 shows i
 section 3 is a lab. It is served as a static site at `https://weyoweyo.github.io/IFT6512-Projet-Final/`
 (GitHub Pages serves files only, so the app runs in the visitor's browser with stlite) and it runs
 on a laptop from the same files. **It is not part of the graded report**: the report names commit
-b0e881e, which has no app. Specs `docs/specs/18`–`21` (decisions A1–A13 in `docs/specs/README.md`),
+b0e881e, which has no app. Specs `docs/specs/18`–`22` (decisions A1–A13 in `docs/specs/README.md`),
 architecture `docs/architecture-app.md`, plan with the acceptance list of each milestone
 `docs/plan-app.md`. Status and the decisions taken while building (P1, P2, …): `progress.md` §3
 (Phase 4) and §4.
@@ -366,6 +366,9 @@ Actions") is the author's own action; at the review (M8) only the fixes the auth
 - One code base for the laptop and the browser: no thread, subprocess, `sleep`, `asyncio.run`, top-level `await`, network call or file write.
 - Every page, download and lab result carries the stamp {code version, settings hash, manifest hash, commit}.
 - One colour per method, fixed; one y-scale per chart; a table under every chart.
+- Two languages: English is the source and the key, Chinese is `content/zh/` (style of the author: easy, concise, very natural;
+  English for technical terms). A text that is changed or added gets its Chinese in the same commit. Downloads, the
+  stamp and the references stay in English.
 
 **Point in time.** A decision uses what the engine's `WeekContext` knew on its decision day.
 No file of the site goes beyond 2019-12-31 except saved results of the test period, which are
@@ -484,5 +487,16 @@ anything the author has not allowed.
 - Windows of 52 weeks or less show no Sharpe ratio, and nothing per year.
 - Speed in Chrome on the author's laptop, seconds per week: SP 0.19, SP-CVaR 0.22, CC with Form B 0.19, SP-MS 0.45, the
   others about 0.01. CC with Form A is refused there (Form B is used for both runs). Reading the visitor's file takes 7 s.
+- Languages (`content/language.py`; memo `docs/specs/22-app-language.md`): `t("…")` is never called when a module is loaded
+  (the language belongs to the visitor); a text with values uses `{name}`, and a name `en_…` is English grammar only. A
+  finished chart is translated in one pass (`charts/words.py`): a category must change in the data, the order, the domain and
+  the conditions together. Only tooltips get a title from a column: Vega-Lite writes the explicit titles of two layers side by side.
+- Markdown does not close `**…。**` before a Chinese character (a sign, then a letter): write a space after the stars. The same holds
+  for a bold formula. `unclosed` in `test_app_language.py` finds it.
+- The address holds the words that a control shows, so they are Chinese in a Chinese link; `views/switch.py` reads both languages.
+- Never write in `st.query_params` at each run: in a run that only redraws the page, Streamlit does not know what the browser has just
+  written there and sends an old address back, which wipes the choice of the visitor (seen in WebKit). A control of the
+  address is declared with `**show.linked("name")`.
+- `app/tests/tour.py` lists 187 views, with those that only the public site shows; `visit(stop, "zh")` opens one.
 - `gh` is not installed on the author's machine. The state of a workflow run and of the Pages site
   can be read from GitHub's public API without a token.

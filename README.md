@@ -514,10 +514,15 @@ separate environment and takes longer. With plain `pip` (Python 3.12), in a new 
    alone would reach. It needs `data/processed/panel.parquet` (Section 4): on a machine that has it, it works at once; on the
    web, the visitor can give their own copy, which is read inside the browser and sent nowhere.
 
-**On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
-Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is
-switched on in the settings of the repository (Settings, Pages, Source: "GitHub Actions"); its address is then
-`https://weyoweyo.github.io/IFT6512-Projet-Final/`. The first visit downloads Python and the packages, and takes about
+**Two languages.** The switch at the top right of every page changes the whole app between English and Chinese and keeps
+what was chosen on the page. `?lang=zh` at the end of an address opens the app in Chinese. In the Chinese version the
+names of the methods and the usual technical terms (Sharpe, NAV, CVaR, cut) stay in English, and so do the files that
+can be downloaded.
+
+**On the web:** `https://weyoweyo.github.io/IFT6512-Projet-Final/`. The same code runs there inside the browser of the
+visitor (stlite), without a server, so that GitHub Pages can host it. `.github/workflows/app.yml` tests, builds and
+publishes it at each push that changes the app. (In a copy of this repository, Pages must be switched on first: Settings,
+Pages, Source: "GitHub Actions".) The first visit downloads Python and the packages, and takes about
 20 seconds on a laptop with a fast connection; later visits take about 10.
 
 **Change it.** The saved results of the app are written again with `uv run python app/tools/build_bundle.py` (needs

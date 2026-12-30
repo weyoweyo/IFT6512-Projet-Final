@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ...content.cards.card import Code
+from ...content.language import t
 from . import parts
 
 QUESTION = """
@@ -82,15 +83,15 @@ leveraged book and treats forced selling as recourse.
 
 def render() -> None:
     page = parts.page("Problem", QUESTION)
-    st.subheader("The decision")
+    st.subheader(t("The decision"))
     page.say(DECISION)
-    st.subheader("A small example")
+    st.subheader(t("A small example"))
     page.say(EXAMPLE)
     parts.moments(STEPS)
     page.say(AFTER_EXAMPLE)
-    st.subheader("Four ways to face an unknown week")
-    parts.boxes([(f"**{a}**  \n{b}", page.written(c)) for a, b, c in WAYS], (3, 8))
-    st.subheader("The four questions of the study")
+    st.subheader(t("Four ways to face an unknown week"))
+    parts.boxes([(f"**{t(a)}**  \n{t(b)}", page.written(c)) for a, b, c in WAYS], (3, 8))
+    st.subheader(t("The four questions of the study"))
     page.say(QUESTIONS)
     parts.code(
         (

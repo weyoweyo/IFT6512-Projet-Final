@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from ...content.cards.card import Code
+from ...content.language import t
 from ...services import quoted
 from .. import links
 from . import parts
@@ -199,27 +200,31 @@ def render() -> None:
     results = parts.wiring.results()
     page = parts.page("Real-world use", QUESTION, quoted.honest(results))
 
-    st.subheader("One week on a desk")
+    st.subheader(t("One week on a desk"))
     page.say(IDEA)
     parts.boxes(
         [
-            (f"**{i}. {s.name}**  \n{s.owner}", f"*In this study.* {s.study}", f"*A firm adds.* {s.firm}")
+            (
+                f"**{i}. {t(s.name)}**  \n{t(s.owner)}",
+                t("*In this study.* {study}", study=s.study),
+                t("*A firm adds.* {firm}", firm=s.firm),
+            )
             for i, s in enumerate(STEPS, 1)
         ],
         (3, 4, 6),
     )
 
-    st.subheader("How to read the results before any money")
+    st.subheader(t("How to read the results before any money"))
     page.say(READ)
 
-    st.subheader("Which kind of model for which problem?")
-    parts.boxes([(f"*{a}*", f"**{b}**", page.written(c)) for a, b, c in CHOICE], (5, 3, 7))
+    st.subheader(t("Which kind of model for which problem?"))
+    parts.boxes([(f"*{t(a)}*", f"**{t(b)}**", page.written(c)) for a, b, c in CHOICE], (5, 3, 7))
     page.say(CHOICE_SOURCE)
 
-    st.subheader("From a backtest to real trades")
+    st.subheader(t("From a backtest to real trades"))
     page.say(BEFORE)
 
-    st.subheader("When to switch the model off")
+    st.subheader(t("When to switch the model off"))
     parts.moments(STOP)
     page.say(STOP_NOTE)
     page.say(NOTICE)

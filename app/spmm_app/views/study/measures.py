@@ -7,6 +7,7 @@ import streamlit as st
 
 from ...charts import figures, lessons
 from ...content.cards.card import Code, Reading
+from ...content.language import t
 from ...content.methods import METHODS
 from ...services import decisions
 from ...services import lessons as teaching
@@ -124,15 +125,15 @@ CASE = np.array([1.0, 2.0, 3.0, 4.0, 10.0])
 def render() -> None:
     page = parts.page("Measures", QUESTION, _by_hand())
     for title, rows in (("What was earned, and how smoothly", EARNED), ("Bad weeks", TAIL)):
-        st.subheader(title)
+        st.subheader(t(title))
         parts.readings([Reading(r.tex, page.written(r.says)) for r in rows])
     page.say(HAND)
     _tail(page)
     for title, rows in (("Trading and limits", TRADING), ("The value of thinking in scenarios", STOCHASTIC)):
-        st.subheader(title)
+        st.subheader(t(title))
         parts.readings([Reading(r.tex, page.written(r.says)) for r in rows])
     _information(page)
-    st.subheader("How sure is a number?")
+    st.subheader(t("How sure is a number?"))
     page.say(STATISTICS)
     links.to("reliability", "Reliability: the seven methods")
     parts.code(
@@ -150,19 +151,21 @@ def _by_hand() -> dict[str, str]:
 
 
 def _tail(page: parts.Page) -> None:
-    st.markdown("##### Try it on a real decision")
+    st.markdown(t("##### Try it on a real decision"))
     row = st.container(horizontal=True, gap="medium")
     with row:
         date = parts.week(page.results, "Week")
         method = st.selectbox(
-            "Method", METHODS, index=METHODS.index("SP"), key="book_of", bind=show.BIND, width=130
+            t("Method"), METHODS, index=METHODS.index("SP"), **show.linked("book_of"), width=130
         )
         level = st.select_slider(
-            "Level β", (80, 90, 95, 99), value=95, format_func=lambda v: f"{v}%", key="level", width=220
+            t("Level β"), (80, 90, 95, 99), value=95, format_func=lambda v: f"{v}%", key="level", width=220
         )
     e = decisions.explain(page.results, date, method)
     if not float(np.ptp(e.loss)) > 0:
-        st.info(f"{method} holds nothing in that week: every scenario gives the same result.")
+        st.info(
+            t("{method} holds nothing in that week: every scenario gives the same result.", method=method)
+        )
         return
     var, cvar = decisions.tail(e.loss, level / 100)
     show.figure(
@@ -170,17 +173,26 @@ def _tail(page: parts.Page) -> None:
             e.loss,
             e.broken,
             page.p,
-            marks=[figures.Line(var, f"VaR {level}%:"), figures.Line(cvar, f"CVaR {level}%:")],
+            marks=[
+                figures.Line(var, t("VaR {level}%:", level=level)),
+                figures.Line(cvar, t("CVaR {level}%:", level=level)),
+            ],
         ),
         "tail",
-        f"Loss of the book of {method} in {len(e.loss)} possible weeks",
-        f"With β = {level}%, the CVaR is the mean of the worst {100 - level} of the {len(e.loss)} scenarios: "
-        f"{percent(cvar, 2)} of the NAV. The higher the level, the fewer weeks it rests on.",
+        t("Loss of the book of {method} in {count} possible weeks", method=method, count=len(e.loss)),
+        t(
+            "With β = {level}%, the CVaR is the mean of the worst {tail} of the {count} scenarios: "
+            "{cvar} of the NAV. The higher the level, the fewer weeks it rests on.",
+            level=level,
+            tail=100 - level,
+            count=len(e.loss),
+            cvar=percent(cvar, 2),
+        ),
     )
 
 
 def _information(page: parts.Page) -> None:
-    st.markdown("##### The three costs in one week")
+    st.markdown(t("##### The three costs in one week"))
     known = decisions.dates(page.results)
     date = st.session_state.get("week", "2015-08-26").split()[0]
     date = date if date in set(known.date) else "2015-08-26"
@@ -189,10 +201,13 @@ def _information(page: parts.Page) -> None:
     show.figure(
         lessons.levels(data, page.p, title="cost of the decision, basis points of NAV", label="Cost, bp"),
         "information",
-        f"Decision of {date}, two-stage model without CVaR",
-        f"A cost below zero is a gain. VSS: {vss} bp; planning for the average week loses almost "
-        "nothing here. EVPI = "
-        f"{number(gaps['evpi'])} bp: knowing the week would be worth a lot, but nobody does. With the "
-        "CVaR in the objective, "
-        f"ignoring the spread costs {number(gaps['vss_lam'], 1)} bp.",
+        t("Decision of {date}, two-stage model without CVaR", date=date),
+        t(
+            "A cost below zero is a gain. VSS: {vss} bp; planning for the average week loses almost "
+            "nothing here. EVPI = {evpi} bp: knowing the week would be worth a lot, but nobody does. "
+            "With the CVaR in the objective, ignoring the spread costs {vss_lam} bp.",
+            vss=vss,
+            evpi=number(gaps["evpi"]),
+            vss_lam=number(gaps["vss_lam"], 1),
+        ),
     )

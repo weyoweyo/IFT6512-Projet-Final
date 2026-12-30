@@ -7,6 +7,7 @@ import streamlit as st
 
 from ...charts import lessons as figures
 from ...content.cards.card import Code
+from ...content.language import t
 from ...services import decisions, lessons, quoted
 from ...services import results as saved
 from ...services.words import number
@@ -88,7 +89,7 @@ def render() -> None:
     more["vix_last"] = number(float(stored[stored.kind == "stress"].vix.min()), 1)
     page = parts.page("Data and universe", QUESTION, more | quoted.weak_data())
 
-    st.subheader("Thirty instruments")
+    st.subheader(t("Thirty instruments"))
     parts.table(("Group", "Cash needed", "Return used"), KINDS)
     table = pd.DataFrame(results.facts("universe")["instruments"])
     table = table.assign(rules=[", ".join(s) for s in table.sleeves])[
@@ -102,18 +103,18 @@ def render() -> None:
         "rules": ("Trading rules", "The sleeves that give this instrument a score"),
         "first_date": ("Data since", None),
     }
-    with st.expander("The list of the 30 instruments"):
+    with st.expander(t("The list of the 30 instruments")):
         show.table(table, "instruments", names=names)
 
-    st.subheader("Sources")
+    st.subheader(t("Sources"))
     page.say(SOURCES)
-    st.markdown("##### What is weak in these data")
+    st.markdown(t("##### What is weak in these data"))
     page.say(WEAK)
 
-    st.subheader("One week")
+    st.subheader(t("One week"))
     parts.moments(CALENDAR)
 
-    st.subheader("Three periods")
+    st.subheader(t("Three periods"))
     bands = pd.concat([saved.stress_bands(results, p) for p in ("validation", "test")], ignore_index=True)
     show.figure(
         figures.periods(lessons.periods(results), bands, page.p),

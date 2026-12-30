@@ -11,22 +11,22 @@ cd "$(dirname "$0")/../.."
 
 QUICK=0
 [[ "${1:-}" == "--quick" ]] && QUICK=1
+AT_ONCE=4 # test files of the app that run side by side, next to the other checks
 STUDY_COMMIT=b0e881e # the commit that the report names: the research code must not differ from it
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
 
 lint() { uv run ruff check app && uv run ruff format --check app; }
 
-app_tests() { # one process per test file
+app_tests() { # one process per test file, a few at a time
   local file name failed=0
-  for file in app/tests/test_app_*.py; do
-    name=$(basename "$file" .py)
-    (
-      uv run --with-requirements app/requirements.txt pytest "$file" -o addopts="" -q -rs >"$LOGS/$name.out" 2>&1
-      echo $? >"$LOGS/$name.code"
-    ) &
-  done
-  wait
+  # CC stops its solver after a number of seconds: on a machine that is too busy it stops early, and the
+  # tests that compare its books with the saved ones fail.
+  export LOGS
+  printf '%s\n' app/tests/test_app_*.py | xargs -n 1 -P "$AT_ONCE" bash -c '
+    name=$(basename "$0" .py)
+    uv run --with-requirements app/requirements.txt pytest "$0" -o addopts="" -q -rs >"$LOGS/$name.out" 2>&1
+    echo $? >"$LOGS/$name.code"'
   for file in "$LOGS"/test_app_*.code; do
     name=$(basename "$file" .code)
     if [[ $(<"$file") == 0 ]]; then

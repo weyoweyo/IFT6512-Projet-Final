@@ -7,8 +7,10 @@ from collections.abc import Callable
 import streamlit as st
 
 from .. import content, wiring
+from ..content.language import t
 from ..ports import PortError
 from ..services import diagnostics
+from . import switch
 
 
 def run(page) -> None:
@@ -17,14 +19,15 @@ def run(page) -> None:
     The stamp is drawn first and placed last: once a page stops or starts a new run, Streamlit
     draws nothing more, and the stamp must be there however a page ends.
     """
-    st.set_page_config(page_title=f"{page.title} · {content.APP_NAME}", layout="wide")
+    st.set_page_config(page_title=f"{page.title} · {t(content.APP_NAME)}", layout="wide")
     body = st.container()
     footer()
     with body:
+        switch.draw()
         try:
             page.run()
         except PortError as exc:  # a file is missing or changed: name it, and show no number from it
-            st.error(f"This page cannot be shown. {exc}")
+            st.error(t("This page cannot be shown. {fault}", fault=str(exc)))
 
 
 def footer() -> None:
@@ -34,7 +37,7 @@ def footer() -> None:
     except PortError as exc:
         stamp = f"version unknown ({exc})"
     st.divider()
-    st.caption(f"{content.NOTICE}  \n{stamp} · [source code]({content.REPOSITORY_URL})")
+    st.caption(f"{t(content.NOTICE)}  \n{stamp} · [{t('source code')}]({content.REPOSITORY_URL})")
 
 
 SHOWN = "shown"
@@ -53,7 +56,7 @@ def announce(key: str, message: str) -> None:
     state = st.session_state
     if state.get(key) == SHOWN:
         return
-    st.info(message)
+    st.info(t(message))
 
     after_the_paint(lambda: state.update({key: SHOWN}))
     st.stop()

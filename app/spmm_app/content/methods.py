@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .language import t
+
 METHODS = ("B1", "B2", "B3", "CC", "SP", "SP-CVaR", "SP-MS")
 
 NAMES = {
@@ -21,4 +23,4 @@ PERIOD_NAMES = {"validation": "Validation 2013–2019", "test": "Test 2020–202
 
 
 def full_name(code: str) -> str:
-    return f"{code}, {NAMES[code]}"
+    return t("{method}, {name}", method=code, name=NAMES[code])

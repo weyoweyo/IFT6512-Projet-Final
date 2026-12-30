@@ -29,6 +29,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "app"))
 from spmm_app import content  # noqa: E402  (fixed texts only: no Streamlit, no solver)
 from spmm_app.bundle import MANIFEST, BundleAdapter  # noqa: E402
+from spmm_app.content.zh import TEXTS as CHINESE  # noqa: E402
 from spmm_app.ports import Manifest, PortError  # noqa: E402
 
 # The browser runtime, at exact versions. stlite 1.16.0 is Streamlit 1.69.0 on Pyodide 314.0.8;
@@ -270,7 +271,7 @@ def build(out: Path, base: str = DEFAULT_BASE, repo: Path = REPO) -> dict:
         (site / "index.html").read_text(encoding="utf-8"),
         {
             "TITLE": content.STUDY_TITLE,
-            "STUDY_TITLE": content.STUDY_TITLE,
+            "TITLE_ZH": CHINESE[content.STUDY_TITLE],
             "REPOSITORY": content.REPOSITORY_URL,
             "STLITE": STLITE,
             "MOUNT": script_json(mount),

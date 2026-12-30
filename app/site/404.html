@@ -30,8 +30,11 @@
 <p id="message">Opening the app…</p>
 <script>
   if (window.__notFound) {
-    document.getElementById("message").innerHTML = 'Nothing at this address. <a id="home">Open the app</a>.';
-    document.getElementById("home").href = window.__notFound;
+    var chinese = new URLSearchParams(location.search).get("lang") === "zh";
+    document.getElementById("message").innerHTML = chinese
+      ? '这个地址没有内容。<a id="home">打开应用</a>。'
+      : 'Nothing at this address. <a id="home">Open the app</a>.';
+    document.getElementById("home").href = window.__notFound + (chinese ? "?lang=zh" : "");
   }
 </script>
 <noscript><p>Nothing at this address, and this site needs JavaScript.</p></noscript>

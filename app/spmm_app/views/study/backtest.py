@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ...content.cards.card import Code
+from ...content.language import clauses, t
 from ...content.setup import LISTS
 from ...services import quoted
 from ...services.words import plain
@@ -123,17 +124,17 @@ only and changed no setting.
 def render() -> None:
     results = parts.wiring.results()
     page = parts.page("Backtest and settings", QUESTION, quoted.selection(results))
-    st.subheader("One week of the backtest")
+    st.subheader(t("One week of the backtest"))
     parts.moments(WEEK)
     page.say(RULES)
 
-    st.subheader("How settings were chosen")
+    st.subheader(t("How settings were chosen"))
     page.say(SCORE)
     page.say(SCORE_READ)
     rows = [
         (
             name,
-            page.written(f"{'; '.join(_tried(key) for key in keys)}"),
+            page.written(clauses(_tried(key) for key in keys)),
             f"**{page.written(value)}**",
             page.written(how),
         )
@@ -143,7 +144,7 @@ def render() -> None:
     page.say(EDGE)
     page.say(LOG)
 
-    st.subheader("The test, run once")
+    st.subheader(t("The test, run once"))
     parts.moments(FREEZE)
     page.say(HONEST)
     links.to("reliability", "Reliability: how far to trust the results")

@@ -3,13 +3,20 @@
   Template of the site's only page: app/tools/build_site.py fills the fields in double braces
   and removes this note. The page shows a plain loading screen, then starts the Streamlit app
   in the browser with stlite at an exact version. If the runtime cannot be downloaded, the
-  screen stays readable.
+  screen stays readable. A link with ?lang=zh opens the app in Chinese (spmm_app/views/switch.py),
+  and this screen too: it holds both languages and shows one.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{{TITLE}}</title>
+<script>
+  if (new URLSearchParams(location.search).get("lang") === "zh") {
+    document.documentElement.lang = "zh-CN";
+    document.title = "{{TITLE_ZH}}";
+  }
+</script>
 <meta name="description" content="A Streamlit app that explains a course study on stochastic programming for a leveraged multi-asset portfolio, shows its saved backtest results and solves its models in the browser." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23257de0'/%3E%3Cpath d='M8 23v-8M16 23V9M24 23v-5' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@{{STLITE}}/build/stlite.css" />
@@ -25,6 +32,7 @@
   #boot p { margin: 0 0 0.9rem; }
   #boot a { color: #1b62b3; }
   #boot .note { font-size: 0.9rem; opacity: 0.8; }
+  html:lang(en) #boot main [lang="zh-CN"], html:lang(zh-CN) #boot main [lang="en"] { display: none; }
   #boot-status { font-weight: 600; margin-top: 1.4rem; }
   #boot-bar { height: 4px; border-radius: 2px; background: rgba(128, 128, 128, 0.25); overflow: hidden; margin: 0 0 1.4rem; }
   #boot-bar div { width: 35%; height: 100%; border-radius: 2px; background: #257de0; animation: boot-slide 1.6s ease-in-out infinite; }
@@ -41,16 +49,29 @@
 <body>
 <div id="boot">
   <main>
-    <h1>{{STUDY_TITLE}}</h1>
+    <div lang="en">
+    <h1>{{TITLE}}</h1>
     <p>A fund rebalances, every week, a leveraged book of 30 instruments. Seven methods build the
     book, from simple rules to two-stage and multistage stochastic programs, and are compared in a
     backtest with trading costs.</p>
     <p>This app explains the study, shows its saved results and solves its models in your browser.</p>
+    </div>
+    <div lang="zh-CN">
+    <h1>{{TITLE_ZH}}</h1>
+    <p>一只带杠杆的基金，每周调仓一次，投资 30 个品种。持仓由七种方法来决定，从简单规则到两阶段、多阶段随机规划，再用计入交易成本的回测来比较。</p>
+    <p>这个应用讲解这项研究，展示保存的结果，也能在你的浏览器里直接求解这些模型。</p>
+    </div>
     <p id="boot-status" role="status" aria-live="polite">Loading the Python runtime…</p>
     <div id="boot-bar"><div></div></div>
+    <div lang="en">
     <p class="note">The app runs in your browser, without a server. The first visit downloads
     about 55 MB (Python, Streamlit and the solvers); later visits are faster.</p>
     <p class="note"><a href="{{REPOSITORY}}">Source code and report of the study</a></p>
+    </div>
+    <div lang="zh-CN">
+    <p class="note">应用在你的浏览器里运行，没有服务器。第一次打开要下载约 55 MB（Python、Streamlit 和求解器），以后会快一些。</p>
+    <p class="note"><a href="{{REPOSITORY}}">本研究的源代码和报告</a></p>
+    </div>
     <noscript><p><strong>This app needs JavaScript.</strong> The study and its report are in the repository above.</p></noscript>
   </main>
 </div>
@@ -58,11 +79,27 @@
 <script type="module">
 const boot = document.getElementById("boot");
 const status = document.getElementById("boot-status");
-const say = (text) => { status.textContent = text; };
+const chinese = document.documentElement.lang === "zh-CN";
+// What the runtime says while it starts. A message that is not here is shown as it comes.
+const STEPS = {
+  "Loading the Python runtime…": "正在加载 Python 运行环境…",
+  "Loading Pyodide.": "正在加载 Python 运行环境…",
+  "Mounting files.": "正在准备文件…",
+  "Unpacking archives.": "正在解压应用…",
+  "Installing packages.": "正在安装求解器和其他软件包…",
+  "Loading streamlit package.": "正在加载 Streamlit…",
+  "Setting up the loggers.": "正在启动应用…",
+  "Mocking some Streamlit functions for the browser environment.": "正在启动应用…",
+  "Booting up the Streamlit server.": "正在启动应用…",
+};
+const say = (text) => { status.textContent = (chinese && STEPS[text]) || text; };
+say(status.textContent);
 const fail = (error) => {
   boot.classList.add("failed");
-  say("The app could not start: " + String(error && error.message ? error.message : error).slice(0, 300)
-    + " Check the connection and reload the page.");
+  const why = String(error && error.message ? error.message : error).slice(0, 300);
+  say(chinese
+    ? "应用没能启动：" + why + " 请检查网络，然后刷新页面。"
+    : "The app could not start: " + why + " Check the connection and reload the page.");
 };
 
 // Opened as .../index.html, that name would become part of every page address.

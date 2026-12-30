@@ -13,11 +13,13 @@ import streamlit as st
 
 from ... import wiring
 from ...charts.palette import Palette, palette
-from ...content.methods import METHODS, full_name
+from ...content.language import day, t
+from ...content.methods import METHODS
 from ...ports import Results
 from ...services import results as saved
 from ...services.words import minus
-from ..show import BIND, dark, figure, table
+from .. import show
+from ..show import dark, figure, linked, table
 
 PERIODS = {
     "Validation": "validation",
@@ -27,7 +29,7 @@ PERIODS = {
 HIGHLIGHTED = ("B1", "CC", "SP", "SP-MS")
 ENDS = ("first_execution", "last_day")
 __all__ = [  # some come from the module that every section shares
-    "BIND",
+    "linked",
     "Choice",
     "answer",
     "controls",
@@ -60,25 +62,36 @@ def controls(*, time_axis: bool = True, highlight: bool = True) -> Choice:
     row = st.container(horizontal=True, gap="medium")  # wraps on a narrow screen
     with row:
         name = st.segmented_control(
-            "Period", list(PERIODS), default="Validation", required=True, key="period", bind=BIND
+            t("Period"),
+            list(PERIODS),
+            default="Validation",
+            format_func=t,
+            required=True,
+            **linked("period"),
         )
     period = PERIODS[name]
     facts = saved.period_facts(results, period)
     with row:
         chosen = st.pills(
-            "Methods", METHODS, selection_mode="multi", default=METHODS, key="methods", bind=BIND, wrap=True
+            t("Methods"),
+            METHODS,
+            selection_mode="multi",
+            default=METHODS,
+            **linked("methods"),
+            wrap=True,
         )
     marked: list[str] = []
     if highlight:
         with row:
             marked = st.multiselect(
-                "Highlight (up to four)",
+                t("Highlight (up to four)"),
                 METHODS,
                 default=HIGHLIGHTED,
                 max_selections=4,
-                key="highlight",
-                bind=BIND,
-                help="The other methods are drawn in grey. Leave it empty to give every method its colour.",
+                **linked("highlight"),
+                help=t(
+                    "The other methods are drawn in grey. Leave it empty to give every method its colour."
+                ),
                 width=360,
             )
     window = None
@@ -86,20 +99,19 @@ def controls(*, time_axis: bool = True, highlight: bool = True) -> Choice:
         first, last = (pd.Timestamp(facts[k]).year for k in ENDS)
         with row:
             low, high = st.slider(
-                "Years shown",
+                t("Years shown"),
                 first,
                 last,
                 (first, last),
-                key=f"{period}_years",
-                bind=BIND,
-                help="Zooms the time charts. The measures always cover the whole period.",
+                **linked(f"{period}_years"),
+                help=t("Zooms the time charts. The measures always cover the whole period."),
                 width=200,
             )
         if (low, high) != (first, last):
             window = (pd.Timestamp(low, 1, 1), pd.Timestamp(high, 12, 31))
     st.caption(_period_line(period, facts))
     if not chosen:
-        st.info("Choose at least one method.")
+        st.info(t("Choose at least one method."))
         st.stop()
     methods = tuple(m for m in METHODS if m in chosen)
     front = tuple(m for m in methods if m in marked)
@@ -108,30 +120,45 @@ def controls(*, time_axis: bool = True, highlight: bool = True) -> Choice:
 
 def _period_line(period: str, facts: dict) -> str:
     first, last = (pd.Timestamp(facts[k]) for k in ENDS)
-    span = f"{first.day} {first:%B %Y} to {last.day} {last:%B %Y}, {facts['complete_weeks']} complete weeks"
+    span = t(
+        "{first} to {last}, {weeks} complete weeks",
+        first=day(first),
+        last=day(last),
+        weeks=facts["complete_weeks"],
+    )
     if period == "validation":
-        return f"**Validation**, {span}. The settings of the methods were chosen on these years: in-sample."
-    return (
-        f"**Test**, {span}. Every setting was frozen before these years were used, and none was changed "
-        "afterwards."
+        return t(
+            "**Validation**, {span}. The settings of the methods were chosen on these years: in-sample.",
+            span=span,
+        )
+    return t(
+        "**Test**, {span}. Every setting was frozen before these years were used, and none was "
+        "changed afterwards.",
+        span=span,
     )
 
 
 def validation_only(results: Results) -> Palette:
     """For the pages without a choice of period: says which years they use; returns the colours."""
     first, last = (pd.Timestamp(saved.period_facts(results, "validation")[k]).year for k in ENDS)
-    st.caption(f"**Validation years only** ({first}–{last}): these experiments never use the test period.")
+    st.caption(
+        t(
+            "**Validation years only** ({first}–{last}): these experiments never use the test period.",
+            first=first,
+            last=last,
+        )
+    )
     return palette(dark())
 
 
 def answer(text: str) -> None:
     """What the report concludes, set apart from the evidence below it."""
     with st.container(border=True):
-        st.markdown(f"**What the report concludes.** {text}")
+        st.markdown(t("**What the report concludes.** {text}", text=text))
 
 
 def one_method(key: str, options: tuple[str, ...] = METHODS, default: str = "SP") -> str:
     """The method of a view that shows a single one."""
-    code = st.segmented_control("Method", options, default=default, required=True, key=key, bind=BIND)
-    st.caption(full_name(code) + ".")
+    code = st.segmented_control(t("Method"), options, default=default, required=True, **linked(key))
+    show.name(code)
     return code

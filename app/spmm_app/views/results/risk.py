@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ...charts import figures
+from ...content.language import listed, t
 from ...services import results as saved
 from . import parts
 
@@ -12,8 +13,10 @@ WITH_VAR = ("SP", "SP-CVaR", "SP-MS")  # the methods whose scenarios give a pred
 
 
 def render() -> None:
-    st.title("Risk and limits")
-    st.markdown("How close does each method come to its limits, and are its bad weeks as bad as it expected?")
+    st.title(t("Risk and limits"))
+    st.markdown(
+        t("How close does each method come to its limits, and are its bad weeks as bad as it expected?")
+    )
     c = parts.controls()
     _use_of_limits(c)
     _limits(c)
@@ -36,7 +39,7 @@ def _time_chart(c: parts.Choice, data, *, title: str, label: str, fmt: str, **op
 
 
 def _use_of_limits(c: parts.Choice) -> None:
-    st.subheader("Use of the two main limits")
+    st.subheader(t("Use of the two main limits"))
     limit = saved.LEVERAGE_LIMIT
     fig = _time_chart(
         c,
@@ -45,7 +48,7 @@ def _use_of_limits(c: parts.Choice) -> None:
         label="Risk-weighted leverage",
         fmt=".1f",
         zero=True,
-        reference=[figures.Line(limit, f"limit {limit:g}")],
+        reference=[figures.Line(limit, t("limit {limit:g}", limit=limit))],
     )
     parts.figure(
         fig,
@@ -63,7 +66,7 @@ def _use_of_limits(c: parts.Choice) -> None:
         label="Capital in use",
         fmt=".0%",
         zero=True,
-        reference=[figures.Line(limit, f"limit {limit:.0%}")],
+        reference=[figures.Line(limit, t("limit {limit:.0%}", limit=limit))],
     )
     parts.figure(
         fig,
@@ -75,7 +78,7 @@ def _use_of_limits(c: parts.Choice) -> None:
 
 
 def _limits(c: parts.Choice) -> None:
-    st.subheader("Weeks that start above a limit")
+    st.subheader(t("Weeks that start above a limit"))
     data = saved.weeks_above_a_limit(c.results, c.period, c.methods)
     fig = figures.bars(
         data,
@@ -100,7 +103,7 @@ def _limits(c: parts.Choice) -> None:
     )
     broken = saved.limits_broken(c.results, c.period, c.methods)
     if broken.empty:
-        st.info("The methods chosen here never start a week above a limit in this period.")
+        st.info(t("The methods chosen here never start a week above a limit in this period."))
         return
     fig = figures.heat(
         broken,
@@ -118,13 +121,16 @@ def _limits(c: parts.Choice) -> None:
         fig,
         f"limits_broken_{c.period}",
         "Which limits",
-        f"Share of the weeks (%) that start above each limit. Only those of the {total} limits that at least "
-        "one method exceeds are listed. One week can count in several rows.",
+        t(
+            "Share of the weeks (%) that start above each limit. Only those of the {total} limits "
+            "that at least one method exceeds are listed. One week can count in several rows.",
+            total=total,
+        ),
     )
 
 
 def _model_against_reality(c: parts.Choice) -> None:
-    st.subheader("What the models expected, and what happened")
+    st.subheader(t("What the models expected, and what happened"))
     left, right = st.columns(2, gap="large")
     target = 100 * float(c.results.facts("methods")["methods"]["CC"]["eps"])
     with left:
@@ -133,20 +139,24 @@ def _model_against_reality(c: parts.Choice) -> None:
             c.p,
             title="% of weeks",
             label="Weeks with a breach, measured as in CC (%)",
-            reference=figures.Line(target, f"target of CC: {target:g}%"),
+            reference=figures.Line(target, t("target of CC: {target:g}%", target=target)),
         )
         parts.figure(
             fig,
             f"modelled_breach_{c.period}",
             "Breaches, measured as in the chance constraint",
-            f"CC lets a limit be broken by the end of the week with a probability of at most {target:g}%. "
-            "Here the week that really came replaces its scenarios. The rates above are higher because in "
-            "the backtest a rise in volatility also tightens the limits on net exposure.",
+            t(
+                "CC lets a limit be broken by the end of the week with a probability of at most "
+                "{target:g}%. Here the week that really came replaces its scenarios. The rates above "
+                "are higher because in the backtest a rise in volatility also tightens the limits on "
+                "net exposure.",
+                target=target,
+            ),
         )
     shown = [m for m in c.methods if m in WITH_VAR]
     with right:
         if not shown:
-            st.info("Only SP, SP-CVaR and SP-MS predict a VaR: choose one of them to see the check.")
+            st.info(t("Only SP, SP-CVaR and SP-MS predict a VaR: choose one of them to see the check."))
         else:
             fig = figures.bars(
                 saved.var_check(c.results, c.period, shown),
@@ -172,15 +182,20 @@ def _model_against_reality(c: parts.Choice) -> None:
     parts.figure(
         fig,
         f"loss_and_var_{method}_{c.period}",
-        f"Weekly losses of {method} against its prediction",
-        f"Line: the VaR predicted when the book was chosen. Dots: the loss of that week over cash (negative: "
-        f"a gain); {above} of {len(data)} are above the line. Seven years hold few such weeks: "
-        f"{0.05 * len(data):.0f} are expected.",
+        t("Weekly losses of {method} against its prediction", method=method),
+        t(
+            "Line: the VaR predicted when the book was chosen. Dots: the loss of that week over cash "
+            "(negative: a gain); {above} of {weeks} are above the line. Seven years hold few such "
+            "weeks: {expected:.0f} are expected.",
+            above=above,
+            weeks=len(data),
+            expected=0.05 * len(data),
+        ),
     )
 
 
 def _volatility(c: parts.Choice) -> None:
-    st.subheader("Volatility over time")
+    st.subheader(t("Volatility over time"))
     fig = _time_chart(
         c,
         saved.rolling_volatility(c.results, c.period, c.methods),
@@ -190,12 +205,25 @@ def _volatility(c: parts.Choice) -> None:
         zero=True,
     )
     share = saved.weeks_almost_in_cash(c.results, c.period, c.methods)
-    idle = [f"{m} in {v:.0%} of the weeks" for m, v in share.items() if v >= 0.05]
-    note = f" Almost no book (leverage below {saved.ALMOST_CASH:g}): {', '.join(idle)}." if idle else ""
+    idle = [
+        t("{method} in {share:.0%} of the weeks", method=m, share=v) for m, v in share.items() if v >= 0.05
+    ]
+    note = (
+        t(
+            " Almost no book (leverage below {limit:g}): {idle}.",
+            limit=saved.ALMOST_CASH,
+            idle=listed(idle),
+        )
+        if idle
+        else ""
+    )
     parts.figure(
         fig,
         f"volatility_{c.period}",
         "Volatility of the last 52 weeks",
-        "Standard deviation of the weekly returns of the past year, annualised. The methods have no common "
-        f"risk target: compare returns with this in mind.{note}",
+        t(
+            "Standard deviation of the weekly returns of the past year, annualised. The methods have "
+            "no common risk target: compare returns with this in mind.{note}",
+            note=note,
+        ),
     )

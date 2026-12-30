@@ -127,7 +127,7 @@ try {
     if (opt.browser === "webkit") clickWithoutMouse(page);
     return page;
   };
-  // Six tabs that do not depend on each other. The first starts with an empty cache; the others
+  // Seven tabs that do not depend on each other. The first starts with an empty cache; the others
   // open once everything has been downloaded, so nothing is downloaded twice.
   let opened;
   const downloaded = new Promise((resolve) => { opened = resolve; });
@@ -138,6 +138,7 @@ try {
     downloaded.then(tab).then(readTheStudy),
     downloaded.then(tab).then(solveAWeek),
     downloaded.then(tab).then(runABacktest),
+    downloaded.then(tab).then(changeTheLanguage),
   ]);
   for (const v of visits) if (v.status === "rejected") check("a visit ran to its end", false, String(v.reason).slice(0, 500));
 
@@ -563,4 +564,83 @@ async function runABacktest(page) {
   const stopped = page.getByText(/^Cancelled after \d+ of 730 weekly decisions/);
   await stopped.waitFor({ timeout: 60000 }).catch(() => {});
   check("a long backtest can be cancelled", (await stopped.count()) === 1);
+}
+
+// ------------------------------------------------------------------ the seventh tab changes the language
+async function changeTheLanguage(page) {
+  // 18. a link in Chinese: the loading screen, the title of the window, the menu and the page
+  await page.goto(`${base}?lang=zh`, { waitUntil: "commit" });
+  const waiting = await page.locator('#boot [lang="zh-CN"] h1').waitFor({ timeout: 15000 }).then(() => true, () => false);
+  const other = await page.locator('#boot [lang="en"] h1').isVisible();
+  check("a link in Chinese has its loading screen in Chinese", waiting && !other);
+  await page.locator("#root h1").first().waitFor({ timeout: START });
+  await quiet(page);
+  check("a link in Chinese opens the first page in Chinese", (await page.title()).startsWith("概览"), await page.title());
+
+  // 19. the pages, the figures and the addresses in Chinese; a change of language keeps the choices
+  await openFromMenu(page, "业绩");
+  await heading(page, "业绩").waitFor({ timeout: 60000 });
+  await choose(page, "测试期");
+  await addressed(page, "period", "测试期");
+  await quiet(page);
+  const said = await chartsOf(page, (n) => n >= 6);
+  check("a page of results in Chinese: every chart is drawn", said.count >= 6 && !said.fault, `${said.count} charts${said.fault}`);
+  await choose(page, "English");
+  await heading(page, "Performance").waitFor({ timeout: 60000 });
+  await addressed(page, "period", "Test");
+  await quiet(page);
+  const english = asked(page).get("period") === "Test" && !asked(page).has("lang");
+  await choose(page, "中文");
+  await heading(page, "业绩").waitFor({ timeout: 60000 });
+  await addressed(page, "period", "测试期");
+  await quiet(page);
+  const chinese = asked(page).get("period") === "测试期" && asked(page).get("lang") === "zh";
+  check("the switch translates the page and keeps the choices", english && chinese, decodeURI(page.url()));
+
+  // 20. a file stays in English: it is read by programs
+  await openFromMenu(page, "总成绩");
+  await heading(page, "总成绩").waitFor({ timeout: 60000 });
+  await quiet(page);
+  const arriving = page.waitForEvent("download", { timeout: 10000 });
+  await page.getByTestId("stDownloadButton").getByRole("button").first().click();
+  const file = readFileSync(await (await arriving).path(), "utf8");
+  check("a downloaded table is the same in both languages", !/[\u4e00-\u9fff]/.test(file) && file.startsWith("# code version"));
+
+  // 21. a link copied in one language and opened in the other
+  for (const [address, title, period] of [
+    ["risk?period=测试期&methods=CC", "Risk and limits", "Test"],
+    ["risk?period=Test&methods=CC&lang=zh", "风险与限额", "测试期"],
+  ]) {
+    const link = new URL(address, base).href;
+    seen.expected404.add(link);
+    await page.goto(link);
+    await heading(page, title).waitFor({ timeout: START });
+    await addressed(page, "period", period);
+    await quiet(page);
+    check(
+      `a link of the other language opens ${title}`,
+      asked(page).get("period") === period && asked(page).getAll("methods").join() === "CC",
+      decodeURI(page.url()),
+    );
+  }
+
+  // 22. the lab solves in Chinese
+  await openFromMenu(page, "单周决策");
+  await heading(page, "单周决策").waitFor({ timeout: 60000 });
+  await quiet(page);
+  await choose(page, "求解");
+  await page.locator("#answer").waitFor({ timeout: 120000 });
+  await page.getByText(/^正在求解/).first().waitFor({ state: "hidden", timeout: 180000 });
+  await quiet(page);
+  const books = await chartsOf(page, (n) => n === 1);
+  check("the lab solves and answers in Chinese", books.count === 1 && !books.fault, `${books.count} chart${books.fault}`);
+
+  // 23. on a phone: nothing is cut, and the switch is on the screen
+  for (const title of ["数据与投资范围", "方法", "指标", "可信度"]) {
+    await openFromMenu(page, title);
+    await heading(page, title).waitFor({ timeout: 60000 });
+    await quiet(page);
+    const cut = await cutOnAPhone(page);
+    check(`${title}: nothing is cut on a phone`, cut.length === 0, cut.join(" | "));
+  }
 }

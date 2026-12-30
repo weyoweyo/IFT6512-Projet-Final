@@ -9,6 +9,7 @@ import streamlit as st
 from ... import wiring
 from ...charts import studies
 from ...charts.palette import Palette
+from ...content.language import listed, t
 from ...ports import Results
 from ...services import experiments as ex
 from . import parts
@@ -27,11 +28,13 @@ CHECK_TEXT = {
 
 
 def render() -> None:
-    st.title("Algorithms")
+    st.title(t("Algorithms"))
     st.markdown(
-        "The multistage model can be written as one large linear program (the **extensive form**), solved "
-        "path by path with a penalty on disagreement (**progressive hedging**, PH), or stage by stage "
-        "with cuts (**SDDP**). Do they reach the same optimum, and how fast?"
+        t(
+            "The multistage model can be written as one large linear program (the **extensive form**), "
+            "solved path by path with a penalty on disagreement (**progressive hedging**, PH), or stage by "
+            "stage with cuts (**SDDP**). Do they reach the same optimum, and how fast?"
+        )
     )
     results = wiring.results()
     p = parts.validation_only(results)
@@ -39,13 +42,23 @@ def render() -> None:
     runs, _, largest = f["no_cvar_adaptive"]
     low, high = f["ph_wrong_gap"]
     parts.answer(
-        f"SDDP reaches the optimum on every tree, in {f['sddp_iterations'][0]} to "
-        f"{f['sddp_iterations'][1]} iterations and under 3 seconds. Progressive hedging is less reliable: "
-        f"{f['ph_wrong']} of its {f['ph_runs']} runs stop {low:.0f} to {high:.0f} bp away from the "
-        "optimum, all with the adaptive penalty and on the two dates where the CVaR term must hold back a "
-        f"bet. Without the CVaR term none of its runs stops at a wrong point: the {runs} adaptive runs end "
-        f"within {math.ceil(1000 * largest) / 1000:.3f} bp of the optimum. For trees of this size the "
-        "extensive form is exact and fast enough."
+        t(
+            "SDDP reaches the optimum on every tree, in {fewest} to {most} "
+            "iterations and under 3 seconds. Progressive hedging is less reliable: {ph_wrong} of its "
+            "{ph_runs} runs stop {low:.0f} to {high:.0f} bp away from the optimum, all with the "
+            "adaptive penalty and on the two dates where the CVaR term must hold back a bet. Without "
+            "the CVaR term none of its runs stops at a wrong point: the {runs} adaptive runs end "
+            "within {largest:.3f} bp of the optimum. For trees of this size the extensive form is exact "
+            "and fast enough.",
+            fewest=f["sddp_iterations"][0],
+            most=f["sddp_iterations"][1],
+            ph_wrong=f["ph_wrong"],
+            ph_runs=f["ph_runs"],
+            low=low,
+            high=high,
+            runs=runs,
+            largest=math.ceil(1000 * largest) / 1000,
+        )
     )
     _ends(results, p)
     st.divider()
@@ -55,14 +68,14 @@ def render() -> None:
 
 
 def _ends(results: Results, p: Palette) -> None:
-    st.subheader("How each run ended")
+    st.subheader(t("How each run ended"))
     check = st.pills(
-        "Comparison",
+        t("Comparison"),
         list(ex.CHECKS),
         default="As in the report",
+        format_func=t,
         required=True,
-        key="check",
-        bind=parts.BIND,
+        **parts.linked("check"),
         wrap=True,
     )
     data = ex.runs_of_algorithms(results, check)
@@ -77,16 +90,19 @@ def _ends(results: Results, p: Palette) -> None:
         fig,
         f"algorithms_{list(ex.CHECKS).index(check)}",
         "End and computing time, by tree",
-        f"{CHECK_TEXT[check]} The columns are the trees of four dates: two calm, two stress. PH uses a fixed "
-        "or an adaptive penalty, in multiples of a reference (0.1× to 10×), and stops after 500 iterations "
-        "at the latest.",
+        t(
+            "{what} The columns are the trees of four dates: two calm, two stress. PH uses a "
+            "fixed or an adaptive penalty, in multiples of a reference (0.1× to 10×), and stops "
+            "after 500 iterations at the latest.",
+            what=CHECK_TEXT[check],
+        ),
     )
 
 
 def _convergence(results: Results, p: Palette) -> None:
-    st.subheader("Convergence on one tree")
+    st.subheader(t("Convergence on one tree"))
     names = ex.tree_names(results)
-    tree = st.pills("Tree", names, default=names[0], required=True, key="tree", bind=parts.BIND, wrap=True)
+    tree = st.pills(t("Tree"), names, default=names[0], required=True, **parts.linked("tree"), wrap=True)
     order = tuple(ex.RULES.values())
     for what, title, read, options in (
         (
@@ -152,14 +168,24 @@ def _convergence(results: Results, p: Palette) -> None:
 
 
 def _larger(results: Results, f: dict) -> None:
-    st.subheader("Larger trees")
+    st.subheader(t("Larger trees"))
     ef, ph = f["large_ef"], f["large_ph_minutes"]
     gap = f["large_ph_gap"]
-    paths = " and ".join(f"{n:,}" for n in f["large_paths"])
+    paths = listed((f"{n:,}" for n in f["large_paths"]), " and ")
     st.markdown(
-        f"On trees of {paths} paths, for the two difficult dates, the extensive form takes {ef[0]:.0f} to "
-        f"{ef[1]:.0f} seconds and SDDP under 3 seconds. Progressive hedging takes {ph[0]:.0f} to "
-        f"{ph[1]:.0f} minutes and stops {gap[0]:.0f} to {gap[1]:.0f} bp away from the optimum."
+        t(
+            "On trees of {paths} paths, for the two difficult dates, the extensive form takes "
+            "{ef_0:.0f} to {ef_1:.0f} seconds and SDDP under 3 seconds. Progressive hedging takes "
+            "{ph_0:.0f} to {ph_1:.0f} minutes and stops {gap_0:.0f} to {gap_1:.0f} bp away from the "
+            "optimum.",
+            paths=paths,
+            ef_0=ef[0],
+            ef_1=ef[1],
+            ph_0=ph[0],
+            ph_1=ph[1],
+            gap_0=gap[0],
+            gap_1=gap[1],
+        )
     )
     parts.table(
         ex.larger_trees(results),

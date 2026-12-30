@@ -8,6 +8,7 @@ from ... import wiring
 from ...charts import studies
 from ...charts.palette import Palette, palette
 from ...content import lab as said
+from ...content.language import listed, t
 from ...services import variants
 from .. import links, show
 from . import controls
@@ -44,22 +45,32 @@ NAMES = {  # in the order of the table
 
 def render() -> None:
     results = wiring.results()
-    st.title("Saved variants")
-    st.markdown(said.VARIANTS)
-    st.badge(said.EXPLORATION, color="orange", icon=":material/science:")
-    st.caption(said.VARIANTS_CAREFUL)
+    st.title(t("Saved variants"))
+    st.markdown(t(said.VARIANTS))
+    st.badge(t(said.EXPLORATION), color="orange", icon=":material/science:")
+    st.caption(t(said.VARIANTS_CAREFUL))
     families = list(variants.FAMILIES)
     name = st.segmented_control(
-        "Setting", families, default=families[0], required=True, key="setting", bind=show.BIND
+        t("Setting"),
+        families,
+        default=families[0],
+        format_func=t,
+        required=True,
+        **show.linked("setting"),
     )
-    st.markdown(said.VARIANT_TEXTS[name])
+    st.markdown(t(said.VARIANT_TEXTS[name]))
     table = variants.runs(results, name)
     look = st.segmented_control(
-        "Show", list(LOOKS), default="Wealth", required=True, key="look", bind=show.BIND
+        t("Show"),
+        list(LOOKS),
+        default="Wealth",
+        format_func=t,
+        required=True,
+        **show.linked("look"),
     )
     _over_time(results, name, look, palette(show.dark()))
 
-    st.subheader("The measures")
+    st.subheader(t("The measures"))
     shown = table.assign(
         enough=table.enough.map({True: "yes", False: "no"}),
         score=[variants.scored(s) for s in table.score],
@@ -93,18 +104,34 @@ def _over_time(results, name: str, look: str, p: Palette) -> None:
     still = list(variants.runs(results, name).query("empty == 1").setting)
     if still:
         lies = "that of cash" if column == "wealth" else "zero"
-        read += f" The lines of {' and '.join(still)} lie on {lies}: these books are always empty."
+        read = t(read) + t(
+            " The lines of {settings} lie on {line}: these books are always empty.",
+            settings=listed(still, " and "),
+            line=lies,
+        )
     show.figure(fig, f"variants_{column}", look, read)
 
 
 def _why(name: str, table) -> str:
     """The two steps of the rule, with the numbers of this family."""
     ruled_out = list(table[table.candidate & ~table.enough].setting)
-    first = f"{', '.join(ruled_out)} took too little risk and dropped out. " if ruled_out else ""
+    first = (
+        t("{settings} took too little risk and dropped out. ", settings=listed(ruled_out))
+        if ruled_out
+        else ""
+    )
     outside = list(table[~table.candidate].setting)
-    second = f"{', '.join(outside)} is the method SP and was not a candidate. " if outside else ""
+    second = (
+        t("{settings} is the method SP and was not a candidate. ", settings=listed(outside))
+        if outside
+        else ""
+    )
     among = "Of the settings that were left it" if ruled_out or outside else "It"
-    return (
-        f"**Why {variants.chosen(table)}.** {second}{first}{among} has the highest score S. With so few runs "
-        "and such small differences, part of a highest score is luck."
+    return t(
+        "**Why {chosen}.** {second}{first}{among} has the highest score S. With so few runs and "
+        "such small differences, part of a highest score is luck.",
+        chosen=variants.chosen(table),
+        second=second,
+        first=first,
+        among=among,
     )

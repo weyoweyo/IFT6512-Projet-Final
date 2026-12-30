@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from ... import content
+from ...content.language import known, t
 from ...content.methods import METHODS, NAMES
 from ...services import results as saved
 from .. import links, show
@@ -98,7 +99,7 @@ def render() -> None:
     page = parts.page(content.STUDY_TITLE, INTRO)
     with st.container(horizontal=True, gap="large"):
         for name, value in FUND:
-            st.metric(name, value.replace("$", "\\$"), width="content")
+            st.metric(t(name), known(value).replace("$", "\\$"), width="content")
     page.say(
         "**In four sentences.** The forecasts are weak, and no model repairs a weak forecast. Many "
         "scenarios are worth more than their average only when the objective or the constraints react to "
@@ -107,38 +108,38 @@ def render() -> None:
         "ahead: the study counts this as a valid answer."
     )
 
-    st.subheader("Four questions, four answers")
+    st.subheader(t("Four questions, four answers"))
     for i, (question, answer) in enumerate(ANSWERS, 1):
-        page.say(f"**{i}. {question}** {answer}")
+        page.say(f"**{i}. {t(question)}** {t(answer)}")
 
-    st.subheader("The seven methods side by side")
+    st.subheader(t("The seven methods side by side"))
     page.say(
         "Settings were chosen on 2013–2019 (*validation*) and frozen before the *test* years were used. "
         "Cash earned «cash_v» and «cash_t» per year."
     )
     formats = {c: fmt for c, (fmt, _, _) in COLUMNS.items() if fmt}
     names = {c: (title, meaning or None) for c, (_, title, meaning) in COLUMNS.items()}
-    st.caption(" · ".join(f"**{m}** {NAMES[m]}" for m in METHODS))
+    st.caption(" · ".join(f"**{m}** {known(NAMES[m])}" for m in METHODS))
     show.table(_board(page), "overview", formats, names)
 
-    st.subheader("Where to go")
+    st.subheader(t("Where to go"))
     for cell, (name, text, pages) in zip(st.columns(3), SECTIONS, strict=True):
         with cell.container(border=True, height="stretch"):
-            st.markdown(f"**{name}**")
-            st.markdown(text)
+            st.markdown(f"**{t(name)}**")
+            st.markdown(t(text))
             for path, label in pages:
                 links.to(path, label)
 
 
 def _board(page: parts.Page) -> pd.DataFrame:
-    v, t = (saved.final_runs(page.results, p) for p in ("validation", "test"))
+    val, test = (saved.final_runs(page.results, p) for p in ("validation", "test"))
     return pd.DataFrame(
         {
             "method": list(METHODS),
-            "return_v": v.net_annual_return.loc[list(METHODS)].to_numpy(),
-            "return_t": t.net_annual_return.loc[list(METHODS)].to_numpy(),
-            "sharpe_v": v.sharpe.loc[list(METHODS)].to_numpy(),
-            "sharpe_t": t.sharpe.loc[list(METHODS)].to_numpy(),
-            "breach_t": t.breach_freq.loc[list(METHODS)].to_numpy(),
+            "return_v": val.net_annual_return.loc[list(METHODS)].to_numpy(),
+            "return_t": test.net_annual_return.loc[list(METHODS)].to_numpy(),
+            "sharpe_v": val.sharpe.loc[list(METHODS)].to_numpy(),
+            "sharpe_t": test.sharpe.loc[list(METHODS)].to_numpy(),
+            "breach_t": test.breach_freq.loc[list(METHODS)].to_numpy(),
         }
     )

@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ...charts import figures, studies
+from ...content.language import t
 from ...services import books
 from . import parts
 
@@ -12,8 +13,8 @@ GROSS = "Price gains before costs, each day as a share of the NAV, added up and 
 
 
 def render() -> None:
-    st.title("Books and attribution")
-    st.markdown("What did each method hold, and which positions made or lost the money?")
+    st.title(t("Books and attribution"))
+    st.markdown(t("What did each method hold, and which positions made or lost the money?"))
     c = parts.controls(highlight=False)
     _gains(c)
     st.divider()
@@ -25,7 +26,7 @@ def render() -> None:
 
 
 def _gains(c: parts.Choice) -> None:
-    st.subheader("Gain by asset class and by trading rule")
+    st.subheader(t("Gain by asset class and by trading rule"))
     for kind, title, read in (
         ("asset", "By asset class, per year", f"{GROSS}. Blue is a gain, red a loss."),
         (
@@ -52,7 +53,7 @@ def _gains(c: parts.Choice) -> None:
 
 
 def _by_year(c: parts.Choice, method: str) -> None:
-    st.subheader(f"The book of {method}")
+    st.subheader(t("The book of {method}", method=method))
     kinds = [("asset", "Gain by asset class and year")]
     if c.period == "validation":
         kinds.append(("sleeve", "Gain by trading rule and year"))
@@ -73,8 +74,10 @@ def _by_year(c: parts.Choice, method: str) -> None:
         parts.figure(fig, f"{kind}_by_year_{method}_{c.period}", title, read)
     if c.period == "test":
         st.caption(
-            "The split by trading rule exists per year for validation only: for the test, the study saved "
-            "the totals, and the app never opens that period again."
+            t(
+                "The split by trading rule exists per year for validation only: for the test, the study "
+                "saved the totals, and the app never opens that period again."
+            )
         )
 
 
@@ -92,10 +95,13 @@ def _positions(c: parts.Choice, method: str) -> None:
         fig,
         f"exposure_{method}_{c.period}",
         "Long and short positions",
-        f"Means over {books.BLOCK} weeks. Long positions above zero, short ones below, without risk weights; "
-        "on average they add up to "
-        f"{gross:.1f} times the NAV. Treasury futures move little, so their positions are large; the "
-        "leverage limit gives them a smaller weight.",
+        t(
+            "Means over {block} weeks. Long positions above zero, short ones below, without risk "
+            "weights; on average they add up to {gross:.1f} times the NAV. Treasury futures move "
+            "little, so their positions are large; the leverage limit gives them a smaller weight.",
+            block=books.BLOCK,
+            gross=gross,
+        ),
     )
     blocks = books.book_blocks(c.results, c.period, method)
     limit = min(1.0, max(0.1, round(float(blocks.value.abs().quantile(0.95)), 1)))
@@ -111,9 +117,13 @@ def _positions(c: parts.Choice, method: str) -> None:
         fig,
         f"book_{method}_{c.period}",
         "Every position over time",
-        f"Mean position over blocks of {books.BLOCK} weeks as a share of the NAV: blue is long, red is "
-        f"short. The colour is full from {limit:.0%} on. Sectors, countries, commodities, then futures "
-        "(=F).",
+        t(
+            "Mean position over blocks of {block} weeks as a share of the NAV: blue is long, red is "
+            "short. The colour is full from {limit:.0%} on. Sectors, countries, commodities, then "
+            "futures (=F).",
+            block=books.BLOCK,
+            limit=limit,
+        ),
     )
     held = books.instruments(c.results, c.period, method)
     fig = studies.ranked(held, c.p, title="gain over the period, share of NAV", label="Total gain")
@@ -121,22 +131,28 @@ def _positions(c: parts.Choice, method: str) -> None:
         fig,
         f"instruments_{method}_{c.period}",
         "Gain by instrument",
-        f"Over the whole period, before costs, from the largest gain to the largest loss. {len(held)} of "
-        "the 30 instruments were held.",
+        t(
+            "Over the whole period, before costs, from the largest gain to the largest loss. {held} "
+            "of the 30 instruments were held.",
+            held=len(held),
+        ),
     )
 
 
 def _trees(c: parts.Choice) -> None:
-    st.subheader("What the multistage model advises (SP-MS)")
+    st.subheader(t("What the multistage model advises (SP-MS)"))
     cash = books.weeks_all_in_cash(c.results, c.period)
+    seen = (
+        t("In this period the tree advised to hold only cash in {cash:.0%} of the weeks.", cash=cash)
+        if cash
+        else t("In this period the tree always asked for some risk.")
+    )
     st.markdown(
-        "Every week SP-MS first solves a tree of possible futures over four weeks. Its first decision "
-        "says how much wealth to put in each trading rule, and this becomes a cap on the leverage of the "
-        "book. "
-        + (
-            f"In this period the tree advised to hold only cash in {cash:.0%} of the weeks."
-            if cash
-            else "In this period the tree always asked for some risk."
+        t(
+            "Every week SP-MS first solves a tree of possible futures over four weeks. Its first decision "
+            "says how much wealth to put in each trading rule, and this becomes a cap on the leverage of "
+            "the book. {seen}",
+            seen=seen,
         )
     )
     fig = studies.curves(

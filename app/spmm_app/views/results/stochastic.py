@@ -7,24 +7,25 @@ import streamlit as st
 from ... import wiring
 from ...charts import figures, studies
 from ...charts.palette import Palette
+from ...content.language import listed, t
 from ...ports import Results
 from ...services import experiments as ex
 from . import parts
 
 
 def render() -> None:
-    st.title("Stochastic programming")
+    st.title(t("Stochastic programming"))
     st.markdown(
-        "What do many possible weeks bring that one average week does not? Six experiments of the report."
+        t("What do many possible weeks bring that one average week does not? Six experiments of the report.")
     )
     results = wiring.results()
     name = st.pills(
-        "Experiment",
+        t("Experiment"),
         list(EXPERIMENTS),
         default=next(iter(EXPERIMENTS)),
+        format_func=t,
         required=True,
-        key="experiment",
-        bind=parts.BIND,
+        **parts.linked("experiment"),
         wrap=True,
     )
     p = parts.validation_only(results)
@@ -32,7 +33,7 @@ def render() -> None:
 
 
 def _question(text: str) -> None:
-    st.subheader(text)
+    st.subheader(t(text))
 
 
 # ------------------------------------------------------------------------------ chance constraint
@@ -40,20 +41,40 @@ def _chance(results: Results, p: Palette) -> None:
     f = ex.chance_facts(results)
     _question("Does a limit on the probability of a breach hold, and what does it cost?")
     st.markdown(
-        f"The chance-constrained model sees {f['scenarios']} possible weeks and may break a limit in a "
-        "share ε of them. Form A counts the broken weeks with binary variables. Form B replaces the count "
-        f"by a CVaR, which is safer and faster. Both choose a book on {f['dates']} dates, and each book is "
-        "then judged on all the scenarios of its date, most of which the model has not seen."
+        t(
+            "The chance-constrained model sees {scenarios} possible weeks and may break a limit in a "
+            "share ε of them. Form A counts the broken weeks with binary variables. Form B replaces "
+            "the count by a CVaR, which is safer and faster. Both choose a book on {dates} dates, "
+            "and each book is then judged on all the scenarios of its date, most of which the model "
+            "has not seen.",
+            scenarios=f["scenarios"],
+            dates=f["dates"],
+        )
     )
     a, b = f["dates_above"]["A"], f["dates_above"]["B"]
     parts.answer(
-        f"Without the constraint, the book breaks a limit with probability {f['plain']['calm']:.0%} on "
-        f"calm dates and {f['plain']['stress']:.0%} on stress dates. Both forms bring it below ε on "
-        f"average, but not on every date: Form A is above ε on {a[0]}, {a[1]} and {a[2]} of the "
-        f"{f['dates']} dates (ε = 1%, 5%, 10%), Form B on {b[0]}, {b[1]} and {b[2]}. The constraint is "
-        f"cheap: at most {f['largest_mean_cost_bp']:.1f} bp of the NAV per week on average. Form A takes "
-        f"{f['seconds']['A'][0]:.1f} to {f['seconds']['A'][1]:.1f} seconds, Form B about "
-        f"{f['seconds']['B'][1]:.2f}. The study keeps Form A with ε = 1%."
+        t(
+            "Without the constraint, the book breaks a limit with probability {calm:.0%} on "
+            "calm dates and {stress:.0%} on stress dates. Both forms bring it below ε on "
+            "average, but not on every date: Form A is above ε on {a_0}, {a_1} and {a_2} of the "
+            "{dates} dates (ε = 1%, 5%, 10%), Form B on {b_0}, {b_1} and {b_2}. The constraint is "
+            "cheap: at most {cost:.1f} bp of the NAV per week on average. Form A "
+            "takes {fastest_a:.1f} to {slowest_a:.1f} seconds, Form B about {seconds_b:.2f}. "
+            "The study keeps Form A with ε = 1%.",
+            calm=f["plain"]["calm"],
+            stress=f["plain"]["stress"],
+            a_0=a[0],
+            a_1=a[1],
+            a_2=a[2],
+            dates=f["dates"],
+            b_0=b[0],
+            b_1=b[1],
+            b_2=b[2],
+            cost=f["largest_mean_cost_bp"],
+            fastest_a=f["seconds"]["A"][0],
+            slowest_a=f["seconds"]["A"][1],
+            seconds_b=f["seconds"]["B"][1],
+        )
     )
     rows = ex.chance_rows(results)
     fig = studies.strips(
@@ -104,18 +125,28 @@ def _sample(results: Results, p: Palette) -> None:
     f = ex.sample_facts(results)
     _question("How many scenarios does the two-stage model need?")
     st.markdown(
-        "A model that sees a sample of N possible weeks fits its book to that sample. Here the right "
-        "answer is an empty book (λ = 0.05, starting from cash), so its true cost is zero, and "
-        "everything else is an effect of the sample. A mean-matched sample is shifted so that its mean "
-        "is exactly the forecast."
+        t(
+            "A model that sees a sample of N possible weeks fits its book to that sample. Here the right "
+            "answer is an empty book (λ = 0.05, starting from cash), so its true cost is zero, and "
+            "everything else is an effect of the sample. A mean-matched sample is shifted so that its mean "
+            "is exactly the forecast."
+        )
     )
     parts.answer(
         parts.minus(
-            f"With a plain sample of {f['sizes'][0]} weeks, the model reports {f['reports'][100]:.1f} bp, "
-            f"a gain that does not exist, and its book really costs {f['costs'][100]:.0f} bp. This is the "
-            f"optimism of sample average approximation; it is still {f['reports'][500]:.1f} bp at N = 500. "
-            "With a mean-matched sample the error is zero at every N, so the study uses N = "
-            f"{f['chosen']}, mean-matched. The test says little about N when the right book is not empty."
+            t(
+                "With a plain sample of {size} weeks, the model reports {reports_100:.1f} bp, a "
+                "gain that does not exist, and its book really costs {costs_100:.0f} bp. This is the "
+                "optimism of sample average approximation; it is still {reports_500:.1f} bp at N = "
+                "500. With a mean-matched sample the error is zero at every N, so the study uses N = "
+                "{chosen}, mean-matched. The test says little about N when the right book is not "
+                "empty.",
+                size=f["sizes"][0],
+                reports_100=f["reports"][100],
+                costs_100=f["costs"][100],
+                reports_500=f["reports"][500],
+                chosen=f["chosen"],
+            )
         )
     )
     fig = studies.curves(
@@ -162,20 +193,31 @@ def _value(results: Results, p: Palette) -> None:
     f = ex.value_facts(results)
     _question("Are many possible weeks better than their average?")
     st.markdown(
-        "The **value of the stochastic solution** (VSS) is what is lost by planning for the average week "
-        "instead of all possible weeks. The **expected value of perfect information** (EVPI) is what it "
-        "would be worth to know next week in advance."
+        t(
+            "The **value of the stochastic solution** (VSS) is what is lost by planning for the average week "
+            "instead of all possible weeks. The **expected value of perfect information** (EVPI) is what it "
+            "would be worth to know next week in advance."
+        )
     )
     low, high = f["vss_lam_range"]
     parts.answer(
-        "When the model only cares about the average gain (λ = 0), the VSS is almost zero: it is above "
-        f"0.01 bp in only {f['vss_share_above']:.0%} of the weeks. The loss is linear in the returns, and "
-        "only forced trades, which are cheap, break this. So the two-stage model SP and the mean-value "
-        f"model B2 are almost the same: their weekly returns have a correlation of {f['correlation']:.3f}. "
-        "With a CVaR term (λ = 0.05) the spread of the outcomes counts, and ignoring it costs "
-        f"{f['vss_lam_mean']:.0f} bp per week on average ({low:.0f} to {high:.0f} bp in 90% of the weeks), "
-        f"measured in the model's own objective. The EVPI is about {round(f['evpi_mean'], -1):.0f} bp per "
-        "week: a bound that no forecast can reach."
+        t(
+            "When the model only cares about the average gain (λ = 0), the VSS is almost zero: it is "
+            "above 0.01 bp in only {vss_share_above:.0%} of the weeks. The loss is linear in the "
+            "returns, and only forced trades, which are cheap, break this. So the two-stage model SP "
+            "and the mean-value model B2 are almost the same: their weekly returns have a "
+            "correlation of {correlation:.3f}. With a CVaR term (λ = 0.05) the spread of the "
+            "outcomes counts, and ignoring it costs {vss_lam_mean:.0f} bp per week on average "
+            "({low:.0f} to {high:.0f} bp in 90% of the weeks), measured in the model's own "
+            "objective. The EVPI is about {evpi_mean:.0f} bp per week: a bound that no forecast can "
+            "reach.",
+            vss_share_above=f["vss_share_above"],
+            correlation=f["correlation"],
+            vss_lam_mean=f["vss_lam_mean"],
+            low=low,
+            high=high,
+            evpi_mean=round(f["evpi_mean"], -1),
+        )
     )
     data = ex.value_over_time(results)
     fig = studies.curves(
@@ -193,7 +235,10 @@ def _value(results: Results, p: Palette) -> None:
         fig,
         "vss",
         "Value of the stochastic solution, week by week",
-        f"{f['weeks']} validation weeks, each from the book that SP holds. The blue line lies on zero.",
+        t(
+            "{weeks} validation weeks, each from the book that SP holds. The blue line lies on zero.",
+            weeks=f["weeks"],
+        ),
     )
     fig = studies.curves(
         ex.information_over_time(results),
@@ -212,11 +257,13 @@ def _value(results: Results, p: Palette) -> None:
         "Expected value of perfect information",
         "On its own chart, since its scale is fifty times larger.",
     )
-    st.markdown("##### Does a larger fund change this?")
+    st.markdown(t("##### Does a larger fund change this?"))
     st.caption(
-        "Means over the 24 dates, λ = 0. A larger fund trades a smaller share of its NAV in a day, so its "
-        "book is smaller and further from the limits. Forced trades: share of the scenarios in which the "
-        "book must trade after the week."
+        t(
+            "Means over the 24 dates, λ = 0. A larger fund trades a smaller share of its NAV in a day, so "
+            "its book is smaller and further from the limits. Forced trades: share of the scenarios in "
+            "which the book must trade after the week."
+        )
     )
     parts.table(
         ex.value_by_size(results),
@@ -238,18 +285,29 @@ def _aversion(results: Results, p: Palette) -> None:
     vol, lev = f["volatility"], f["leverage_by_year"]
     _question("What does the weight on bad weeks change?")
     st.markdown(
-        "The two-stage model minimizes the expected loss plus λ times the CVaR, the mean loss of the "
-        "worst 5% of weeks. Ten validation backtests: five values of λ, with and without the possibility "
-        "to plan forced trades."
+        t(
+            "The two-stage model minimizes the expected loss plus λ times the CVaR, the mean loss of the "
+            "worst 5% of weeks. Ten validation backtests: five values of λ, with and without the possibility "
+            "to plan forced trades."
+        )
     )
-    empty = " and ".join(f"{v:g}" for v in f["always_empty"])
+    empty = listed((f"{v:g}" for v in f["always_empty"]), " and ")
     parts.answer(
-        f"Volatility falls from {vol[0.0]:.0%} (λ = 0) to {vol[0.02]:.0%} (λ = 0.02) and {vol[0.05]:.1%} "
-        f"(λ = 0.05), and at λ = {empty} the book is empty in every week. This is not a smooth scale: "
-        "starting from cash, twice the book has twice the gain, twice the cost and twice the CVaR, so λ "
-        "says whether to open a book and not how large. With λ = 0.05 the book was opened early in the "
-        f"period and then mostly left to shrink: its mean leverage was {lev[2013]:.1f} in 2013 and "
-        f"{lev[2019]:.1f} in 2019. Planning the forced trades did not help, because they are cheap."
+        t(
+            "Volatility falls from {vol_0:.0%} (λ = 0) to {vol_02:.0%} (λ = 0.02) and "
+            "{vol_05:.1%} (λ = 0.05), and at λ = {empty} the book is empty in every week. This is "
+            "not a smooth scale: starting from cash, twice the book has twice the gain, twice the "
+            "cost and twice the CVaR, so λ says whether to open a book and not how large. With λ = "
+            "0.05 the book was opened early in the period and then mostly left to shrink: its mean "
+            "leverage was {lev_2013:.1f} in 2013 and {lev_2019:.1f} in 2019. Planning the forced "
+            "trades did not help, because they are cheap.",
+            vol_0=vol[0.0],
+            vol_02=vol[0.02],
+            vol_05=vol[0.05],
+            empty=empty,
+            lev_2013=lev[2013],
+            lev_2019=lev[2019],
+        )
     )
     fig = studies.frontier(
         ex.risk_and_return(results),
@@ -287,7 +345,7 @@ def _aversion(results: Results, p: Palette) -> None:
         "Leverage over time",
         "With planned forced trades. The lines of λ = 0.1 and 0.2 lie on zero.",
     )
-    st.markdown("##### The ten backtests")
+    st.markdown(t("##### The ten backtests"))
     parts.table(
         ex.aversion_table(results),
         "risk_aversion_backtests",
@@ -317,20 +375,35 @@ def _stages(results: Results, p: Palette) -> None:
     used = f["used"]
     _question("Does planning several weeks ahead help?")
     st.markdown(
-        "The multistage model moves money between the five trading rules and cash over H weeks. It ran "
-        f"alone, week by week, for four horizons and four CVaR weights: {f['settings']} validation runs."
+        t(
+            "The multistage model moves money between the five trading rules and cash over H weeks. "
+            "It ran alone, week by week, for four horizons and four CVaR weights: {settings} "
+            "validation runs.",
+            settings=f["settings"],
+        )
     )
     parts.answer(
         parts.minus(
-            "With one stage and a positive CVaR weight the model always holds cash. Longer horizons take "
-            f"risk more often, but the risk was not rewarded: {f['never_left_cash']} of the "
-            f"{f['settings']} settings never left cash, and the other {f['lost_against_cash']} lost "
-            f"against it. The score chose H = {f['H']} and λ = {f['lam_ms']:g}, and even this was partly "
-            f"luck: H = 3 scored better in {f['other_draws_where_3_beats_4']} of {f['other_draws']} other "
-            f"draws of the trees. The model expected {used['expected']:.1f} bp per week "
-            f"over cash and made {used['realized']:.1f}. It does not see the trading costs inside the "
-            f"rules, {used['costs']:.1f} bp per week; once each forecast is reduced by them, it holds only "
-            "cash."
+            t(
+                "With one stage and a positive CVaR weight the model always holds cash. Longer "
+                "horizons take risk more often, but the risk was not rewarded: {never_left_cash} of "
+                "the {settings} settings never left cash, and the other {lost_against_cash} lost "
+                "against it. The score chose H = {H} and λ = {lam_ms:g}, and even this was partly "
+                "luck: H = 3 scored better in {other_draws_where_3_beats_4} of {other_draws} other "
+                "draws of the trees. The model expected {expected:.1f} bp per week over cash and "
+                "made {realized:.1f}. It does not see the trading costs inside the rules, "
+                "{costs:.1f} bp per week; once each forecast is reduced by them, it holds only cash.",
+                never_left_cash=f["never_left_cash"],
+                settings=f["settings"],
+                lost_against_cash=f["lost_against_cash"],
+                H=f["H"],
+                lam_ms=f["lam_ms"],
+                other_draws_where_3_beats_4=f["other_draws_where_3_beats_4"],
+                other_draws=f["other_draws"],
+                expected=used["expected"],
+                realized=used["realized"],
+                costs=used["costs"],
+            )
         )
     )
     rows, columns = [f"H = {h}" for h in (1, 2, 3, 4)], [f"λ = {v}" for v in ("0", "0.01", "0.02", "0.05")]
@@ -358,11 +431,18 @@ def _stages(results: Results, p: Palette) -> None:
             marked=chosen,
         )
         with cell:
-            parts.figure(fig, f"stages_{column}", title, f"{read} The frame marks the chosen setting.")
-    st.markdown("##### Expected and realized, for five draws of the trees")
+            parts.figure(
+                fig,
+                f"stages_{column}",
+                title,
+                t("{read} The frame marks the chosen setting.", read=read),
+            )
+    st.markdown(t("##### Expected and realized, for five draws of the trees"))
     st.caption(
-        "Model 3 alone at its chosen setting, bp of its wealth per week over cash. The costs are those of "
-        "trading inside the five rules, which the model does not see."
+        t(
+            "Model 3 alone at its chosen setting, bp of its wealth per week over cash. The costs are those "
+            "of trading inside the five rules, which the model does not see."
+        )
     )
     parts.table(
         ex.stages_table(results),
@@ -382,16 +462,29 @@ def _trees(results: Results, p: Palette) -> None:
     f = ex.tree_facts(results)
     _question("Is the advice of the tree stable, or does it depend on the random draw?")
     st.markdown(
-        "A good scenario tree gives the same first decision when it is built again with other random "
-        f"numbers. {f['trees']} trees were built on each of {f['dates']} dates."
+        t(
+            "A good scenario tree gives the same first decision when it is built again with other "
+            "random numbers. {trees} trees were built on each of {dates} dates.",
+            trees=f["trees"],
+            dates=f["dates"],
+        )
     )
     parts.answer(
-        f"At H = 3 and λ = 0.05 the test says nothing: {f['cash_at_selected']} of the "
-        f"{f['built_at_selected']} trees hold only cash. Without the CVaR term (λ = 0) the trees agree: on "
-        f"{f['one_sleeve_dates']} dates all of them put the money in the same single rule, and on the "
-        f"other {f['cash_dates']} all hold cash. But at the setting that SP-MS uses (H = 4, λ = 0.05) the "
-        f"advice is **not** stable: on {f['mixed_dates']} of the {f['dates']} dates some trees hold only "
-        f"cash while others ask for a leverage of up to {f['largest']:.0f}."
+        t(
+            "At H = 3 and λ = 0.05 the test says nothing: {cash_at_selected} of the "
+            "{built_at_selected} trees hold only cash. Without the CVaR term (λ = 0) the trees "
+            "agree: on {one_sleeve_dates} dates all of them put the money in the same single rule, "
+            "and on the other {cash_dates} all hold cash. But at the setting that SP-MS uses (H = 4, "
+            "λ = 0.05) the advice is **not** stable: on {mixed_dates} of the {dates} dates some "
+            "trees hold only cash while others ask for a leverage of up to {largest:.0f}.",
+            cash_at_selected=f["cash_at_selected"],
+            built_at_selected=f["built_at_selected"],
+            one_sleeve_dates=f["one_sleeve_dates"],
+            cash_dates=f["cash_dates"],
+            mixed_dates=f["mixed_dates"],
+            dates=f["dates"],
+            largest=f["largest"],
+        )
     )
     rows = ex.tree_rows(results)
     fig = studies.strips(

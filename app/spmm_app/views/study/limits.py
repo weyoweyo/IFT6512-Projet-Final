@@ -6,6 +6,7 @@ import streamlit as st
 
 from ...charts import studies
 from ...content.cards.card import Code
+from ...content.language import t
 from ...services import decisions, lessons
 from ...services.words import number, percent
 from .. import show
@@ -83,13 +84,13 @@ the results.
 
 def render() -> None:
     page = parts.page("Limits and costs", QUESTION)
-    st.subheader("Twenty-four limits")
+    st.subheader(t("Twenty-four limits"))
     page.say(LIMITS)
-    rows = [(f"**{a}**", n, text, page.written(cap)) for a, n, text, cap in ROWS]
+    rows = [(f"**{t(a)}**", n, text, page.written(cap)) for a, n, text, cap in ROWS]
     parts.table(("Limit", "Rows", "What it counts", "Cap"), rows)
     page.say(WEIGHTS)
 
-    st.subheader("What a trade costs")
+    st.subheader(t("What a trade costs"))
     page.say(COST)
     _curve(page)
     page.say(OTHER)
@@ -108,10 +109,10 @@ def _curve(page: parts.Page) -> None:
         date = parts.week(page.results, "Week")
         names = lessons.tickers(page.results)
         ticker = st.selectbox(
-            "Instrument", names, index=names.index("EWG"), key="instrument", bind=show.BIND, width=160
+            t("Instrument"), names, index=names.index("EWG"), **show.linked("instrument"), width=160
         )
         size = st.select_slider(
-            "Fund size",
+            t("Fund size"),
             [10, 50, 100, 500, 1000, 5000],
             value=100,
             format_func=lambda m: f"${m:,}M",
@@ -136,9 +137,13 @@ def _curve(page: parts.Page) -> None:
             height=300,
         ),
         "cost_curve",
-        f"Cost of trading {ticker} on {date} (a {kind} date)",
-        f"The curve ends at the largest trade allowed, {percent(min(curve.cap, 0.5), 1)} of the NAV"
-        f"{' (the figure stops at 50%)' if curve.cap > 0.5 else ''}. The models count "
-        f"{number(curve.constant_bp, 1)} bp whatever the size. A larger fund pays more: its trades weigh "
-        "more in the same market.",
+        t("Cost of trading {ticker} on {date} (a {kind} date)", ticker=ticker, date=date, kind=kind),
+        t(
+            "The curve ends at the largest trade allowed, {largest} of the NAV{stops}. The models count "
+            "{constant} bp whatever the size. A larger fund pays more: its trades weigh more in "
+            "the same market.",
+            largest=percent(min(curve.cap, 0.5), 1),
+            stops=" (the figure stops at 50%)" if curve.cap > 0.5 else "",
+            constant=number(curve.constant_bp, 1),
+        ),
     )

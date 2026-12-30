@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-30, morning (demo app: milestones M0 to M9 done; its public address waits for the author to switch GitHub Pages on; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-30, evening (demo app: milestones M0 to M9 done and public; M10, the Chinese version, is built, tested and committed at the author's request, its publication by GitHub still to be checked; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-30, morning (demo app: milestones M0 to M9 done; its publi
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7), then the public address is tested (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: it is public (§3, Phase 4). The author reads the Chinese version and says whether to publish it (§2 item 7) |
 
 ## 2. Waiting on the author
 
@@ -42,10 +42,9 @@ Last updated: 2026-12-30, morning (demo app: milestones M0 to M9 done; its publi
 6. Is a Gurobi licence available? Only an optional cross-check; not used.
 7. **Demo app.** The specs `docs/specs/18` to `21` were signed off on 2026-12-29 (A3: strict data policy, no
    downloaded market history on the site; A2: `https://weyoweyo.github.io/IFT6512-Projet-Final/`). The plan
-   `docs/plan-app.md` (with `docs/architecture-app.md`) was signed off the same day. **Waiting on the author:**
-   (a) now that M0 is pushed, one action: repository settings → Pages → Build and deployment → Source: "GitHub
-   Actions". Until then the workflow tests and builds the site and says in a notice that it was not published; after
-   it, the next push (or "Run workflow" in the Actions tab) publishes. (b) Done at M8 (2026-12-30): the author chose
+   `docs/plan-app.md` (with `docs/architecture-app.md`) was signed off the same day.
+   (a) Done (2026-12-30): the author switched Pages on; the site is public. The author asked for the
+   Chinese version (M10) to be committed and pushed on 2026-12-30; they have not said whether they read all of it. (b) Done at M8 (2026-12-30): the author chose
    to rewrite the past commits (P37) and to repair every finding. (c) GitHub still answers with the old commits
    to someone who knows their numbers, until its support team clears them; the old runs of the Actions tab show
    these numbers and can be deleted there.
@@ -117,8 +116,9 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       once its checks pass, and to run through M0–M9 without waiting
 - [x] M0 Deployment path with a first app of two pages: site builder, stand-in server, browser test, workflow,
       122 tests (2026-12-29; acceptance list in §5)
-- [ ] M0, last line: the author switches Pages on; then the public address is checked with the browser test
-      (`node app/tools/e2e.mjs --base https://weyoweyo.github.io/IFT6512-Projet-Final/`) and the times of a visit are noted
+- [x] M0, last line: the author switched Pages on; the public address was checked with the browser test
+      (`node app/tools/e2e.mjs --base https://weyoweyo.github.io/IFT6512-Projet-Final/`): 66 of 66 checks in Chrome, Firefox
+      and WebKit (2026-12-30, commit `6d778f0`)
 - [x] M1 Results bundle and contract tests: 49 files, 3.4 MB, built by a script and checked against the report
       (2026-12-29; acceptance list in §5)
 - [x] M2 Charts and the minimum tear sheet: Scoreboard, Performance, Costs and trading, Risk and limits
@@ -137,6 +137,9 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       (2026-12-30; list in §5)
 - [x] M9 Release: the site tested in the engines of Chrome, Firefox and Safari, the checks run in a fresh copy of the
       repository, the documents brought up to date (2026-12-30; list in §5)
+- [ ] M10 A Chinese version and a switch between the languages, asked for by the author on 2026-12-30: built and tested
+      (list in §5); committed and pushed at the author's request; still open: the run on GitHub and the test of the
+      public address. Memo: `docs/specs/22-app-language.md`
 
 ## 4. Implementation decisions (first version, 2026-12-28)
 
@@ -232,6 +235,10 @@ differs from them. The author can revert each one.
 | P39 | In a window of n weeks the variance of the study's trials is scaled by 364/n. The page prints a second number for settings that have nothing in common (variance 1/n), and counts the windows that were looked at | Ratios spread more over a short window: over 2015–2016 the highest of 48 settings without skill reaches 0.98, or 1.61 if they are unrelated, not the 0.52 of the whole period |
 | P40 | "The smallest ratio that these data can tell from zero" is now given at a power of 80%, (1.645 + 0.842)·√(52/n): 0.94 for 364 weeks, 2.5 for one year | The former 0.62 is the threshold of the test itself: a true ratio of that size is missed half of the time |
 | P41 | On a laptop the server listens on `localhost` only, and its welcome message is off (`app/.streamlit/config.toml`); the site builder leaves these options out | By default Streamlit serves the page to the whole network and asks an outside service for the address of the machine; with a coding agent on the machine it also covers the title of the page with an offer to write files into the project |
+| P42 | The English text is the key of its translation, and the Chinese texts are Python modules (`content/zh/`) that only a Chinese reader loads. The controls keep their English values | No second copy of the pages: both languages run the same code and read the same numbers. A text that changes in English loses its key, and a test names it |
+| P43 | Downloads, the stamp of the results, the diagnostics and the references stay in English in both languages | They are read by programs or compared between machines; the columns are the names of the code and of the report |
+| P44 | The address is written only when the language or the page changes; a control of the address is declared with `show.linked` | Written at each run, the language wiped the last choice of the visitor from the address in WebKit (16 of 24 switches; 0 of 24 since) |
+| P45 | `check.sh` runs four test files at a time, no longer all of them; the limit of the GitHub job goes from 20 to 30 minutes | With three more files, the machine was so busy that a solve of CC reached its time limit in a test that compares books |
 
 ## 5. Log
 
@@ -815,6 +822,32 @@ written with claude-fable-5-2).
 - **Checks on the final files:** `bash app/tools/check.sh` passed: 974 tests of the app, 116 tests of the study, code version
   unchanged, 66 checks in Chrome.
 
+### 2026-12-30 (afternoon and evening) — demo app: the public address, and milestone M10: a Chinese version
+
+- **The public address.** The author switched Pages on. The browser test on
+  `https://weyoweyo.github.io/IFT6512-Projet-Final/` (commit `6d778f0`): 66 of 66 checks in Chrome, Firefox and WebKit.
+- **What was asked** (the author, 2026-12-30): a switch between Chinese and English; English allowed for professional
+  terms; the Chinese "easy and concise and very natural".
+- **What was built.** A switch at the top right of every page, `?lang=zh` in the address, and the Chinese of every text:
+  about 1,780 entries in `content/zh/`, for the 24 pages, the figures, the tables, the messages and the loading screen. The
+  translation was written by the assistant; **the author has not yet read it.**
+- **How the English was protected.** A tour of 181 views was saved before the change and after it. The English is the
+  same everywhere, except for the measured times and one repair (the table of the experiments said "Chooses –" where
+  nothing is chosen).
+- **How the Chinese was checked.** Every entry keeps the numbers, formulas, references and links of its text. 187 views are
+  opened in Chinese, those that only the public site shows included: no English sentence is left, no error. On the 24
+  pages both languages print the same decimal numbers, and the files to download are the same on the pages and in the
+  decision lab. The pages were then looked at on screenshots.
+- **Faults found on the way, all repaired:** words of the Chinese in two downloaded files; axis titles with words that did not
+  belong there; two titles that were cut; three lines of the page About that only the public site shows; the choice lost
+  from the address in WebKit (P44).
+- **A failed check, not caused by the app.** One test of the weekly stepper failed in the first full run: the solver of CC had
+  reached its time limit on a machine that was too busy (P45). The next two runs passed.
+- **Checks on the final files:** `bash app/tools/check.sh` passed: 4,897 tests of the app (3,866 of them on the two languages, most
+  of them one entry each), 116 tests of the study, code version unchanged, 78 checks in Chrome. The same 78 checks pass in
+  Firefox and in WebKit.
+- **Not done:** the messages that Streamlit itself writes (the box to choose a file) stay in English. Not tried on GitHub yet.
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -873,6 +906,8 @@ written with claude-fable-5-2).
 | Demo app M9: three browsers | `node app/tools/e2e.mjs --browser chrome`, `firefox`, `webkit` on the built site | 66 checks pass in each |
 | Demo app M9: a fresh copy | `bash app/tools/check.sh` in a new clone without the data | Passes; 75 tests of the app and 24 of the study are skipped (§5) |
 | Demo app M7: a backtest in a browser | `node app/tools/e2e.mjs` on the built site, with the prepared data given as a visitor would | 66 checks pass in all |
+| Demo app: the public address | `node app/tools/e2e.mjs --base https://weyoweyo.github.io/IFT6512-Projet-Final/` in Chrome, Firefox and WebKit, commit `6d778f0` | 66 checks pass in each |
+| Demo app M10: the two languages | `test_app_language.py`, `test_app_language_views.py`, `test_app_language_same.py`; English views saved before and after; `node app/tools/e2e.mjs` in the three browsers | 3,866 tests; English unchanged in 178 of 181 views, the three others explained (§5); 78 checks pass in each browser |
 
 ## 7. AI-use log (source for the declaration)
 
@@ -902,6 +937,7 @@ written with claude-fable-5-2).
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M7: the backtest lab and its tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 937 tests of the app, 116 tests of the study, code version unchanged, 66 checks in headless Chrome; the stepper compared with one call of the study's loop and with the saved runs; screenshots looked at. **Not yet read by the author** |
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6, with three review agents (statistics, buyside-quant, system-design; same model) | Demo app, milestone M8: review with planted faults, the repairs and their tests; past commits of the app rewritten with the author's agreement; not part of the graded report | `app/`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | Each finding checked on the running app before its repair; `bash app/tools/check.sh`: 974 tests of the app, 116 tests of the study, code version unchanged, the browser test in Chrome. **Not yet read by the author** |
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M9: the browser test made to work in three browsers, one sentence of the page About, the documents; not part of the graded report | `app/tools/`, `app/spmm_app/views/about.py`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | `bash app/tools/check.sh`: 974 tests of the app, 116 tests of the study, code version unchanged, 66 checks in Chrome; the same 66 checks in Firefox and WebKit; an earlier state of the milestone checked in a fresh clone (§5). **Not yet read by the author** |
+| 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M10: the switch between English and Chinese, the Chinese of every text, their tests; not part of the graded report | `app/`, `.github/workflows/app.yml`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | `bash app/tools/check.sh`: 4,897 tests of the app, 116 tests of the study, code version unchanged, 78 checks in Chrome, the same in Firefox and WebKit; English views compared before and after; screenshots looked at. **The Chinese not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.

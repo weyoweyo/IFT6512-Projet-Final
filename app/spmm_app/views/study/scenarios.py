@@ -7,6 +7,7 @@ import streamlit as st
 from ...charts import studies
 from ...content import formulas
 from ...content.cards.card import Code
+from ...content.language import t
 from ...services import decisions, lessons, quoted
 from ...services.words import percent
 from .. import show
@@ -92,15 +93,15 @@ def render() -> None:
     page.say(IDEA)
     parts.moments(STEPS)
 
-    st.subheader("Rescaling a past week")
+    st.subheader(t("Rescaling a past week"))
     page.say(RESCALE)
     parts.formula(formulas.FHS)
     page.say(RESCALE_READ)
 
-    st.subheader("Weighting it")
+    st.subheader(t("Weighting it"))
     parts.formula(formulas.KERNEL)
     page.say(WEIGHT)
-    vix = st.slider("VIX today", 10, 60, 15, key="vix", bind=show.BIND, width=320)
+    vix = st.slider(t("VIX today"), 10, 60, 15, **show.linked("vix"), width=320)
     kernel = lessons.kernel(float(vix))
     order = list(dict.fromkeys(kernel.series))
     show.figure(
@@ -119,16 +120,16 @@ def render() -> None:
             height=300,
         ),
         "kernel",
-        f"What a past week counts when the VIX is {vix} today",
+        t("What a past week counts when the VIX is {vix} today", vix=vix),
         "The narrower the curve, the more the models listen only to weeks that looked like this one. The "
         "study uses b = 0.15.",
     )
     page.say(WEIGHT_CHOICE)
 
-    st.subheader("Moving the center")
+    st.subheader(t("Moving the center"))
     page.say(CENTER)
 
-    st.subheader("Drawing a sample")
+    st.subheader(t("Drawing a sample"))
     page.say(SAMPLE)
     _sample(page)
     page.say(LIMITS_OF_IT)
@@ -163,8 +164,12 @@ def _sample(page: parts.Page) -> None:
         ),
         "sampled",
         "One hundred possible weeks for four instruments, on two dates",
-        "One dot is one scenario. ES=F: S&P 500 future; ZN=F: 10-year Treasury future; GLD: gold; USO: oil. "
-        f"On the stress date the standard deviation of the S&P 500 future is {percent(stress_sd)} per week "
-        f"instead of {percent(calm_sd)}. Gold keeps one very bad week in its calm sample: a past shock, "
-        "rescaled.",
+        t(
+            "One dot is one scenario. ES=F: S&P 500 future; ZN=F: 10-year Treasury future; GLD: "
+            "gold; USO: oil. On the stress date the standard deviation of the S&P 500 future is "
+            "{stress_sd} per week instead of {calm_sd}. Gold keeps one very bad week in its calm "
+            "sample: a past shock, rescaled.",
+            stress_sd=percent(stress_sd),
+            calm_sd=percent(calm_sd),
+        ),
     )

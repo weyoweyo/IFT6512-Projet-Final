@@ -6,6 +6,7 @@ import streamlit as st
 
 from ...content import REPOSITORY_URL
 from ...content.cards.card import Code
+from ...content.language import known, t
 from ...services import quoted
 from . import parts
 
@@ -43,7 +44,7 @@ EXPERIMENTS = (
     (
         "E3a, E3c",
         "Which algorithm solves the tree? Does a new tree give the same decision?",
-        "–",
+        "",
         "21_e3a_e3c.py",
     ),
     ("E4", "The seven methods on validation.", "", "40_e4.py"),
@@ -52,17 +53,17 @@ EXPERIMENTS = (
     (
         "Checks",
         "Four other random draws; the algorithms without CVaR and with the published rule.",
-        "–",
+        "",
         "22, 23, 24",
     ),
     ("Report", "Tables, figures and quoted numbers from the saved files.", "", "90 to 93"),
 )
-REPEAT = f"""
-The [repository]({REPOSITORY_URL}) holds the code, the settings, the tables and the figures. It does not hold
+REPEAT = """
+The [repository](«repository») holds the code, the settings, the tables and the figures. It does not hold
 the market data: their terms do not allow publishing them, so the notebook downloads them.
 
 ```bash
-git clone {REPOSITORY_URL}.git
+git clone «repository».git
 cd IFT6512-Projet-Final
 uv sync
 uv run python -m ipykernel install --user --name spmm --display-name "Python 3.12 (spmm)"
@@ -91,24 +92,28 @@ saved decisions again on the spot.
 
 def render() -> None:
     results = parts.wiring.results()
-    page = parts.page("Workflow", QUESTION, quoted.selection(results))
-    st.subheader("From data to decision to report")
+    page = parts.page("Workflow", QUESTION, quoted.selection(results) | {"repository": REPOSITORY_URL})
+    st.subheader(t("From data to decision to report"))
     for row in (STAGES[:4], STAGES[4:]):
         parts.moments(row)
     page.say(STAGES_READ)
 
-    st.subheader("The experiments, in the order in which they ran")
+    st.subheader(t("The experiments, in the order in which they ran"))
     rows = [
-        (f"**{code}**", question + (f" *Chooses* {chooses}." if chooses else ""), f"`{script}`")
+        (
+            f"**{known(code)}**",
+            t(question) + (t(" *Chooses* {chooses}.", chooses=chooses) if chooses else ""),
+            f"`{known(script)}`",
+        )
         for code, question, chooses, script in EXPERIMENTS
     ]
     parts.table(("Code", "Question", "Script"), rows)
 
-    st.subheader("Repeating the study")
+    st.subheader(t("Repeating the study"))
     page.say(REPEAT)
-    st.subheader("What protects the results from mistakes")
+    st.subheader(t("What protects the results from mistakes"))
     page.say(QUALITY)
-    st.subheader("From the study to this app")
+    st.subheader(t("From the study to this app"))
     page.say(SITE)
     parts.code(
         (

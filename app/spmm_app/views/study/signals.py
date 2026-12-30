@@ -6,6 +6,7 @@ import streamlit as st
 
 from ...content import formulas
 from ...content.cards.card import Code
+from ...content.language import t
 from ...services import lessons
 from ...services.words import number, percent
 from .. import show
@@ -86,30 +87,33 @@ COLUMNS = {
 
 def render() -> None:
     page = parts.page("Signals and forecast", QUESTION)
-    st.subheader("1. How much does an instrument move?")
+    st.subheader(t("1. How much does an instrument move?"))
     page.say(VOLATILITY)
     parts.formula(formulas.VOLATILITY)
     page.say(VOLATILITY_READ)
 
-    st.subheader("2. Five trading rules give scores")
+    st.subheader(t("2. Five trading rules give scores"))
     page.say(SCORES)
-    rows = [(f"**{a}**  \n{n} instruments", text, page.written(ref)) for a, n, text, ref in SLEEVES]
+    rows = [
+        (t("**{rule}**  \n{count} instruments", rule=a, count=n), text, page.written(ref))
+        for a, n, text, ref in SLEEVES
+    ]
     parts.boxes(rows, (3, 6, 4))
 
-    st.subheader("3. What is a score worth?")
+    st.subheader(t("3. What is a score worth?"))
     page.say(SKILL)
     parts.formula(formulas.IC)
     page.say(SKILL_READ)
 
-    st.subheader("4. The forecast")
+    st.subheader(t("4. The forecast"))
     page.say(FORECAST)
     parts.formula(formulas.ALPHA)
     page.say(FORECAST_READ)
 
-    st.subheader("A worked example")
+    st.subheader(t("A worked example"))
     _example(page)
 
-    st.subheader("How good are the forecasts?")
+    st.subheader(t("How good are the forecasts?"))
     page.say(WEAK)
     formats = {c: fmt for c, (fmt, _, _) in COLUMNS.items() if fmt}
     names = {c: (title, meaning or None) for c, (_, title, meaning) in COLUMNS.items()}
@@ -129,18 +133,22 @@ def _example(page: parts.Page) -> None:
         date = parts.week(page.results, "Week", "2013-01-02")
         names = lessons.tickers(page.results)
         ticker = st.selectbox(
-            "Instrument", names, index=names.index("ES=F"), key="instrument", bind=show.BIND, width=160
+            t("Instrument"), names, index=names.index("ES=F"), **show.linked("instrument"), width=160
         )
     rows, total = lessons.forecast(page.results, date, ticker)
     head = ("Rule", "Score $Z^k$", "IC", "$\\vartheta\\,\\hat\\sigma\\,\\mathrm{IC}_k Z^k$, bp")
     lines = [(r.sleeve, number(r.score, 3), number(r.ic, 4), number(r.part, 1)) for r in rows.itertuples()]
     parts.table(head, [*lines, ("**Sum: the forecast α**", "", "", f"**{number(total['alpha_bp'], 1)}**")])
     alpha, sigma = total["alpha_bp"], total["sigma"]
-    verdict = "more" if alpha >= 0 else "less"
     st.markdown(
-        f"With a weekly volatility $\\hat\\sigma$ of {percent(sigma, 2)}, the forecast says that "
-        f"{ticker} will earn "
-        f"{number(abs(alpha), 1)} basis points {verdict} than cash over the week. That is "
-        f"{percent(abs(alpha) / 1e4 / sigma, 1)} of its weekly volatility: tiny, which is why the way a "
-        "method handles risk matters so much."
+        t(
+            "With a weekly volatility $\\hat\\sigma$ of {sigma}, the forecast says that {ticker} will "
+            "earn {alpha} basis points {side} than cash over the week. That is {share} of its "
+            "weekly volatility: tiny, which is why the way a method handles risk matters so much.",
+            sigma=percent(sigma, 2),
+            ticker=ticker,
+            alpha=number(abs(alpha), 1),
+            side="more" if alpha >= 0 else "less",
+            share=percent(abs(alpha) / 1e4 / sigma, 1),
+        )
     )

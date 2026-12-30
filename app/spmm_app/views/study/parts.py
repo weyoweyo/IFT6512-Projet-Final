@@ -14,6 +14,7 @@ from ...charts.palette import Palette, palette
 from ...content import CODE_URL
 from ...content.cards.card import Code, Reading
 from ...content.formulas import Formula, aligned
+from ...content.language import known, t
 from ...ports import Results
 from ...services import cards, decisions
 from ...services.references import References
@@ -31,7 +32,7 @@ class Page:
     p: Palette
 
     def written(self, text: str) -> str:
-        return displayed(self.references.cite(fill(text, self.numbers)))
+        return displayed(self.references.cite(fill(t(text), self.numbers)))
 
     def say(self, text: str) -> None:
         st.markdown(self.written(text))
@@ -45,17 +46,17 @@ def page(title: str, question: str, more: Mapping[str, str] | None = None) -> Pa
     results = wiring.results()
     numbers = cards.everything(results) | dict(more or {})
     new = Page(results, numbers, References(results), palette(show.dark()))
-    st.title(title)
+    st.title(t(title))
     st.markdown(new.written(question))
     return new
 
 
 def week(results: Results, label: str = "Week of the real decision", first: str = "2015-08-26") -> str:
     """One of the 24 stored weeks. An option reads as in the address: date and market state."""
-    known = decisions.dates(results)
-    options = [f"{d} {k}" for d, k in zip(known.date, known.kind, strict=True)]
-    start = list(known.date).index(first)
-    chosen = st.selectbox(label, options, index=start, key="week", bind=show.BIND, width=240)
+    stored = decisions.dates(results)
+    options = [f"{d} {k}" for d, k in zip(stored.date, stored.kind, strict=True)]
+    start = list(stored.date).index(first)
+    chosen = st.selectbox(t(label), options, index=start, format_func=known, **show.linked("week"), width=240)
     return chosen.split()[0]
 
 
@@ -69,29 +70,28 @@ def readings(rows: Sequence[Reading], stacked: bool = False) -> None:
         if not r.tex or stacked:
             if r.tex:
                 st.latex(r.tex)
-            st.markdown(r.says)
+            st.markdown(t(r.says))
             continue
         left, right = st.columns([5, 6], gap="medium", vertical_alignment="center")
         left.latex(r.tex)
-        right.markdown(r.says)
+        right.markdown(t(r.says))
 
 
 def moments(rows: Sequence[tuple[str, str]], stacked: bool = False) -> None:
     """Boxes in the order of time: (when, what happens). They stand under each other on a phone."""
     if stacked:
-        st.markdown("\n".join(f"- **{when}.** {what}" for when, what in rows))
+        st.markdown("\n".join(t("- **{title}.** {text}", title=a, text=b) for a, b in rows))
         return
     for cell, (when, what) in zip(st.columns(len(rows)), rows, strict=True):
         with cell.container(border=True, height="stretch"):
-            st.markdown(f"**{when}**")
-            st.markdown(what)
+            st.markdown(f"**{t(when)}**")
+            st.markdown(t(what))
 
 
 def table(head: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
     """A small table of words, with three narrow columns at most: a phone cuts what is wider. Bars
     inside mathematics must be written \\lvert, \\rvert."""
-    lines = [head, ["---"] * len(head), *rows]
-    st.markdown("\n".join("| " + " | ".join(cells) + " |" for cells in lines))
+    show.words(head, rows)
 
 
 def boxes(rows: Sequence[Sequence[str]], widths: Sequence[int]) -> None:
@@ -100,20 +100,27 @@ def boxes(rows: Sequence[Sequence[str]], widths: Sequence[int]) -> None:
     for row in rows:
         with st.container(border=True):
             for cell, text in zip(st.columns(widths, gap="medium"), row, strict=True):
-                cell.markdown(text)
+                cell.markdown(known(text))
 
 
 def code(rows: Sequence[Code]) -> None:
     """The last block of every page: where the study does what the page explains."""
-    st.subheader("Where in the code")
+    st.subheader(t("Where in the code"))
     code_list(rows)
 
 
 def code_list(rows: Sequence[Code]) -> None:
-    lines = [f"- {r.what}: [`{r.name}`]({CODE_URL}/{r.path}) in `{r.path}`" for r in rows]
+    lines = [
+        t(
+            "- {what}: {place}",
+            what=r.what,
+            place=t("{link} in `{path}`", link=f"[`{r.name}`]({CODE_URL}/{r.path})", path=r.path),
+        )
+        for r in rows
+    ]
     st.markdown("\n".join(lines))
 
 
 def reads(text: str) -> None:
     """How to read what stands above."""
-    st.markdown(f"**How to read it.** {text}")
+    st.markdown(t("**How to read it.** {text}", text=t(text)))

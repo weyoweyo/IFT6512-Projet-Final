@@ -7,21 +7,22 @@ import json
 import streamlit as st
 
 from .. import content, runtime, wiring
+from ..content.language import t
 from ..ports import PortError
 from ..services import diagnostics
 from ..services.references import References
 from ..services.replay import replay
-from . import frame
+from . import frame, show
 
-WHAT = f"""
+WHAT = """
 **What this is.** A demonstration built on the final project of the course IFT6512
 *Programmation stochastique* (Université de Montréal, autumn 2026). It explains the study, shows
 its saved results and lets you run its models. The study, its code and its report are in the
-[repository]({content.REPOSITORY_URL}).
+[repository]({repository}).
 
 **What it is not.** The app is not part of the graded work: the report names commit
-`{content.REPORT_COMMIT}` of the repository as the version of its code and data, and that commit
-holds no app. {content.NOTICE}
+`{commit}` of the repository as the version of its code and data, and that commit
+holds no app. {notice}
 
 **How it was built.** With an AI coding assistant (Claude Code, models Claude Fable 5.2 and Claude
 Opus 5.6, December 2026), from specifications approved by the author of the study. The research code is used
@@ -53,14 +54,23 @@ MARK = {diagnostics.OK: "✓ ok", diagnostics.FAIL: "✗ failed", diagnostics.IN
 
 def render() -> None:
     here = runtime.current()
-    st.title("About")
-    st.markdown(WHAT + (IN_BROWSER if here.in_browser else ON_LAPTOP))
+    st.title(t("About"))
+    what = t(
+        WHAT,
+        repository=content.REPOSITORY_URL,
+        commit=content.REPORT_COMMIT,
+        notice=content.NOTICE,
+    )
+    how = t(IN_BROWSER if here.in_browser else ON_LAPTOP)
+    st.markdown(what.rstrip("\n") + "\n\n" + how.lstrip("\n"))
     _references()
 
-    st.header("Diagnostics")
+    st.header(t("Diagnostics"))
     st.caption(
-        "Where the app runs, and whether the code loaded here is the code that produced the results. The "
-        "code version covers the research code and its configuration; the commit covers the app itself."
+        t(
+            "Where the app runs, and whether the code loaded here is the code that produced the results. The "
+            "code version covers the research code and its configuration; the commit covers the app itself."
+        )
     )
     versions, build = runtime.package_versions(), wiring.build_info()
     _table(diagnostics.runtime_rows(here, versions, build))
@@ -71,18 +81,20 @@ def render() -> None:
         manifest, faults = wiring.results().manifest(), wiring.results().faults()
         caps = wiring.decisions().capabilities()
     except PortError as exc:
-        st.error(f"The app cannot be checked: {exc}")
+        st.error(t("The app cannot be checked: {fault}", fault=str(exc)))
         return
     _table(diagnostics.bundle_rows(manifest, faults, frozen) + diagnostics.engine_rows(caps))
     if faults:
-        st.error("Some saved results are not the ones that were built: the pages that need them stay closed.")
+        st.error(
+            t("Some saved results are not the ones that were built: the pages that need them stay closed.")
+        )
     if caps.can_solve:
-        st.success("The frozen research code is loaded here, and both solvers return the known answers.")
+        st.success(t("The frozen research code is loaded here, and both solvers return the known answers."))
         replayed = _replay()
     else:
         replayed = []
-        st.error("The research code or a solver is not as expected here: the lab stays closed.")
-    with st.expander("Diagnostics as JSON"):
+        st.error(t("The research code or a solver is not as expected here: the lab stays closed."))
+    with st.expander(t("Diagnostics as JSON")):
         facts = diagnostics.as_dict(here, versions, build, frozen, caps, manifest, faults, replayed)
         st.code(json.dumps(facts, indent=1), language="json")
 
@@ -92,17 +104,17 @@ def _references() -> None:
         listed = References(wiring.results()).listed()
     except PortError:
         return  # the table below names the file that is missing
-    with st.expander(f"References of the study ({len(listed)})"):
+    with st.expander(t("References of the study ({count})", count=len(listed))):
         st.markdown("\n".join(f"- {line}" for line in listed))
 
 
 def _replay() -> list:
     """The button, and its answer once it has been asked for (kept for the session)."""
-    st.subheader("The study's decisions, solved again")
-    st.markdown(WHY_REPLAY)
+    st.subheader(t("The study's decisions, solved again"))
+    st.markdown(t(WHY_REPLAY))
     state = st.session_state
     if state.get(REPLAY) is None:
-        if not st.button("Solve them again here"):
+        if not st.button(t("Solve them again here")):
             return []
         state[REPLAY] = "asked"
     if state[REPLAY] == "asked":
@@ -112,22 +124,19 @@ def _replay() -> list:
         except PortError as exc:
             for name in (REPLAY, "about_replay"):
                 state.pop(name, None)  # or every later run of the page would fail in the same way
-            st.error(f"The decisions cannot be solved again: {exc}.")
-            st.button("Try again", on_click=state.update, args=({REPLAY: "asked"},))
+            st.error(t("The decisions cannot be solved again: {fault}.", fault=str(exc)))
+            st.button(t("Try again"), on_click=state.update, args=({REPLAY: "asked"},))
             return []
     _table(diagnostics.replay_rows(state[REPLAY]))
     if all(r.same for r in state[REPLAY]):
-        st.success("The seven books found here are the books that the study saved.")
+        st.success(t("The seven books found here are the books that the study saved."))
     else:
-        st.error("A book found here is not the one that the study saved: do not trust the lab here.")
+        st.error(t("A book found here is not the one that the study saved: do not trust the lab here."))
     return state[REPLAY]
 
 
 def _table(rows: list[diagnostics.Row]) -> None:
     """Item and value; a third column only when a row is a check."""
     checked = any(r.status != diagnostics.INFO for r in rows)
-    lines = ["| Item | Value | Check |", "|---|---|---|"] if checked else ["| Item | Value |", "|---|---|"]
-    for r in rows:
-        cells = [r.item, r.value.replace("|", "/")] + ([MARK[r.status]] if checked else [])
-        lines.append("| " + " | ".join(cells) + " |")
-    st.markdown("\n".join(lines))
+    head = ("Item", "Value", "Check") if checked else ("Item", "Value")
+    show.words(head, [(r.item, r.value.replace("|", "/"), MARK[r.status])[: len(head)] for r in rows])

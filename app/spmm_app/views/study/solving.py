@@ -7,6 +7,7 @@ import streamlit as st
 from ...charts import lessons as figures
 from ...content import formulas
 from ...content.cards.card import Code, Reading
+from ...content.language import t
 from ...services import lessons, quoted
 from .. import links, show
 from . import parts
@@ -117,10 +118,10 @@ def render() -> None:
         "decision, the only one that is carried out. Next week a new tree is built.",
     )
 
-    st.subheader("1. The whole tree at once")
+    st.subheader(t("1. The whole tree at once"))
     page.say(WHOLE)
 
-    st.subheader("2. Progressive hedging: path by path")
+    st.subheader(t("2. Progressive hedging: path by path"))
     page.say(HEDGING_IDEA)
     parts.moments(HEDGING_STEPS)
     page.say("In step 4 of iteration $\\nu$, path $s$ solves")
@@ -130,12 +131,12 @@ def render() -> None:
     parts.formula(formulas.HEDGING_STOP)
     page.say(HEDGING_STOP)
 
-    st.subheader("3. SDDP: week by week")
+    st.subheader(t("3. SDDP: week by week"))
     page.say(SDDP_IDEA)
     parts.moments(SDDP_STEPS)
     page.say(SDDP_CUT)
 
-    st.subheader("What the study found")
+    st.subheader(t("What the study found"))
     page.say(FOUND)
     page.say(FARMER)
     links.to("algorithms", "Algorithms: every run and its convergence")

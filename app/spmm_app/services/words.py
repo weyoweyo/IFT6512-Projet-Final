@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
+from ..content.language import known, tidy
 from ..ports import PortError
 
 OPEN = re.compile(r"«([^»]*)»")
@@ -44,6 +45,6 @@ def fill(text: str, facts: Mapping[str, str]) -> str:
     def of(match: re.Match) -> str:
         if match[1] not in facts:
             raise PortError(f"a text of the app asks for the unknown number {match[1]!r}")
-        return facts[match[1]]
+        return known(facts[match[1]])  # a number, or a word such as a month
 
-    return OPEN.sub(of, text)
+    return tidy(OPEN.sub(of, text))
