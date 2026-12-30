@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
+from vega import encodings, nodes
 
 from spmm_app import wiring
-from spmm_app.charts import figures
+from spmm_app.charts import figures, studies
 from spmm_app.charts.palette import DARK, LIGHT, SERIES, blend, contrast, palette, readable_on
 from spmm_app.content.methods import METHODS
+from spmm_app.services import books, experiments, reliability
 from spmm_app.services import results as saved
+from spmm_app.views.results.algorithms import STATES
 
 RESULTS = wiring.results()
 HIGHLIGHT = ("CC", "SP")
@@ -75,19 +78,93 @@ def other_figures(period: str, methods, p) -> dict:
     }
 
 
-def nodes(spec):
-    """Every dictionary of a specification."""
-    if isinstance(spec, dict):
-        yield spec
-        for value in spec.values():
-            yield from nodes(value)
-    elif isinstance(spec, list):
-        for value in spec:
-            yield from nodes(value)
+def book_figures(period: str, method: str, p) -> dict:
+    """The figures of the pages on books and on reliability."""
+    text = {"title": "unit", "label": "Some measure of the run"}
+    blocks = books.book_blocks(RESULTS, period, method)
+    return {
+        "exposure": studies.areas(
+            books.exposure(RESULTS, period, method), p, order=books.classes(RESULTS), **text
+        ),
+        "allocation": studies.areas(books.allocation(RESULTS, period), p, order=books.SLEEVES, **text),
+        "map": studies.book_map(blocks, p, rows=books.tickers(RESULTS), limit=1.0, label="Position"),
+        "instruments": studies.ranked(books.instruments(RESULTS, period, method), p, **text),
+        "advice": studies.curves(
+            books.advice(RESULTS, period),
+            p,
+            x="date",
+            x_title=None,
+            order=("cap advised by the tree", "leverage of the book"),
+            **text,
+        ),
+        "pairs": studies.intervals(
+            reliability.pairs(RESULTS, period), p, kinds=(reliability.HOLDS, reliability.AWAY), **text
+        ),
+        "draws": studies.spread(reliability.draws(RESULTS), p, kinds=reliability.DRAWS, **text),
+        "order": studies.spread(
+            reliability.change_of_order(RESULTS), p, kinds=tuple(reliability.PERIODS.values()), **text
+        ),
+    }
 
 
-def encodings(spec: dict, channel: str) -> list[dict]:
-    return [n["encoding"][channel] for n in nodes(spec) if channel in n.get("encoding", {})]
+def experiment_figures(p) -> dict:
+    text = {"title": "unit", "label": "Some measure of the model"}
+    tree = experiments.tree_names(RESULTS)[0]
+    rows = experiments.chance_rows(RESULTS)
+    curve = {"p": p, "x_title": "iteration", **text}
+    return {
+        "chance": studies.strips(
+            rows,
+            p,
+            rows=sorted(set(rows.row)),
+            order=experiments.KINDS,
+            fmt=".1%",
+            what="Model",
+            each="Date",
+            marks=experiments.chance_targets(RESULTS),
+            mark_name="Target",
+            **text,
+        ),
+        "frontier": studies.frontier(
+            experiments.chance_frontier(RESULTS),
+            p,
+            order=list(experiments.FORMS.values()),
+            x_title="x",
+            x_label="Probability",
+            x_fmt=".1%",
+            fmt=".2f",
+            point="ε",
+            **text,
+        ),
+        "sample size": studies.curves(
+            experiments.sample_size(RESULTS),
+            x="N",
+            x_log=True,
+            order=(experiments.PLAIN_SEES, experiments.PLAIN_COSTS, experiments.MATCHED),
+            **curve,
+        ),
+        "hedging": studies.curves(
+            experiments.hedging(RESULTS, tree, "stopping"),
+            x="iteration",
+            y_scale="log",
+            order=tuple(experiments.RULES.values()),
+            **curve,
+        ),
+        "leverage": studies.curves(
+            experiments.leverage_by_aversion(RESULTS),
+            x="date",
+            colours=p.steps,
+            order=[f"λ = {v}" for v in ("0", "0.02", "0.05", "0.1", "0.2")],
+            **curve,
+        ),
+        "outcomes": studies.outcomes(
+            experiments.runs_of_algorithms(RESULTS, "As in the report"),
+            p,
+            rows=list(experiments.ALGORITHMS.values()),
+            columns=experiments.tree_names(RESULTS),
+            states=STATES,
+        ),
+    }
 
 
 def every_figure():
@@ -99,11 +176,22 @@ def every_figure():
                     yield (period, methods, p, name), fig, fig.chart.to_dict()
 
 
+def every_study():
+    for p in (LIGHT, DARK):
+        for name, fig in experiment_figures(p).items():
+            yield (None, None, p, name), fig, fig.chart.to_dict()
+        for period in ("validation", "test"):
+            for method in ("SP", "SP-CVaR"):
+                for name, fig in book_figures(period, method, p).items():
+                    yield (period, method, p, name), fig, fig.chart.to_dict()
+
+
 FIGURES = list(every_figure())
+STUDIES = list(every_study())  # the series are not the seven methods, or not one line per method
 
 
 def test_one_scale_for_each_axis() -> None:
-    for where, _, spec in FIGURES:
+    for where, _, spec in FIGURES + STUDIES:
         for n in nodes(spec):
             independent = {k for k, v in n.get("resolve", {}).get("scale", {}).items() if v == "independent"}
             assert independent <= {"color"}, where  # the ink of a number is not on the scale of its cell
@@ -151,7 +239,7 @@ def test_a_chart_by_method_without_legend_names_the_methods_on_its_axis() -> Non
 
 
 def test_every_figure_has_its_table_and_its_description() -> None:
-    for where, fig, _ in FIGURES:
+    for where, fig, _ in FIGURES + STUDIES:
         assert len(fig.table) > 0 and len(fig.alt) > 20, where
         assert set(fig.formats) <= set(fig.table.columns), where
 
@@ -159,12 +247,50 @@ def test_every_figure_has_its_table_and_its_description() -> None:
 def test_time_axes_are_given_as_dates() -> None:
     """Streamlit's build of Vega-Lite draws an empty chart when a time domain is in milliseconds."""
     seen = 0
-    for where, _, spec in FIGURES:
+    for where, _, spec in FIGURES + STUDIES:
         for e in encodings(spec, "x"):
             if e.get("type") == "temporal" and e.get("scale"):
+                if "domain" not in e["scale"]:  # the map of a book takes its weeks from the data
+                    assert where[-1] == "map", where
+                    continue
                 seen += 1
                 assert all(set(d) == {"year", "month", "date"} for d in e["scale"]["domain"]), where
     assert seen > 50
+
+
+def test_a_legend_names_every_series_of_an_experiment() -> None:
+    seen = 0
+    for (_, _, p, name), fig, spec in STUDIES:
+        for e in encodings(spec, "color"):
+            if e.get("field") != "series":
+                continue
+            seen += 1
+            names, colours = e["scale"]["domain"], e["scale"]["range"]
+            assert len(names) == len(colours) == len(set(colours)) >= 2, name
+            assert set(colours) <= {*p.methods, *p.steps}, name
+            assert e["legend"]["orient"] == "top", name
+            # what a phone can hold: 300 pixels for the names of a row
+            widest = max(map(len, names)) * 7 + 24
+            assert e["legend"]["columns"] == 1 or widest * e["legend"]["columns"] <= 300, (name, widest)
+        if "date" in fig.table and name != "map":
+            assert len(fig.table.columns) >= 3, name
+    assert seen == 2 * 6 + 8 * 3  # six experiments, and three charts of four books, in two palettes
+
+
+def test_an_end_of_a_run_has_a_colour_a_sign_and_a_name() -> None:
+    assert set(STATES) == set(experiments.STATES.values())
+    assert len({sign for _, sign in STATES.values()}) == len({colour for colour, _ in STATES.values()}) == 4
+    for (_, _, p, name), _, spec in STUDIES:
+        if name == "outcomes":
+            scale = next(e for e in encodings(spec, "color") if e.get("field") == "legend")["scale"]
+            assert [d.split(" ")[0] for d in scale["domain"]] == [sign for _, sign in STATES.values()]
+            assert all(contrast(p.ink, cell) >= 7 for cell in scale["range"])
+
+
+def test_numbers_and_times_are_written_for_a_reader() -> None:
+    assert studies.number(-0.123, ".2f") == "−0.12" and studies.number(float("nan"), ".2f") == "–"
+    assert [studies.duration(s) for s in (0.14, 34.4, 311.1)] == ["0.1 s", "34 s", "5.2 min"]
+    assert studies._decades(pd.Series([0.05, 6.5])) == [0.01, 0.1, 1.0, 10.0]
 
 
 def test_the_window_zooms_the_lines() -> None:

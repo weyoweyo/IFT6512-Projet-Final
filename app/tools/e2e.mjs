@@ -12,7 +12,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { DIST, PYTHON, START, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
+import { DIST, PYTHON, START, chartsOf, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
 
 const CDN = "cdn.jsdelivr.net";
 
@@ -176,7 +176,7 @@ async function walk(page, opened) {
     file.split("\n")[1],
   );
   await page.getByRole("button", { name: "Test", exact: true }).or(page.getByRole("radio", { name: "Test", exact: true })).click();
-  await page.getByText("Run once, after every setting was frozen").waitFor({ timeout: 60000 });
+  await page.getByText("Every setting was frozen before these years were used").waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "B2", exact: true }).or(page.getByRole("checkbox", { name: "B2", exact: true })).click();
   await quiet(page);
   check(
@@ -184,24 +184,28 @@ async function walk(page, opened) {
     asked(page).get("period") === "Test" && asked(page).getAll("methods").join() === "B1,B3,CC,SP,SP-CVaR,SP-MS",
     new URL(page.url()).search,
   );
-  for (const [title, least] of [["Performance", 6], ["Costs and trading", 4], ["Risk and limits", 7]]) {
+  // the last figure of a row says whether the page has the controls: two pages of experiments have none
+  const results = [
+    ["Performance", 6, true],
+    ["Costs and trading", 4, true],
+    ["Risk and limits", 7, true],
+    ["Books and attribution", 8, true],
+    ["Stochastic programming", 1, false],
+    ["Algorithms", 5, false],
+    ["Reliability", 3, true],
+  ];
+  for (const [title, least, controlled] of results) {
     const start = Date.now();
     await openFromMenu(page, title);
     await heading(page, title).waitFor({ timeout: 60000 });
     await quiet(page);
     const seconds = ((Date.now() - start) / 1000).toFixed(1);
-    const kept = asked(page).get("period") === "Test" && asked(page).getAll("methods").length === 6;
-    const charts = page.getByTestId("stVegaLiteChart");
-    // the widest line of each chart: a chart whose axis is broken draws everything in one column
-    const widths = await charts.evaluateAll((all) =>
-      all.map((c) => Math.max(0, ...[...c.querySelectorAll("svg path")].map((e) => e.getBoundingClientRect().width))),
-    );
-    const narrow = widths.filter((w) => w < 150).length;
-    const wrong = (await page.getByTestId("stException").count()) + (await page.getByTestId("stAlert").count());
+    const kept = !controlled || (asked(page).get("period") === "Test" && asked(page).getAll("methods").length === 6);
+    const { count, fault } = await chartsOf(page);
     check(
-      `${title}: the controls are kept and every chart is drawn`,
-      kept && widths.length >= least && narrow === 0 && wrong === 0,
-      `${widths.length} charts, ${seconds} s${narrow ? `, ${narrow} too narrow` : ""}`,
+      `${title}: ${controlled ? "the controls are kept and " : ""}every chart is drawn`,
+      kept && count >= least && !fault,
+      `${count} charts, ${seconds} s${fault}`,
     );
   }
   const light = await background(page);
@@ -234,10 +238,28 @@ async function followLinks(page) {
   seen.expected404.add(link);
   await page.goto(link);
   await heading(page, "Risk and limits").waitFor({ timeout: START });
-  await page.getByText("Run once, after every setting was frozen").waitFor({ timeout: 60000 });
+  await page.getByText("Every setting was frozen before these years were used").waitFor({ timeout: 60000 });
   check("a shared link opens its view", asked(page).getAll("methods").join() === "CC,SP" && !asked(page).has("page"), page.url());
 
-  // 7. an unknown page name opens the first page
+  // 7. a link names one experiment, and the control changes the address
+  const experiment = `${base}stochastic?experiment=Random+trees`;
+  seen.expected404.add(experiment);
+  await page.goto(experiment);
+  await heading(page, "Stochastic programming").waitFor({ timeout: START });
+  await quiet(page);
+  const trees = await chartsOf(page);
+  check("a link opens one experiment", asked(page).get("experiment") === "Random trees" && trees.count >= 1 && !trees.fault, page.url());
+  const next = { name: "Risk aversion", exact: true };
+  await page.getByRole("button", next).or(page.getByRole("radio", next)).click();
+  await quiet(page);
+  const aversion = await chartsOf(page);
+  check(
+    "another experiment opens and is written in the address",
+    asked(page).get("experiment") === "Risk aversion" && aversion.count >= 1 && !aversion.fault,
+    `${aversion.count} charts${aversion.fault}`,
+  );
+
+  // 8. an unknown page name opens the first page
   seen.expected404.add(`${base}no-such-page`);
   await page.goto(`${base}no-such-page`);
   await page.locator("#root h1").first().waitFor({ timeout: START });

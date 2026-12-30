@@ -412,6 +412,11 @@ anything the author has not allowed.
   other than the site and `cdn.jsdelivr.net`.
 - Vega-Lite in Streamlit draws an empty chart when a time domain is given in milliseconds: give
   `alt.DateTime`. The height of a chart includes its axes and legend (`FRAME`, `LEGEND` in `charts/figures.py`).
+  A bar or cell with `x` and `x2` takes its time domain from the data (an explicit one gives a warning). A constant
+  `fill` is copied into the legend: draw it in a layer of its own. Above 2,000 marks Streamlit draws on a canvas.
+- On a phone a legend is cut unless its columns fit the longest name: `_columns` in `charts/studies.py`.
+- The flag `recourse` of `runs.parquet` is the word "with" or "without", never a yes or no. The study's test of two
+  Sharpe ratios divides by n, its tables by n − 1: the two differences differ by √(n/(n − 1)).
 - `st.download_button` works in the browser with a string, not with a function (no threads). It first asks
   for its file at `https://stlite.invalid/`, a name that never resolves; `app/site/index.html` answers that.
 - A widget with `bind="query-params"` writes the text that it shows, not the option behind it: the options

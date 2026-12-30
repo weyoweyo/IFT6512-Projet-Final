@@ -496,8 +496,9 @@ The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the a
 packages of `app/requirements.txt` in a separate environment and takes longer. With plain `pip` (Python 3.12), in a
 new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
 
-**Built so far:** the results section, with the pages Scoreboard, Performance, Costs and trading, and Risk and
-limits. The explanation of the methods and the lab, where visitors run the methods with their own settings, come next.
+**Built so far:** the results section, with eight pages: Scoreboard, Performance, Costs and trading, Risk and
+limits, Books and attribution, Stochastic programming, Algorithms, Reliability. The explanation of the methods and
+the lab, where visitors run the methods with their own settings, come next.
 
 **On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
 Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is

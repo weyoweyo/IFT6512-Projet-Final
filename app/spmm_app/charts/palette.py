@@ -29,6 +29,7 @@ class Palette:
     total: str
     middle: str  # neutral middle of the diverging scale
     ramp: tuple[str, str]  # one hue, from "near zero" to "large"
+    steps: tuple[str, ...]  # one hue in five steps, for a series of ordered settings
 
 
 LIGHT = Palette(
@@ -44,6 +45,7 @@ LIGHT = Palette(
     total="#8a8a8a",
     middle="#efefef",
     ramp=("#e9f3fe", "#1757ac"),
+    steps=("#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"),
 )
 DARK = Palette(
     methods=("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"),
@@ -58,7 +60,16 @@ DARK = Palette(
     total="#8a8a8a",
     middle="#383838",
     ramp=("#22303f", "#6aabf1"),
+    steps=("#1b64be", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"),
 )
+
+# How a run of an algorithm ended. Never colour alone: each has a sign and a name.
+STATUS = {
+    "good": "#0aac23",
+    "warning": "#fbb315",
+    "serious": "#f18a59",
+    "critical": "#dc3c3d",
+}
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -100,3 +111,15 @@ def series_colours(p: Palette, highlight: Collection[str] = ()) -> list[str]:
     own = dict(zip(METHODS, p.methods, strict=True))
     shown = [own[m] if not highlight or m in highlight else p.muted for m in METHODS]
     return [*shown, p.cash]
+
+
+def slots(p: Palette, n: int) -> list[str]:
+    """Colours of ``n`` series that are not methods: the start of the same tested order."""
+    if n > len(p.methods):
+        raise ValueError(f"{n} series are too many for one chart")
+    return list(p.methods[:n])
+
+
+def tint(colour: str, p: Palette, share: float = 0.28) -> str:
+    """A pale version of a colour, on which the text colour of the page can be read."""
+    return blend(share, (0.0, 1.0), (p.surface, colour))

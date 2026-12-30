@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from . import about, overview
-from .results import costs, performance, risk, scoreboard
+from .results import algorithms, books, costs, performance, reliability, risk, scoreboard, stochastic
 
 STUDY = "The study"
 RESULTS = "Results"
@@ -32,6 +32,10 @@ PAGES = (
     PageDef("performance", "Performance", RESULTS, performance.render),
     PageDef("costs", "Costs and trading", RESULTS, costs.render),
     PageDef("risk", "Risk and limits", RESULTS, risk.render),
+    PageDef("books", "Books and attribution", RESULTS, books.render),
+    PageDef("stochastic", "Stochastic programming", RESULTS, stochastic.render),
+    PageDef("algorithms", "Algorithms", RESULTS, algorithms.render),
+    PageDef("reliability", "Reliability", RESULTS, reliability.render),
 )
 
 

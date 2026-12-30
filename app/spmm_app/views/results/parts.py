@@ -6,6 +6,7 @@ sent as a link. A figure always comes with one line that says how to read it, an
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -27,6 +28,8 @@ PERIODS = {
 # One method per family, chosen for the reading of the charts and not for its result.
 HIGHLIGHTED = ("B1", "CC", "SP", "SP-MS")
 BIND = "query-params"
+ENDS = ("first_execution", "last_day")
+LONG = 40  # rows: a longer table scrolls inside its frame
 
 
 @dataclass(frozen=True)
@@ -72,7 +75,7 @@ def controls(*, time_axis: bool = True, highlight: bool = True) -> Choice:
             )
     window = None
     if time_axis:
-        first, last = (pd.Timestamp(facts[k]).year for k in ("first_execution", "last_day"))
+        first, last = (pd.Timestamp(facts[k]).year for k in ENDS)
         with row:
             low, high = st.slider(
                 "Years shown",
@@ -100,11 +103,27 @@ def dark() -> bool:
 
 
 def _period_line(period: str, facts: dict) -> str:
-    first, last = (pd.Timestamp(facts[k]) for k in ("first_execution", "last_day"))
+    first, last = (pd.Timestamp(facts[k]) for k in ENDS)
     span = f"{first.day} {first:%B %Y} to {last.day} {last:%B %Y}, {facts['complete_weeks']} complete weeks"
     if period == "validation":
         return f"**Validation**, {span}. The settings of the methods were chosen on these years: in-sample."
-    return f"**Test**, {span}. Run once, after every setting was frozen, and shown here as it was saved."
+    return (
+        f"**Test**, {span}. Every setting was frozen before these years were used, and none was changed "
+        "afterwards."
+    )
+
+
+def validation_only(results: Results) -> Palette:
+    """For the pages without a choice of period: says which years they use; returns the colours."""
+    first, last = (pd.Timestamp(saved.period_facts(results, "validation")[k]).year for k in ENDS)
+    st.caption(f"**Validation years only** ({first}–{last}): these experiments never use the test period.")
+    return palette(dark())
+
+
+def answer(text: str) -> None:
+    """What the report concludes, set apart from the evidence below it."""
+    with st.container(border=True):
+        st.markdown(f"**What the report concludes.** {text}")
 
 
 def one_method(key: str, options: tuple[str, ...] = METHODS, default: str = "SP") -> str:
@@ -112,6 +131,11 @@ def one_method(key: str, options: tuple[str, ...] = METHODS, default: str = "SP"
     code = st.segmented_control("Method", options, default=default, required=True, key=key, bind=BIND)
     st.caption(full_name(code) + ".")
     return code
+
+
+def minus(text: str) -> str:
+    """Hyphens in front of a digit become real minus signs."""
+    return re.sub(r"(?<![\w-])-(?=\d)", "−", text)
 
 
 # ------------------------------------------------------------------------------ figures
@@ -135,7 +159,15 @@ def table(
     formats, names = formats or {}, names or {}
     config = {c: _column(data[c], formats.get(c), *names.get(c, (None, None))) for c in data.columns}
     shown = data.assign(**{c: 100 * data[c] for c in data.columns if formats.get(c, "").endswith("%")})
-    st.dataframe(shown, hide_index=True, width="stretch", key=f"{key}_table", column_config=config)
+    st.dataframe(
+        shown,
+        hide_index=True,
+        width="stretch",
+        height="auto" if len(shown) > LONG else "content",
+        key=f"{key}_table",
+        column_config=config,
+        placeholder="–",
+    )
     stamp = diagnostics.stamp(wiring.results().manifest(), wiring.build_info())
     st.download_button(
         "Download as CSV",

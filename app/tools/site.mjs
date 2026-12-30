@@ -54,3 +54,31 @@ export async function openFromMenu(page, title) {
   if (await unfold.isVisible()) await unfold.click();
   await link.click({ timeout: 15000 });
 }
+
+// The charts of the open page, and what is wrong with them. The width of what a chart draws tells a
+// broken axis: everything then lies in one column. A figure of more than 2,000 marks is drawn by
+// Streamlit on a canvas; there the width is that of the coloured pixels of the lower half, below the legend.
+export async function chartsOf(page) {
+  const widths = await page.getByTestId("stVegaLiteChart").evaluateAll((all) => all.map((chart) => {
+    const canvas = chart.querySelector("canvas");
+    if (!canvas) {
+      return Math.max(0, ...[...chart.querySelectorAll("svg path")].map((e) => e.getBoundingClientRect().width));
+    }
+    const top = Math.floor(canvas.height / 2);
+    const { data, width, height } = canvas.getContext("2d").getImageData(0, top, canvas.width, canvas.height - top);
+    let first = width, last = -1;
+    for (let y = 0; y < height; y += 2) {
+      for (let x = 0; x < width; x += 1) {
+        const [r, g, b] = data.subarray(4 * (y * width + x), 4 * (y * width + x) + 3);
+        if (Math.max(r, g, b) - Math.min(r, g, b) < 40) continue; // white, grey or text
+        first = Math.min(first, x);
+        last = Math.max(last, x);
+      }
+    }
+    return last < 0 ? 0 : ((last - first + 1) * canvas.getBoundingClientRect().width) / canvas.width;
+  }));
+  const narrow = widths.filter((w) => w < 150).length;
+  const wrong = (await page.getByTestId("stException").count()) + (await page.getByTestId("stAlert").count());
+  const fault = (narrow ? `, ${narrow} too narrow` : "") + (wrong ? `, ${wrong} message(s) of an error` : "");
+  return { count: widths.length, widths, fault };
+}

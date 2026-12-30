@@ -14,7 +14,7 @@ mean–variance model) and four stochastic programs (a chance-constrained model,
 without and with a CVaR term, and a two-stage model guided by a multistage model).
 
 The methods are compared in a backtest with trading costs. Their settings were chosen on
-2013–2019 and then frozen; 2020–2026 was run once, after the freeze.
+2013–2019 and then frozen; the test on 2020–2026 came after the freeze.
 
 **The question.** Does stochastic programming improve the return, the control of risk or the
 cost of trading of such a fund? The study counts "no" as a valid answer.
@@ -35,9 +35,9 @@ SECTIONS = (
 )
 
 BUILDING = (
-    "This site is being built, one section at a time. Today the Results section holds its first four "
-    "pages: the scoreboard, performance, costs and trading, risk and limits. The method pages and the lab "
-    "come next. The About page shows that the research code of the study runs unchanged where you are."
+    "This site is being built, one section at a time. Today the Results section is complete: eight pages, "
+    "from the scoreboard to the reliability of the ranking. The method pages and the lab come next. The "
+    "About page shows that the research code of the study runs unchanged where you are."
 )
 
 

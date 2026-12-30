@@ -8,8 +8,11 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from spmm_app import content
+from spmm_app import content, wiring
+from spmm_app.content.methods import METHODS
+from spmm_app.services import experiments
 from spmm_app.views import about, frame, pages
+from spmm_app.views.results import stochastic
 
 REPO = Path(__file__).resolve().parents[2]
 ENTRY = str(REPO / "app" / "streamlit_app.py")
@@ -93,7 +96,8 @@ def test_about_shows_where_the_code_runs_and_that_it_is_the_frozen_code() -> Non
     assert content.REPORT_COMMIT in at.markdown[0].value
 
 
-RESULT_PAGES = [p.path for p in pages.PAGES if p.section == pages.RESULTS]
+EXPERIMENT_PAGES = ["stochastic", "algorithms"]  # validation only: no choice of period or methods
+RESULT_PAGES = [p.path for p in pages.PAGES if p.section == pages.RESULTS and p.path not in EXPERIMENT_PAGES]
 
 
 def charts(at: AppTest) -> list:
@@ -150,7 +154,46 @@ def test_the_text_on_sharpe_ratios_follows_the_data() -> None:
     assert "One lies below zero: SP-CVaR in the test period (−1.47 to −0.02)" in text
 
 
-@pytest.mark.parametrize("page", RESULT_PAGES)
+@pytest.mark.parametrize("name", list(stochastic.EXPERIMENTS))
+def test_an_experiment_shows_its_question_its_answer_and_its_charts(name: str) -> None:
+    at = open_app("stochastic", experiment=name)
+    assert not at.exception and not at.error, [e.value for e in at.exception]
+    assert at.caption[0].value.startswith("**Validation years only**")
+    assert at.subheader[0].value.endswith("?")
+    answers = [m.value for m in at.markdown if m.value.startswith("**What the report concludes.**")]
+    assert len(answers) == 1 and "nan" not in answers[0]
+    assert len(charts(at)) >= 1 and len(at.dataframe) >= len(charts(at))
+
+
+def test_every_comparison_and_every_tree_of_the_algorithms() -> None:
+    trees = experiments.tree_names(wiring.results())
+    assert trees[0] == "2013-01-02" and len(trees) == 4
+    for tree in trees:
+        at = open_app("algorithms", tree=tree)
+        assert not at.exception and len(charts(at)) == 5
+    for check in experiments.CHECKS:
+        at = open_app("algorithms", check=check)
+        assert not at.exception and len(charts(at)) == 5
+        rows = set(at.dataframe[0].value.algorithm)
+        assert len(rows) == (3 if check == "Adaptive rule as published" else 8), check
+
+
+@pytest.mark.parametrize("period", ["Validation", "Test"])
+@pytest.mark.parametrize("method", METHODS)
+def test_the_book_of_every_method(method: str, period: str) -> None:
+    at = open_app("books", period=period, method=method)
+    assert not at.exception and f"The book of {method}" in [s.value for s in at.subheader]
+    assert len(charts(at)) == (9 if period == "Validation" else 8)
+
+
+def test_the_text_on_pairs_and_draws_follows_the_data() -> None:
+    text = " ".join(m.value for m in open_app("reliability", period="Test").markdown)
+    assert "3 of the 21 differences have a p-value below 0.05; the smallest is 0.009 (CC − SP-CVaR)" in text
+    assert "the smallest p-value is 0.18, and no difference is significant" in text
+    assert "−1.02 to −0.37 for SP-CVaR" in text and "−0.78 to −0.04 for SP-MS" in text
+
+
+@pytest.mark.parametrize("page", RESULT_PAGES + EXPERIMENT_PAGES)
 def test_a_damaged_result_file_gives_a_named_error_and_no_number(page: str, monkeypatch) -> None:
     from spmm_app.bundle import BundleAdapter
     from spmm_app.ports import PortError

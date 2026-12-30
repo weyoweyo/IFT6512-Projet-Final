@@ -298,8 +298,12 @@ def heat(
     fmt: str,
     diverging: bool,
     limit: float | None = None,
+    marked: tuple[str, str] | None = None,
 ) -> Figure:
-    """A cell per row and column with its number: blue to red around zero, or one hue from zero up."""
+    """A cell per row and column with its number: blue to red around zero, or one hue from zero up.
+
+    ``marked``: the row and the column of a cell that gets a frame (a chosen setting).
+    """
     top = limit or float(data.value.abs().max()) or 1.0
     if diverging:
         stops, colours = [-top, 0.0, top], [p.loss, p.middle, p.gain]
@@ -329,14 +333,19 @@ def heat(
             alt.Tooltip("value:Q", title=label, format=fmt),
         ],
     )
-    chart = alt.layer(
+    layers = [
         base.mark_rect(stroke=p.surface, strokeWidth=2, cornerRadius=3).encode(
             color=alt.Color("value:Q", scale=scale, legend=None)
         ),
         base.mark_text(fontSize=12).encode(
             text=alt.Text("value:Q", format=fmt), color=alt.Color("ink:N", scale=None)
         ),
-    ).resolve_scale(color="independent")
+    ]
+    if marked is not None:
+        chosen = (alt.datum[row] == marked[0]) & (alt.datum[column] == marked[1])
+        frame = base.transform_filter(chosen).mark_rect(fillOpacity=0, stroke=p.ink, strokeWidth=2)
+        layers.append(frame)
+    chart = alt.layer(*layers).resolve_scale(color="independent")
     chart = chart.properties(height=ROW * len(rows) + FRAME // 2)
     table = data.pivot(index=row, columns=column, values="value").reindex(list(rows))[list(columns)]
     table.columns.name = None
