@@ -58,7 +58,15 @@ export async function openFromMenu(page, title) {
 // The charts of the open page, and what is wrong with them. The width of what a chart draws tells a
 // broken axis: everything then lies in one column. A figure of more than 2,000 marks is drawn by
 // Streamlit on a canvas; there the width is that of the coloured pixels of the lower half, below the legend.
-export async function chartsOf(page) {
+// A slow machine draws after the run of the app has ended: a chart gets ten seconds to appear.
+export async function chartsOf(page, patience = 10000) {
+  for (const end = Date.now() + patience; ; await page.waitForTimeout(200)) {
+    const found = await measure(page);
+    if (!found.fault || Date.now() > end) return found;
+  }
+}
+
+async function measure(page) {
   const widths = await page.getByTestId("stVegaLiteChart").evaluateAll((all) => all.map((chart) => {
     const canvas = chart.querySelector("canvas");
     if (!canvas) {

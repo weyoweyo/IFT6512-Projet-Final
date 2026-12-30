@@ -28,7 +28,10 @@ const { values: opt } = parseArgs({
 const failures = [];
 function check(name, ok, detail = "") {
   console.log(`${ok ? "ok  " : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
-  if (!ok) failures.push(name);
+  if (ok) return;
+  failures.push(name);
+  // on GitHub, a failure is also a note on the run, which can be read without the log
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Browser test::${`${name} (${detail})`.replace(/\s+/g, " ")}`);
 }
 
 // ------------------------------------------------------------------ what the page does, recorded
@@ -55,6 +58,10 @@ function record(page) {
 
 const pathOf = (page) => new URL(page.url()).pathname;
 const asked = (page) => new URL(page.url()).searchParams;
+
+// After a click: wait until the address says what was chosen (a check then reads it).
+const addressed = (page, name, value) =>
+  page.waitForURL((u) => u.searchParams.getAll(name).join() === value, { timeout: 60000 }).catch(() => {});
 
 const background = (page) =>
   page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="stApp"]')).backgroundColor);
@@ -178,6 +185,7 @@ async function walk(page, opened) {
   await page.getByRole("button", { name: "Test", exact: true }).or(page.getByRole("radio", { name: "Test", exact: true })).click();
   await page.getByText("Every setting was frozen before these years were used").waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "B2", exact: true }).or(page.getByRole("checkbox", { name: "B2", exact: true })).click();
+  await addressed(page, "methods", "B1,B3,CC,SP,SP-CVaR,SP-MS");
   await quiet(page);
   check(
     "the controls are written in the address",
@@ -251,6 +259,7 @@ async function followLinks(page) {
   check("a link opens one experiment", asked(page).get("experiment") === "Random trees" && trees.count >= 1 && !trees.fault, page.url());
   const next = { name: "Risk aversion", exact: true };
   await page.getByRole("button", next).or(page.getByRole("radio", next)).click();
+  await addressed(page, "experiment", next.name);
   await quiet(page);
   const aversion = await chartsOf(page);
   check(
