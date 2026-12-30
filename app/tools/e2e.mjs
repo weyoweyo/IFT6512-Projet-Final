@@ -15,6 +15,7 @@ import { parseArgs } from "node:util";
 import { DIST, PYTHON, START, chartsOf, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
 
 const CDN = "cdn.jsdelivr.net";
+const DARK = "rgb(25, 25, 25)"; // the background of the dark theme
 
 const { values: opt } = parseArgs({
   options: {
@@ -218,9 +219,11 @@ async function walk(page, opened) {
   }
   const light = await background(page);
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(500);
-  const dark = await background(page);
-  check("the app follows the light or dark choice of the system", light !== dark && dark === "rgb(25, 25, 25)", `${light}, then ${dark}`);
+  let dark = await background(page);
+  for (const end = Date.now() + 15000; dark !== DARK && Date.now() < end; dark = await background(page)) {
+    await page.waitForTimeout(100); // a slow machine redraws the whole page first
+  }
+  check("the app follows the light or dark choice of the system", light !== dark && dark === DARK, `${light}, then ${dark}`);
 }
 
 // ------------------------------------------------------------------ the second tab reloads a page
@@ -272,7 +275,7 @@ async function followLinks(page) {
   seen.expected404.add(`${base}no-such-page`);
   await page.goto(`${base}no-such-page`);
   await page.locator("#root h1").first().waitFor({ timeout: START });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.title.startsWith("Overview"), null, { timeout: 15000 }).catch(() => {});
   check(
     "an unknown page name opens the first page",
     (await page.title()).startsWith("Overview") && !new URL(page.url()).searchParams.has("page"),
