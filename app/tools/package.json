@@ -1,0 +1,15 @@
+{
+  "name": "spmm-app-tools",
+  "private": true,
+  "description": "Browser test of the demo app. It drives a browser that is already installed.",
+  "type": "module",
+  "scripts": {
+    "e2e": "node e2e.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

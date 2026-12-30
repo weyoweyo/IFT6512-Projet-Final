@@ -1,0 +1,39 @@
+<!doctype html>
+<!--template
+  Template: app/tools/build_site.py fills the fields in double braces and removes this note.
+  A static host has no file at /<site>/<page>, so a reload or a shared link of a page lands
+  here. This page sends the visitor to the app with the page as a query parameter:
+  /<site>/performance?period=test  ->  /<site>/?period=test&page=performance
+  and the app opens that page (spmm_app/views/pages.py).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>{{TITLE}}</title>
+<script>
+  (function () {
+    var depth = {{DEPTH}};  // number of path parts of the site's base address
+    var parts = location.pathname.split("/").filter(Boolean);
+    var base = "/" + parts.slice(0, depth).map(function (p) { return p + "/"; }).join("");
+    var page = parts.slice(depth).join("/").replace(/\/?index\.html$/, "");
+    var isFile = /\.[A-Za-z0-9]+$/.test(page);  // a missing file is not a page of the app
+    if (!page || isFile || parts.length < depth) { window.__notFound = base; return; }
+    var query = new URLSearchParams(location.search);
+    query.set("page", page);
+    location.replace(base + "?" + query.toString() + location.hash);
+  })();
+</script>
+</head>
+<body style="font: 16px/1.5 system-ui, sans-serif; margin: 2rem;">
+<p id="message">Opening the app…</p>
+<script>
+  if (window.__notFound) {
+    document.getElementById("message").innerHTML = 'Nothing at this address. <a id="home">Open the app</a>.';
+    document.getElementById("home").href = window.__notFound;
+  }
+</script>
+<noscript><p>Nothing at this address, and this site needs JavaScript.</p></noscript>
+</body>
+</html>

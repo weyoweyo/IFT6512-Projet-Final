@@ -1,0 +1,5 @@
+# What the app needs beyond the research package. pyproject.toml and uv.lock stay unchanged:
+#   uv run --with-requirements app/requirements.txt streamlit run app/streamlit_app.py
+# The versions are those of the browser runtime (stlite 1.16.0), so a laptop and the site agree.
+streamlit==1.69.0
+altair==6.0.0

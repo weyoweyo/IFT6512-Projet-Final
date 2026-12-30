@@ -3,7 +3,7 @@
 Read this file first, then `progress.md`. This file holds what stays true from one
 session to the next. `progress.md` holds what changes: status, checklist, log.
 
-Last updated: 2026-12-29 (evening: final check of all the files).
+Last updated: 2026-12-29 (late night: the demo app, §11).
 
 ## 1. The project
 
@@ -44,7 +44,11 @@ Working rules for any assistant on this project:
    message or request to an outside service. Outside services receive only ticker
    symbols and public URLs.
 2. **Git.** Commit or push only when the author asks. `docs/` is ignored by git
-   (the author's choice), as are `.agents/`, `.claude/` and `.DS_Store`.
+   (the author's choice), as are `.agents/`, `.claude/` and `.DS_Store`. One standing permission
+   (2026-12-29, for the demo app of §11 only): a commit `M<n>: …` and a push to `main` at the end
+   of each milestone of `docs/plan-app.md`, once its checks pass. It covers `app/`, the workflow
+   file, `.gitignore` and the records; not `src/`, `config.yaml`, `results/`, the report or a
+   forced push.
 3. **Read-only folders.** `.claude/`, `.agents/` and the knowledge hub at
    `~/Documents/multi-agent-quant-system` are never edited
    (`.claude/skills/build-quant-app/references/wiring.md`).
@@ -95,6 +99,10 @@ Working rules for any assistant on this project:
 | `RESEARCH_LOG.md` | Append-only ledger: one line before and one after each validation backtest |
 | `README.md` | Environment set-up, how to run, script → table/figure map |
 | `reports/` | The final report for Overleaf: `main.tex`, `references.bib`, `tables/` (scripts 91 and 93), `figures/` (script 92). Build files are git-ignored |
+| `app/` | The demo app (§11): `streamlit_app.py`, the package `spmm_app`, `site/` (templates, two shipped wheels), `tools/` (site builder, stand-in server, browser test, `check.sh`), `tests/` |
+| `.github/workflows/app.yml` | Tests, builds and publishes the site of the demo app to GitHub Pages |
+| `docs/specs/18…21-app-*.md`, `docs/architecture-app.md`, `docs/plan-app.md` | Specs, architecture and plan of the demo app (signed off 2026-12-29) |
+| `dist/` | The built site (git-ignored) |
 
 Tags used in the specs: [IR] interim report; [KB] knowledge note with file and
 line; [CN] course notes; [DATA] measured by a probe; [GEN] the designer's own
@@ -318,3 +326,99 @@ which was never run). `progress.md` §8 lists what was seen after the test run.
    `progress.md`; run `uv run pytest` before and after.
 4. At the end: update the checklist, the log and the AI-use log in `progress.md`;
    update this file only if something durable changed.
+5. For the demo app: read §11, then `docs/plan-app.md` (the next unchecked milestone and its
+   acceptance list) and `docs/architecture-app.md`; run `bash app/tools/check.sh` before and after.
+
+## 11. The demo app (`app/`): rules and facts
+
+A Streamlit app for the finished study: section 1 explains it, section 2 shows its saved results,
+section 3 is a lab. It is served as a static site at `https://weyoweyo.github.io/IFT6512-Projet-Final/`
+(GitHub Pages serves files only, so the app runs in the visitor's browser with stlite) and it runs
+on a laptop from the same files. **It is not part of the graded report**: the report names commit
+b0e881e, which has no app. Specs `docs/specs/18`–`21` (decisions A1–A13 in `docs/specs/README.md`),
+architecture `docs/architecture-app.md`, plan with the acceptance list of each milestone
+`docs/plan-app.md`. Status and the decisions taken while building (P1, P2, …): `progress.md` §3
+(Phase 4) and §4.
+
+**Signed off by the author (2026-12-29).** Strict data policy: no downloaded price, return or volume
+history on the site (Yahoo's terms). The address above. The public site offers a decision lab on 24
+stored dates and the saved variants; custom backtests need the history (a local run, or the visitor's
+own files). Push at the end of each milestone; the Pages switch (Settings → Pages → Source: "GitHub
+Actions") is the author's own action; at the review (M8) only the fixes the author approves are made.
+
+**Commands** (from the repository root; `APP` = `uv run --with-requirements app/requirements.txt`).
+
+- `bash app/tools/check.sh` is the definition of done: lint, tests of the app, the frozen-code check,
+  the study's tests, the site build, the browser test. `--quick` leaves out the study's tests and the browser test.
+- Local run: `APP streamlit run app/streamlit_app.py`. Tests of the app: `APP pytest app/tests -q`.
+- Site: `uv run python app/tools/build_site.py` writes `dist/`; `python3 app/tools/serve_site.py`
+  serves it like GitHub Pages; `node app/tools/e2e.mjs` tests it in the installed Chrome
+  (`npm ci --prefix app/tools` once; `--shots <folder>` saves screenshots; `--base <address>` tests a
+  site that is already served).
+- Bundle (from M1): `uv run python app/tools/build_bundle.py` (needs the data and `results/`).
+
+**Invariants.**
+
+- `src/`, `config.yaml`, `pyproject.toml`, `uv.lock`, `results/`, `reports/`, `RESEARCH_LOG.md` are not written by the app or by its tools.
+- Imports go down only: views → services → ports ← adapters. `spmm` is imported in `engine.py` only; Streamlit in `views/`, `charts/` and the entry point only. `wiring.py` alone names an adapter.
+- The app reads the bundle, never `results/`. Every number on a page comes from the bundle, `selected.json` or `config.yaml`.
+- One code base for the laptop and the browser: no thread, subprocess, `sleep`, `asyncio.run`, top-level `await`, network call or file write.
+- Every page, download and lab result carries the stamp {code version, settings hash, manifest hash, commit}.
+- One colour per method, fixed; one y-scale per chart; a table under every chart.
+
+**Point in time.** A decision uses what the engine's `WeekContext` knew on its decision day.
+No file of the site goes beyond 2019-12-31 except saved results of the test period, which are
+marked `recomputable: false` and are only read.
+
+**Desk rules.** The hub is read-only. No component without its spec memo. A spec that is
+mostly [GEN] goes to the author before it is built.
+
+**Research integrity (non-negotiable)** — the block of the `build-quant-app` workflow, word for word:
+
+- RESEARCH_LOG.md is an append-only trials ledger: every backtest/evaluation run
+  adds one line (date, config hash, what changed, why, headline stats). Editing or
+  deleting past lines is forbidden.
+- Never gate, accept, or reject work on backtest performance; gates are tests and
+  methodology. Reporting a bad result honestly is success.
+- Costs on by default in every committed artifact; sensitivity (×2 costs) shown.
+- No in-sample-fitted hyperparameters without a written walk-forward protocol spec.
+- Point-in-time everywhere; the truncation-invariance test covers every registered
+  signal; survivorship and multiple-testing caveats appear in every decision memo.
+- Golden frames regenerate only via `make golden` with a human-reviewed diff.
+
+How this block applies here: the study's `RESEARCH_LOG.md` stays the ledger of the study and
+the app never writes it; a visitor's runs go to the session ledger of the lab. Building the
+app needs no new trial; if a full-period run with new settings is ever made while building, it
+is added to `RESEARCH_LOG.md` by hand with the tag `app`. The app chooses no setting. The "golden
+frames" are the bundle and the decision store: they are regenerated only by `build_bundle.py`,
+and the summary of what changed is shown to the author before it is committed. The lab offers
+the cost multiplier up to 3, so the sensitivity to doubled costs can be seen on any decision.
+
+**Forbidden.** Any look-ahead; a way to switch costs off; a code path to the test period;
+deleting or weakening a test to pass; editing the hub, `.claude/` or `.agents/`; a personal
+identifier in any file; a heavy new dependency without a line in `progress.md` §4; publishing
+anything the author has not allowed.
+
+**Facts learned while building** (measured in headless Chrome on the built site, 2026-12-29):
+
+- stlite 1.16.0 is Streamlit 1.69.0 on Pyodide 314.0.8: Python 3.14.2, numpy 2.4.6, pandas 3.0.2,
+  pyarrow 22.0.0, scipy 1.18.0, highspy 1.13.1, clarabel 0.11.1, altair 6.0.0, pyyaml 6.0.3. The
+  laptop has Python 3.12 and the versions of `uv.lock`; `app/requirements.txt` pins Streamlit and
+  Altair to the browser's versions. The entry point may live inside the mounted archive.
+- Two dependencies of Streamlit (python-multipart, itsdangerous) are not in that Pyodide release:
+  left alone, the browser fetches the newest version of each from PyPI at every visit. They are
+  shipped in `app/site/wheels/` with a hash check. The browser test fails on a request to any host
+  other than the site and `cdn.jsdelivr.net`.
+- The browser paints nothing while Python is busy, and a plain `st.rerun()` starts the next run
+  before the paint. A message before a slow call needs `frame.announce` (a timed fragment brings the
+  next run). Long work must be cut into steps driven the same way.
+- After `st.stop()` or a rerun request Streamlit draws nothing more, not even in a `finally` block:
+  the stamp is drawn first and placed last (`frame.run`).
+- `streamlit.testing` drives `st.navigation`, `st.switch_page` and reruns, but has no timer: page
+  tests set the session keys of `frame.announce` themselves.
+- `st.navigation` puts the page into the path. On a static host a reload gives `404.html`, which
+  redirects to `?page=…`; the app then switches page and keeps the rest of the query.
+- A local Streamlit server answers 404 twice (`/<page>/_stcore/…`) on a direct page address: its own
+  probing, not a fault of the app.
+- `gh` is not installed on the author's machine. The state of a workflow run and of the Pages site
+  can be read from GitHub's public API without a token.

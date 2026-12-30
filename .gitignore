@@ -42,3 +42,8 @@ reports/*.aux
 reports/*.out
 # PNG copies written by scripts/92_report_figures.py (the report uses the PDF files)
 reports/figures/*.png
+
+# Demo app (app/): the built site and the Node package of the browser test are rebuilt by
+# app/tools/build_site.py and `npm ci --prefix app/tools`
+/dist/
+app/tools/node_modules/

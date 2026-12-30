@@ -1,0 +1,17 @@
+# One look and one behaviour for both runtimes. On a laptop Streamlit reads this file because it
+# sits next to the entry point; app/tools/build_site.py passes the same options to the browser
+# runtime. Colours: the blue of the report's figures (light) and its dark step (memo 19 §3).
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme.light]
+primaryColor = "#257de0"
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#262626"

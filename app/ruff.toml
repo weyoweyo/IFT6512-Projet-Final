@@ -1,0 +1,3 @@
+# The app follows the project's rules. First-party code: spmm_app (here), the tools, spmm (../src).
+extend = "../pyproject.toml"
+src = [".", "tools", "../src"]

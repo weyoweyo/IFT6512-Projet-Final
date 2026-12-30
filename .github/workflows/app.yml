@@ -1,0 +1,103 @@
+# Tests, builds and publishes the demo app: the static site made from app/ (see app/tools).
+# The site is published only if every step before it passed. Action versions are those of
+# GitHub's own Pages workflow template and of the uv documentation (read on 2026-12-29).
+name: Demo app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "src/**"
+      - "config.yaml"
+      - "data/static/**"
+      - "results/selected.json"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publication at a time; a running one is never cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publish: ${{ steps.pages.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.28"
+
+      - name: Install the project
+        run: uv sync --frozen
+
+      - name: Lint
+        run: |
+          uv run ruff check app
+          uv run ruff format --check app
+
+      - name: Tests of the app
+        run: uv run --with-requirements app/requirements.txt pytest app/tests -q
+
+      - name: Build the site
+        run: uv run python app/tools/build_site.py --base "/${{ github.event.repository.name }}/"
+
+      - name: Browser test behind a stand-in for GitHub Pages
+        run: |
+          npm ci --prefix app/tools
+          node app/tools/e2e.mjs
+
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$kind" = "workflow" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Site built and tested, not published::Switch GitHub Pages on once: Settings > Pages > Build and deployment > Source: GitHub Actions. Then run this workflow again."
+          fi
+
+      - name: Set up Pages
+        if: steps.pages.outputs.publish == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        if: steps.pages.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Publish
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

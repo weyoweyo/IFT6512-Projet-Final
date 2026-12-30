@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-29, night (second final check, with the model claude-fable-5-2: commit b0e881e and the one after it).
+Last updated: 2026-12-29, late night (demo app: milestone M0, the deployment path; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-29, night (second final check, with the model claude-fable
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M1 (§3, Phase 4) |
 
 ## 2. Waiting on the author
 
@@ -40,6 +40,13 @@ Last updated: 2026-12-29, night (second final check, with the model claude-fable
    - **One replay, approved by the author** (2026-12-29): the same test run, repeated with the same settings
      and code in `runs/2026-12-29_11-30-56/` to check that it reproduces. No setting was changed after it.
 6. Is a Gurobi licence available? Only an optional cross-check; not used.
+7. **Demo app.** The specs `docs/specs/18` to `21` were signed off on 2026-12-29 (A3: strict data policy, no
+   downloaded market history on the site; A2: `https://weyoweyo.github.io/IFT6512-Projet-Final/`). The plan
+   `docs/plan-app.md` (with `docs/architecture-app.md`) was signed off the same day. **Waiting on the author:**
+   (a) now that M0 is pushed, one action: repository settings → Pages → Build and deployment → Source: "GitHub
+   Actions". Until then the workflow tests and builds the site and says in a notice that it was not published; after
+   it, the next push (or "Run workflow" in the Actions tab) publishes. (b) At M8, the decisions on the findings of
+   the review.
 
 ## 3. Checklist
 
@@ -95,6 +102,30 @@ Last updated: 2026-12-29, night (second final check, with the model claude-fable
 - [x] AI declaration drafted from §7 below (one line left to the author)
 - [ ] Submission checklist of spec 17 item 8
 
+### Phase 4 — demo app (Streamlit, GitHub Pages); not part of the graded report
+
+Specs: `docs/specs/18`–`21`. Architecture: `docs/architecture-app.md`. Plan with the acceptance checks of each
+milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them before touching `app/`.
+
+- [x] Feasibility probes: the frozen package in the browser runtime, week-by-week backtest, routing (2026-12-29)
+- [x] Specs 18–21 drafted, three desks consulted (2026-12-29)
+- [x] Specs signed off by the author (2026-12-29: strict data policy, address in this repository)
+- [x] Architecture note and plan with acceptance checks written (2026-12-29)
+- [x] Plan signed off by the author (2026-12-29); allowed: a commit and a push to `main` at the end of each milestone
+      once its checks pass, and to run through M0–M9 without waiting
+- [x] M0 Deployment path with a first app of two pages: site builder, stand-in server, browser test, workflow,
+      122 tests (2026-12-29; acceptance list in §5)
+- [ ] M0, last line: the author switches Pages on; then the public address is checked with the browser test
+- [ ] M1 Results bundle and contract tests
+- [ ] M2 Charts and the minimum tear sheet (four result pages)
+- [ ] M3 The other four result pages
+- [ ] M4 Decision store and engine adapter
+- [ ] M5 Section 1 (thirteen pages, the seven method cards first)
+- [ ] M6 Decision lab and saved variants
+- [ ] M7 Backtest lab (local run and the visitor's own files)
+- [ ] M8 Adversarial review with the seeded-flaw drill
+- [ ] M9 Records and release: `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file
+
 ## 4. Implementation decisions (first version, 2026-12-28)
 
 Taken by the assistant on the author's instruction to use its best judgement; each can be
@@ -140,6 +171,23 @@ Other notes:
   run the mean-matched v̂ was 0 at λ = 0.05. Check on the 24 dates in the full run; if so, report
   E2a at λ = 0 as well. (Outcome: v* = 0 on the 24 dates, as feared. The report says so in Section 5.3 and gives
   the plain sample beside the mean-matched one.)
+
+### App decisions (demo app, from 2026-12-29)
+
+Choices made while building the app that the specs 18–21 and the plan did not settle, or where the build
+differs from them. The author can revert each one.
+
+| # | Decision | Why |
+|---|---|---|
+| P1 | A module `spmm_app/wiring.py` creates the adapters; pages ask it for a port. It is the only module that names `engine` or `bundle` (tested) | Memo 21 lists the layers but not where the adapters are created. One place keeps pages testable and the research package behind one door |
+| P2 | Two wheels are shipped with the site in `app/site/wheels/` (python-multipart 0.0.37, Apache-2.0; itsdangerous 2.2.0, BSD-3-Clause), unchanged from PyPI, each checked against its published SHA-256 by the build | Found by the browser test: Streamlit needs them, the Pyodide release does not hold them, so the browser took the newest version of each from PyPI at every visit. Memo 21 promises exact versions and no host but the CDN |
+| P3 | `version.json` holds the time of the commit, not the time of the build | Memo 21 says "build time". With no clock read, two builds of one commit give the same bytes (tested) |
+| P4 | The stamp at the foot of a page is drawn first and placed last; a message before a slow call is shown by a run that stops, and a timed fragment brings the next run (`views/frame.py`) | Measured in the browser: Streamlit draws nothing after a stop, and a plain rerun starts before the browser has painted. The plan's rule "the message is drawn in the rerun before the call" was not enough |
+| P5 | The workflow publishes only when GitHub Pages is on with "GitHub Actions" as its source; otherwise it tests, builds and leaves a notice | No failed run (and no failure e-mail) before the author's switch |
+| P6 | `app/requirements.txt` pins `altair==6.0.0` beside `streamlit==1.69.0` | The browser runtime has Altair 6.0.0; a laptop would take 6.4.0. Charts must come from the same library on both sides |
+| P7 | The time budgets of `runtime.py` and the `Results` and `Backtests` interfaces of `ports.py` are written with the milestones that use them (M1, M7); at M0 `Decisions` holds the health check only | No untested code ahead of its use |
+| P8 | The privacy test takes the identifiers from the machine it runs on (home folder, e-mail of the git configuration) and, if the author keeps one, from a private list outside git (`docs/private/identifiers.txt` or the file named by `SPMM_PRIVATE_PATTERNS`). It also refuses any e-mail address and any path of a home folder | The identifiers must not be written in the repository, not even in a test |
+| P9 | `ruff format --check app` is part of the definition of done; the app's tests are named `test_app_*.py`; the workflow does not run the study's own tests (`check.sh` does) | One style; no clash with the names of the study's tests; the site does not depend on the study's tests, which are run on the laptop |
 
 ## 5. Log
 
@@ -397,6 +445,73 @@ checked; correct the errors; then recompile, commit and push.
   the four cells on the report were changed. The two cells on the code and on the notebook stay as they were.) `results/report_draft.pdf` and the `report/` folders of the runs hold older copies of the report: leave
   them out of the archive, or say what they are.
 
+### 2026-12-29 (late night) — specs of the demo app
+
+The author's request: a Streamlit application with three sections (the study explained, the results of `results/`,
+a lab for the visitor's own settings), deployable under `https://weyoweyo.github.io/…`; the interim report is a
+source too; section 1 must explain each method in detail, with the course skill as a source.
+
+- **Workflow.** The `build-quant-app` skill: specs first, two sign-offs by the author before any application code.
+  Three desks were consulted (system-design, buyside-quant, statistics); the hub search was not available, so they
+  worked from the copied chapter briefs (grounding: skills-only, stated in each memo).
+- **What was measured** (scripts and numbers in `docs/specs/probes/app/`). GitHub Pages serves files only, so the
+  app must run in the browser (stlite 1.16.0: Streamlit 1.69.0 on Pyodide 314.0.8, Python 3.14). In that runtime the
+  frozen package computes its own code version `8f17b30aafa2`, the seven methods give the books of this machine to
+  1.5e-14, and one decision takes 0.2 s (SP), 0.45 s (SP-MS) and 8 to 38 s (CC, Form A). A first visit takes 17 to
+  18 s (55 MB), a repeat visit 11 s. A backtest run one week per call of `backtest.run` equals one call and the
+  saved run of the study to the cent. Page routing, reload, dark mode and downloads work behind a stand-in for
+  GitHub Pages. No probe wrote into the project or read the test period.
+- **What was written.** `docs/specs/18-app-content.md`, `19-app-results-and-bundle.md`, `20-app-lab.md`,
+  `21-app-software-and-deployment.md`, a new last section of `docs/specs/README.md` with the decisions A1–A13, and
+  `docs/specs/probes/app/`. All under `docs/`, which git ignores.
+- **Open point found.** `README.md` says Yahoo's terms do not allow redistribution of the downloaded data, and a
+  backtest in a visitor's browser would need that history. The specs recommend a strict policy (results and model
+  inputs on 24 dates only; custom backtests in a local run) and leave the choice to the author (A3).
+- **Sign-off of the specs** (the author, in the question dialog): strict data policy; the address in this
+  repository; the memos approved as written. Then `docs/architecture-app.md` and `docs/plan-app.md` were written
+  (ten milestones M0–M9, each with acceptance checks that are run; the rules for building, with the
+  research-integrity block of the workflow).
+- **Not done.** No application code; no change to `src/`, `config.yaml`, `results/` or the report; nothing
+  committed or pushed. GitHub Pages is not enabled.
+
+### 2026-12-29 (late night) — demo app, milestone M0: the deployment path
+
+Sign-off of the plan by the author (question dialog): the plan approved; a commit and a push to `main` at the end
+of each milestone once its checks pass; run through M0 to M9 and stop only for the Pages switch and for the
+findings of the review (M8).
+
+- **Written.** `app/`: the entry point; the package `spmm_app` (`paths`, `runtime`, `ports`, `engine`, `wiring`,
+  `services/diagnostics`, `content`, `views/` with the menu, a first Overview and the About page with its
+  Diagnostics block); `site/` (templates of the page and of the redirect, two shipped wheels); `tools/`
+  (`build_site.py`, `serve_site.py`, `e2e.mjs`, `check.sh`); `tests/` (122 tests); `app/.streamlit/config.toml`
+  (one theme for both runtimes). `.github/workflows/app.yml`. Two lines in `.gitignore`. The rules of the plan in
+  `memory.md` §11. Nothing under `src/`, `config.yaml`, `pyproject.toml`, `uv.lock`, `results/` or `reports/`
+  changed.
+- **Acceptance list of M0, as run** (`bash app/tools/check.sh`, all six steps pass):
+  - `uv run pytest -q`: 116 pass. `code_version()`: 8f17b30aafa2.
+    `git diff --stat b0e881e -- src config.yaml pyproject.toml uv.lock`: empty.
+  - Tests of the app: 122 pass. `ruff check app` and `ruff format --check app`: clean.
+  - `build_site.py` writes `dist/` with `index.html`, `404.html`, `.nojekyll`, `version.json`, one archive
+    `app-<hash>.zip` (0.12 MB, 72 files: the app, the 51 files of `src/spmm`, `config.yaml`, `data/static/`,
+    `results/selected.json`) and `wheels/`. Two builds give the same bytes.
+  - Browser test (headless Chrome, the built site behind the stand-in server, under `/IFT6512-Projet-Final/`):
+    22 checks pass (23 with `--shots`, which adds the check of the dark theme). First page after 15.0 to 16.6 s; the menu opens `/about`; a reload on `/about` returns to About
+    (9.4 to 11.9 s); a link with a query keeps it; an unknown page name opens the first page. In the browser:
+    Python 3.14.2; the code version computed there is 8f17b30aafa2; HiGHS gives −1 for the linear program and
+    Clarabel 0.25 at (0.5, 0.5) for the quadratic one. No console error, no failed request, and requests to the
+    site and to cdn.jsdelivr.net only.
+  - The same files as a local Streamlit server: both pages, direct addresses, the theme file read.
+  - Screenshots of the two pages (light and dark, 1280 and 390 pixels wide): five of the eight looked at, no fault.
+  - **Open:** the last line of the list, the public address, needs the author's switch (§2 item 7).
+- **Found by the checks, and corrected** (decisions in §4):
+  1. Streamlit's two missing dependencies came from PyPI at whatever version is newest (P2).
+  2. The waiting message was not on screen during the engine check; a second fault of the same family: no stamp
+     under a page that stops (P4).
+  3. The built page still held the note of its template; it is now removed at build.
+  4. The privacy test found its own samples and its own pattern in its file; they are now put together from pieces.
+- **Limits.** The Overview is a first version with a notice that the site is being built; its text gives design
+  facts only, no result. The public site is not live. Firefox and WebKit are tried at M9.
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -431,6 +546,10 @@ checked; correct the errors; then recompile, commit and push.
 | Second check: references | The 41 entries with a DOI compared again with Crossref; the chapters cited of Birge and Louveaux with its table of contents | All agree; the 44 entries are all cited |
 | Second check: state of the project | `code_version()`; all tests; ruff; tables and quoted numbers built again | 8f17b30aafa2; 116 pass; clean; tables identical, 397 numbers of which the 375 earlier ones unchanged |
 | Second check: notebook | Executed headless in the three modes after the changes | Quick: 4.3 min, no error. Report: 0.3 min, 396 of the 397 quoted numbers (the other is a computing time) and the 14 tables equal to the submitted ones, PDF built. Full: the copy continued with the new check (4.9 min), its file equal to the submitted one, 395 of 397 numbers reproduced, none different, one a computing time, one not computed (239 of 240 trees) |
+| Demo app M0: frozen code in the app | `engine.capabilities()` on the laptop and in the browser; `build_site.frozen_code_version` against `spmm.experiments.common.code_version` and `selected.json`; the unpacked archive run alone in a new process | 8f17b30aafa2 in every case; LP −1, QP 0.25 at (0.5, 0.5) |
+| Demo app M0: the rule checker | 34 planted faults (a thread, a sleep, a file write, a wrong import between layers, an identifier, a path of a machine) | All caught; 16 correct pieces of code or text pass |
+| Demo app M0: guards of the site build | Copies of the shipped tree with one line added to `src/spmm/costs.py`, one byte added to a wheel, another Streamlit version; a budget of 1 kB; a folder that is not a build | Each build refused with its named error; the foreign folder left untouched |
+| Demo app M0: the site in a browser | `node app/tools/e2e.mjs` on the built site behind a stand-in for GitHub Pages | 22 checks pass (§5) |
 
 ## 7. AI-use log (source for the declaration)
 
@@ -448,6 +567,9 @@ checked; correct the errors; then recompile, commit and push.
 | 2026-12-29 | same | Rewrote the notebook, wrote `scripts/run_folder.py` and `scripts/report_view.py`, gave scripts 91 and 92 input and output folders | `notebooks/`, `scripts/`, `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file | Quick mode runs without error; full mode with the replayed test period run once (`runs/2026-12-29_11-30-56/`, 91 min): 30 of 30 code cells without error, all 10 settings and all 14 tables equal to the submitted ones, 5 figures identical; checksums of the 488 files of `results/`, `reports/`, `data/` and `RESEARCH_LOG.md` unchanged; **the author has not yet read the new notebook** |
 | 2026-12-29 | same, with six review agents (same model) | Final check of all the files; corrected the report, `README.md`, `CODE_STRUCTURE.md` and the notes; wrote scripts 22, 23 and 93 and ran the two added checks (§5) | `reports/`, `README.md`, `CODE_STRUCTURE.md`, `data/NOTES.md`, `scripts/`, `notebooks/`, `memory.md`, this file | Each finding checked again against the code or the result files; notebook run in its three modes; 115 tests; code version and submitted results unchanged; pages of the PDF inspected; **the new version of the report was read by the author** (the author's statement, 2026-12-29); the scripts and the other documents not yet |
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-fable-5-2, with five review agents (same model) | Second final check of all the files, also of the code written at the first check; corrected the report, the scripts outside the package, two tests, the notebook and the documentation; wrote `scripts/24_ph_published_rule.py` and ran it (I27) | `reports/`, `scripts/`, `tests/`, `notebooks/`, `README.md`, `CODE_STRUCTURE.md`, `data/NOTES.md`, `memory.md`, this file | Each finding checked again against the code, the result files or the paper; quoted numbers and tables computed again; backtest accounts replayed with separate code; 116 tests; notebook run in its three modes; code version and submitted results unchanged; pages of the PDF rendered and read; **the report as pushed (commit 93f1b97) was read by the author** (the author's statement, 2026-12-29); the changes of the scripts, the tests, the notebook and the other documents not yet reviewed |
+| 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-fable-5-2, with three consulting agents (system-design, buyside-quant, statistics; same model) | Feasibility probes and specifications of a demo app (Streamlit in the browser, GitHub Pages); not part of the graded report | `docs/specs/18`–`21`, `docs/specs/README.md`, `docs/specs/probes/app/`, this file | Every run time and identity measured by a probe script; hand cases of the memos recomputed; claims of the agents about the code checked in the package; numbers quoted by the agents not copied. **Not yet read by the author** |
+
+| 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-fable-5-2 | Demo app, milestone M0: architecture note and plan; the app skeleton, the site builder, the stand-in server, the browser test, the tests and the publishing workflow; not part of the graded report | `app/`, `.github/workflows/app.yml`, `.gitignore`, `docs/architecture-app.md`, `docs/plan-app.md`, `memory.md`, this file | `bash app/tools/check.sh`: 122 tests of the app, 116 tests of the study, code version unchanged, site built twice with the same bytes, 22 checks in headless Chrome; screenshots looked at. **Not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.
