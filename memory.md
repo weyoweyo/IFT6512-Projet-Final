@@ -361,7 +361,7 @@ Actions") is the author's own action; at the review (M8) only the fixes the auth
 **Invariants.**
 
 - `src/`, `config.yaml`, `pyproject.toml`, `uv.lock`, `results/`, `reports/`, `RESEARCH_LOG.md` are not written by the app or by its tools.
-- Imports go down only: views → services → ports ← adapters. `spmm` is imported in `engine.py` only; Streamlit in `views/`, `charts/` and the entry point only. `wiring.py` alone names an adapter.
+- Imports go down only: views → services → ports ← adapters. `spmm` is imported in the package `engine/` only; Streamlit in `views/`, `charts/` and the entry point only. `wiring.py` alone names an adapter.
 - The app reads the bundle, never `results/`. Every number on a page comes from the bundle, `selected.json` or `config.yaml`.
 - One code base for the laptop and the browser: no thread, subprocess, `sleep`, `asyncio.run`, top-level `await`, network call or file write.
 - Every page, download and lab result carries the stamp {code version, settings hash, manifest hash, commit}.
@@ -436,6 +436,13 @@ anything the author has not allowed.
 - The bundle must never hold gains by group of instruments per week: with the weekly books they give back
   the weekly returns of the futures (`progress.md` P11). Per calendar year is safe. Any new weekly table is
   checked the same way before it is published.
+- The decision store (`app/bundle/lab/`, built by `build_store.py`) has a closed list of arrays (`ARRAYS`). The days of the
+  scenario draws are not on it: they would date 85% of the trading days (P20). An array is added only after a look
+  at what it gives away.
+- From cash, SP-CVaR holds nothing on all 24 stored dates and SP-MS on 21; with the study's own book they trade.
+- A failure of the browser test on GitHub is written as a note on the run: read it at
+  `api.github.com/repos/…/check-runs/<job id>/annotations` (the log needs a login). Never wait a fixed time in that
+  test: GitHub's machine is slower than the laptop.
 - The variants with λ = 0.1 and 0.2 hold an empty book every week (`always_empty` in `runs`): their saved Sharpe
   ratio is rounding noise and is never printed. The interval of SP-CVaR in the test excludes zero (P12): sentences
   about significance are computed, never typed.

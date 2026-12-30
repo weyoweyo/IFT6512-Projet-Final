@@ -17,7 +17,10 @@ from spmm_app.views.results import stochastic
 REPO = Path(__file__).resolve().parents[2]
 ENTRY = str(REPO / "app" / "streamlit_app.py")
 FROZEN = json.loads((REPO / "results" / "selected.json").read_text(encoding="utf-8"))["code_version"]
-WAITS = ("about_engine",)  # keys of frame.announce: the harness has no timer to bring the next run
+WAITS = (
+    "about_engine",
+    "about_replay",
+)  # keys of frame.announce: the harness has no timer to bring the next run
 
 
 def open_app(page: str | None = None, announced: bool = True, **query: str | list[str]) -> AppTest:
@@ -94,6 +97,17 @@ def test_about_shows_where_the_code_runs_and_that_it_is_the_frozen_code() -> Non
     assert facts["bundle"]["faults"] == [] and facts["bundle"]["manifest"] in footer(at)
     assert [c["ok"] for c in facts["engine"]["checks"]] == [True, True]
     assert content.REPORT_COMMIT in at.markdown[0].value
+
+
+def test_about_solves_seven_saved_decisions_again() -> None:
+    at = open_app("about")
+    assert json.loads(at.code[0].value)["engine"]["replay"] == []
+    at.button[0].click().run()
+    assert not at.exception and not at.error
+    assert at.success[-1].value == "The seven books found here are the books that the study saved."
+    found = json.loads(at.code[0].value)["engine"]["replay"]
+    assert tuple(r["method"] for r in found) == METHODS
+    assert all(r["same"] and r["held"] >= 3 for r in found), found
 
 
 EXPERIMENT_PAGES = ["stochastic", "algorithms"]  # validation only: no choice of period or methods

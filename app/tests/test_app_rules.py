@@ -126,7 +126,7 @@ def layer_faults(module: str, imports: set[str]) -> list[str]:
     faults = []
     if uses(imports, "streamlit") and this not in DRAWS:
         faults.append("imports streamlit outside the pages")
-    if uses(imports, "spmm") and module != "spmm_app.engine":
+    if uses(imports, "spmm") and this != "engine":
         faults.append("imports the research package")
     faults += [f"imports {target}" for target in BANNED.get(this, ()) if uses(imports, target)]
     if this in FOUNDATIONS:
@@ -155,7 +155,8 @@ def test_only_wiring_names_an_adapter() -> None:
     naming = set()
     for path in MODULES:
         imports = imports_of(read(path), name_of(path), is_package=path.name == "__init__.py")
-        if any(uses(imports, adapter) for adapter in ADAPTERS if adapter != name_of(path)):
+        others = [a for a in ADAPTERS if not uses({name_of(path)}, a)]  # an adapter may name its own parts
+        if any(uses(imports, adapter) for adapter in others):
             naming.add(name_of(path))
     assert naming == {"spmm_app.wiring"}
 

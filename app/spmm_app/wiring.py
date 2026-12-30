@@ -11,7 +11,7 @@ from .ports import Decisions, Results
 def decisions() -> Decisions:
     from .engine import EngineAdapter  # the adapter module is cheap; spmm itself loads on first use
 
-    return EngineAdapter()
+    return EngineAdapter(store=results())
 
 
 @cache

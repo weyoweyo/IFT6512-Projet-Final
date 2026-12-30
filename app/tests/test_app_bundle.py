@@ -16,6 +16,7 @@ import pandas as pd
 import pytest
 
 import build_bundle
+import build_store
 from build_bundle import METHODS, PERIODS
 from privacy import AT
 from spmm_app import paths
@@ -45,7 +46,10 @@ def test_the_bundle_holds_what_the_memo_lists(bundle) -> None:
     assert counts == {"instruments": 420, "years": 98, "sharpe": 14, "pairs": 42}
     assert len([n for n in files if n.startswith("tables/")]) == 14
     assert len(bundle.arrays("books")) == 28
-    assert sum(f.bytes for f in files.values()) <= build_bundle.DISPLAY_BUDGET
+    lab = {n: f for n, f in files.items() if n.startswith("lab/")}
+    assert set(lab) == {"lab/dates.parquet", *build_store.ARRAYS}
+    assert sum(f.bytes for f in lab.values()) <= build_store.BUDGET
+    assert sum(f.bytes for n, f in files.items() if n not in lab) <= build_bundle.DISPLAY_BUDGET
     on_disk = {p.relative_to(paths.BUNDLE).as_posix() for p in paths.BUNDLE.rglob("*") if p.is_file()}
     assert on_disk == {*files, MANIFEST}
 
@@ -69,7 +73,8 @@ def test_no_market_history_is_published(bundle) -> None:
     """Strict data policy: no price, return or volume of an instrument by date (progress.md P11)."""
     for name, entry in bundle.manifest().files.items():
         columns = {c.lower() for c in entry.columns}
-        assert not [c for c in columns for word in PRICES if word in c.split("_")], name
+        known = {"vix"} if name == "lab/dates.parquet" else set()  # on the 24 dates only (memo 20 §3)
+        assert not [c for c in columns - known for word in PRICES if word in c.split("_")], name
         if {"ticker", "date"} <= columns:
             pytest.fail(f"{name} gives a number by instrument and date")
     # gains by group of instruments: per year only, since the weekly ones would give weekly returns
@@ -242,9 +247,25 @@ def test_a_new_build_gives_the_committed_numbers_and_touches_nothing(tmp_path: P
         if file.endswith(".parquet"):
             pd.testing.assert_frame_equal(new.table(name), bundle.table(name), check_exact=True)
         elif file.endswith(".npz"):
-            assert all((new.arrays(name)[k] == v).all() for k, v in bundle.arrays(name).items())
+            for k, v in bundle.arrays(name).items():
+                np.testing.assert_array_equal(new.arrays(name)[k], v, err_msg=f"{file}: {k}")
         else:
             assert new.manifest().files[file].sha256 == entry.sha256, file
+
+
+def test_a_rebuild_says_what_it_changed(tmp_path: Path, bundle) -> None:
+    now = bundle.manifest()
+    assert build_bundle.changes(None, now) == ["first build"]
+    assert build_bundle.changes(now, now) == ["nothing changed"]
+    root = copy(tmp_path)
+    rewrite(root, lambda m: (m["files"].pop("lab/dates.parquet"), m["settings"].update(n=99)))
+    rewrite(root, lambda m: m["files"]["runs.parquet"].update(sha256="0"))
+    before = BundleAdapter(root).manifest()
+    assert build_bundle.changes(before, now) == [
+        "+ lab/dates.parquet",
+        "~ runs.parquet",
+        "~ the frozen settings",
+    ]
 
 
 def test_a_folder_that_is_not_a_bundle_is_never_replaced(tmp_path: Path) -> None:

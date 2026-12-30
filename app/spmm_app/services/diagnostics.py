@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from ..ports import Capabilities, Frozen, Manifest, SolverCheck, Stamp
 from ..runtime import Build, Runtime
+from .replay import Replayed
 
 OK = "ok"
 FAIL = "fail"
@@ -64,6 +65,16 @@ def engine_rows(caps: Capabilities) -> list[Row]:
     return rows
 
 
+def replay_rows(replayed: list[Replayed]) -> list[Row]:
+    return [Row(f"{r.method}, {r.date}", _replay_text(r), OK if r.same else FAIL) for r in replayed]
+
+
+def _replay_text(r: Replayed) -> str:
+    gap = "same book" if r.difference == 0 else f"largest difference {r.difference:.0e} of NAV"
+    seconds = "less than 0.01 s" if r.seconds < 0.01 else f"{r.seconds:.2f} s"
+    return f"{gap}, {r.held} instruments held; {seconds}"
+
+
 def _check_text(c: SolverCheck) -> str:
     if c.error is not None:
         return f"{c.problem}: failed ({c.error})"
@@ -83,6 +94,7 @@ def as_dict(
     caps: Capabilities,
     manifest: Manifest,
     faults: list[str],
+    replayed: list[Replayed] | None = None,
 ) -> dict:
     """The same facts for a bug report and for the browser test (plain types only)."""
     return {
@@ -112,6 +124,17 @@ def as_dict(
                     "error": c.error,
                 }
                 for c in caps.checks
+            ],
+            "replay": [
+                {
+                    "method": r.method,
+                    "date": r.date,
+                    "difference": r.difference,
+                    "held": r.held,
+                    "seconds": r.seconds,
+                    "same": r.same,
+                }
+                for r in replayed or []
             ],
         },
     }

@@ -13,6 +13,8 @@ if one of the checks of :func:`check` fails. No clock is read: the same inputs g
 What is left out on purpose: the gain of a group of instruments week by week. Beside the weekly
 books it would fix the weekly returns of every future (see ``progress.md`` §4, P11), and the site
 publishes no downloaded market history. Those gains are given per calendar year.
+
+The inputs of the lab, ``lab/``, come from ``build_store.py``.
 """
 
 from __future__ import annotations
@@ -40,9 +42,10 @@ for folder in (REPO / "app", REPO / "app" / "tools"):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
+import build_store  # noqa: E402
 import privacy  # noqa: E402
 from spmm_app.bundle import MANIFEST, SCHEMA, BundleAdapter, canonical  # noqa: E402
-from spmm_app.ports import PortError  # noqa: E402
+from spmm_app.ports import Manifest, PortError  # noqa: E402
 from spmm_app.services import statistics as stat  # noqa: E402
 
 METHODS = ("B1", "B2", "B3", "CC", "SP", "SP-CVaR", "SP-MS")
@@ -571,8 +574,8 @@ def experiment(path: Path) -> pd.DataFrame:
     return frame.assign(**{c: frame[c].map({True: 1.0, False: 0.0}) for c in mixed})
 
 
-def assemble(repo: Path = REPO) -> dict[str, Item]:
-    """Every file of the display part, by its name in the bundle."""
+def assemble(repo: Path = REPO, say: Callable[[str], None] = lambda text: None) -> dict[str, Item]:
+    """Every file, by its name in the bundle: the display part, then the decision store ``lab/``."""
     from spmm.experiments.common import load_context
     from spmm.metrics import GROUPS
     from spmm.universe import TICKERS
@@ -626,6 +629,12 @@ def assemble(repo: Path = REPO) -> dict[str, Item]:
     for path in sorted((repo / "results" / "tables").glob("*.csv")):
         rel = f"results/tables/{path.name}"
         items[f"tables/{path.name}"] = Item(path.read_bytes(), [rel], path.name == "table8_test.csv")
+    say("solving the 24 dates of the lab from cash with every method")
+    validation = {r.method: r for r in finals if r.period == "validation"}
+    prepared = [signals, "data/processed/panel.parquet", "results/selected.json", "config.yaml"]
+    prepared += [f for r in validation.values() for f in r.sources]
+    for name, value in build_store.tables(ctx, validation).items():
+        items[name] = Item(value, prepared, False)
     return items
 
 
@@ -800,13 +809,14 @@ def protected(repo: Path) -> list[Path]:
 def build(out: Path, repo: Path = REPO, say: Callable[[str], None] = lambda text: None) -> BundleAdapter:
     before = fingerprint(protected(repo))
     say("reading the saved runs")
-    items = assemble(repo)
+    items = assemble(repo, say)
     blobs = {name: encode(item.value) for name, item in items.items()}
-    size = sum(map(len, blobs.values()))
-    if size > DISPLAY_BUDGET:
-        raise BundleError(
-            f"the bundle is {size / 1e6:.1f} MB, over its budget of {DISPLAY_BUDGET / 1e6:.1f} MB"
-        )
+    for part, budget in (("display", DISPLAY_BUDGET), ("lab", build_store.BUDGET)):
+        size = sum(len(b) for name, b in blobs.items() if name.startswith("lab/") == (part == "lab"))
+        if size > budget:
+            raise BundleError(
+                f"the {part} part is {size / 1e6:.2f} MB, over its budget of {budget / 1e6:.2f} MB"
+            )
 
     fresh = out.with_name(out.name + ".new")
     _clear(fresh)
@@ -836,17 +846,14 @@ def _clear(out: Path) -> None:
     shutil.rmtree(out)
 
 
-def changes(old: BundleAdapter | None, new: BundleAdapter) -> list[str]:
+def changes(old: Manifest | None, new: Manifest) -> list[str]:
     """What a rebuild changed, for a human to read before the commit."""
     if old is None:
         return ["first build"]
-    try:
-        a, b = old.manifest().files, new.manifest().files
-    except PortError as exc:
-        return [f"the previous bundle could not be read: {exc}"]
+    a, b = old.files, new.files
     lines = [f"+ {n}" for n in b if n not in a] + [f"- {n}" for n in a if n not in b]
     lines += [f"~ {n}" for n in b if n in a and a[n].sha256 != b[n].sha256]
-    if canonical(dict(old.manifest().settings)) != canonical(dict(new.manifest().settings)):
+    if canonical(dict(old.settings)) != canonical(dict(new.settings)):
         lines.append("~ the frozen settings")
     return lines or ["nothing changed"]
 
@@ -855,13 +862,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=REPO / "app" / "bundle")
     args = parser.parse_args(argv)
-    old = None
-    if (args.out / MANIFEST).is_file():
-        old = BundleAdapter(args.out)
+    old, unread = None, ""
+    if (args.out / MANIFEST).is_file():  # read now: the folder is replaced below
         try:
-            old.manifest()  # read now: the folder is replaced below
-        except PortError:
-            pass
+            old = BundleAdapter(args.out).manifest()
+        except PortError as exc:
+            unread = f"it could not be read: {exc}"
     try:
         new = build(args.out, say=print)
     except (BundleError, PortError, OSError) as exc:
@@ -871,7 +877,7 @@ def main(argv: list[str] | None = None) -> int:
     size = sum(f.bytes for f in m.files.values())
     print(f"bundle written to {args.out}: {len(m.files)} files, {size / 1e6:.2f} MB, manifest {m.hash}")
     print(f"code version {m.code_version}, settings {m.settings_hash}; all checks pass")
-    print("compared with the previous bundle:", *changes(old, new), sep="\n  ")
+    print("compared with the previous bundle:", *([unread] if unread else changes(old, m)), sep="\n  ")
     return 0
 
 

@@ -146,6 +146,10 @@ async function walk(page, opened) {
 
   // 3. the research code runs here, unchanged
   await page.getByText("both solvers return the known answers").waitFor({ timeout: 120000 });
+  const asking = Date.now();
+  await page.getByRole("button", { name: "Solve them again here" }).click();
+  await page.getByText("The seven books found here are the books that the study saved").waitFor({ timeout: 180000 }).catch(() => {});
+  const replaySeconds = ((Date.now() - asking) / 1000).toFixed(1);
   const facts = await diagnostics(page);
   const [lp, qp] = facts.engine.checks;
   check("Python runs in the browser", facts.runtime.kind === "browser", `Python ${facts.runtime.python}`);
@@ -158,6 +162,13 @@ async function walk(page, opened) {
   check("HiGHS returns the known value of the linear program", lp.ok && Math.abs(lp.found + 1) < 1e-9, `${lp.found}`);
   check("Clarabel returns the known value of the quadratic program", qp.ok && Math.abs(qp.found - 0.25) < 1e-6, `${qp.found}`);
   check("the engine may solve", facts.engine.can_solve === true);
+  // the largest difference of a position, not a digest: the last digit of a number may differ between processors
+  const again = facts.engine.replay;
+  check(
+    "seven saved decisions, one per method, are found again in the browser",
+    again.length === 7 && again.every((r) => r.same && r.held > 2),
+    `${again.map((r) => `${r.method} ${r.difference.toExponential(0)} in ${r.seconds.toFixed(2)} s`).join(", ")}; ${replaySeconds} s in all`,
+  );
   check(
     "every file of the results bundle is read in the browser",
     facts.bundle.files > 40 && facts.bundle.faults.length === 0,

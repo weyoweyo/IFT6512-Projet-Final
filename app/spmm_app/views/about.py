@@ -9,6 +9,7 @@ import streamlit as st
 from .. import content, runtime, wiring
 from ..ports import PortError
 from ..services import diagnostics
+from ..services.replay import replay
 from . import frame
 
 WHAT = f"""
@@ -39,6 +40,12 @@ in the visitor's browser, without a server.
 """
 
 WAITING = "Reading the saved results, loading the research package and solving two small problems…"
+SOLVING = "Solving seven weekly decisions of the study again, one for each method…"
+WHY_REPLAY = """
+Seven saved decisions of the study, one for each method, solved again here with the frozen code: the
+same inputs and the same book before the decision must give the same book after it.
+"""
+REPLAY = "replay_asked"
 MARK = {diagnostics.OK: "✓ ok", diagnostics.FAIL: "✗ failed", diagnostics.INFO: ""}
 
 
@@ -65,11 +72,33 @@ def render() -> None:
         st.error("Some saved results are not the ones that were built: the pages that need them stay closed.")
     if caps.can_solve:
         st.success("The frozen research code is loaded here, and both solvers return the known answers.")
+        replayed = _replay()
     else:
+        replayed = []
         st.error("The research code or a solver is not as expected here: the lab stays closed.")
     with st.expander("Diagnostics as JSON"):
-        facts = diagnostics.as_dict(here, versions, build, frozen, caps, manifest, faults)
+        facts = diagnostics.as_dict(here, versions, build, frozen, caps, manifest, faults, replayed)
         st.code(json.dumps(facts, indent=1), language="json")
+
+
+def _replay() -> list:
+    """The button, and its answer once it has been asked for (kept for the session)."""
+    st.subheader("The study's decisions, solved again")
+    st.markdown(WHY_REPLAY)
+    state = st.session_state
+    if state.get(REPLAY) is None:
+        if not st.button("Solve them again here"):
+            return []
+        state[REPLAY] = "asked"
+    if state[REPLAY] == "asked":
+        frame.announce("about_replay", SOLVING)
+        state[REPLAY] = list(replay(wiring.decisions()))
+    _table(diagnostics.replay_rows(state[REPLAY]))
+    if all(r.same for r in state[REPLAY]):
+        st.success("The seven books found here are the books that the study saved.")
+    else:
+        st.error("A book found here is not the one that the study saved: do not trust the lab here.")
+    return state[REPLAY]
 
 
 def _table(rows: list[diagnostics.Row]) -> None:
