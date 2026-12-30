@@ -404,9 +404,17 @@ async function solveAWeek(page) {
   await quiet(page);
   let start = Date.now();
   await choose(page, "Solve");
-  const quick = await page.getByText("Solving B1, B2, B3, SP, SP-CVaR, SP-MS").waitFor({ timeout: 20000 }).then(() => true, () => false);
-  const slow = await page.getByText("Solving CC with Form A, an integer program").waitFor({ timeout: 90000 }).then(() => true, () => false);
-  check("the lab says what it is solving, and announces the slow method", quick && slow);
+  // The second message comes once the six other methods are solved: more than 90 s on GitHub, where seven tabs
+  // share four processors. So it gets the time of a solve; a message that never comes still fails.
+  const after = (text, timeout) =>
+    page.getByText(text).waitFor({ timeout }).then(() => (Date.now() - start) / 1000, () => NaN);
+  const quick = await after("Solving B1, B2, B3, SP, SP-CVaR, SP-MS", 60000);
+  const slow = await after("Solving CC with Form A, an integer program", 180000);
+  check(
+    "the lab says what it is solving, and announces the slow method",
+    quick < slow, // false when one of them never came
+    `after ${quick.toFixed(1)} s and ${slow.toFixed(1)} s`,
+  );
   await solved(page);
   const same = await page.getByText("These are the books that the study saved").count();
   const near = await page.getByText("The book of CC differs a little").count(); // another processor, see the page

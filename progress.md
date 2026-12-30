@@ -138,8 +138,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
 - [x] M9 Release: the site tested in the engines of Chrome, Firefox and Safari, the checks run in a fresh copy of the
       repository, the documents brought up to date (2026-12-30; list in §5)
 - [ ] M10 A Chinese version and a switch between the languages, asked for by the author on 2026-12-30: built and tested
-      (list in §5); committed and pushed at the author's request; still open: the run on GitHub and the test of the
-      public address. Memo: `docs/specs/22-app-language.md`
+      (list in §5); committed and pushed at the author's request; the first run on GitHub failed (P46);
+      still open: a run that passes and the test of the public address. Memo: `docs/specs/22-app-language.md`
 
 ## 4. Implementation decisions (first version, 2026-12-28)
 
@@ -239,6 +239,7 @@ differs from them. The author can revert each one.
 | P43 | Downloads, the stamp of the results, the diagnostics and the references stay in English in both languages | They are read by programs or compared between machines; the columns are the names of the code and of the report |
 | P44 | The address is written only when the language or the page changes; a control of the address is declared with `show.linked` | Written at each run, the language wiped the last choice of the visitor from the address in WebKit (16 of 24 switches; 0 of 24 since) |
 | P45 | `check.sh` runs four test files at a time, no longer all of them; the limit of the GitHub job goes from 20 to 30 minutes | With three more files, the machine was so busy that a solve of CC reached its time limit in a test that compares books |
+| P46 | In the browser test, the message that announces the slow method may take 180 s to come, no longer 90 s; the times are printed | It comes once six methods are solved. The first GitHub run of M10 failed there: seven tabs share four processors |
 
 ## 5. Log
 
@@ -846,7 +847,12 @@ written with claude-fable-5-2).
 - **Checks on the final files:** `bash app/tools/check.sh` passed: 4,897 tests of the app (3,866 of them on the two languages, most
   of them one entry each), 116 tests of the study, code version unchanged, 78 checks in Chrome. The same 78 checks pass in
   Firefox and in WebKit.
-- **Not done:** the messages that Streamlit itself writes (the box to choose a file) stay in English. Not tried on GitHub yet.
+- **Not done:** the messages that Streamlit itself writes (the box to choose a file) stay in English.
+- **The first run on GitHub (commit `c855ed5`) failed, so nothing was published.** One check of the browser test failed out of
+  78: the lab's message before the slow method did not come within 90 s. The seven methods were solved (150 s, against 31 s
+  on the laptop) and gave the books of the study. The same check failed in the same way on the four slow cores of
+  the laptop, where only this second message was late. Repaired in the test, not in the app (P46). The repaired test passes 78 of
+  78 in Chrome, Firefox and WebKit on the laptop.
 
 ## 6. Verification record
 
