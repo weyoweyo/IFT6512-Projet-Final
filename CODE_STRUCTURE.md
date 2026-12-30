@@ -709,7 +709,7 @@ published books, and stops if it can. `app/bundle/lab/` holds the inputs of the 
 | `uv run python app/tools/build_bundle.py` | Writes `app/bundle/` again and prints what changed (needs `results/` and `data/`) |
 | `uv run python app/tools/build_site.py` | Writes the web site into `dist/` |
 | `python3 app/tools/serve_site.py` | Serves `dist/` on the machine in the way GitHub Pages does |
-| `node app/tools/e2e.mjs` | Walks through the site in a real browser: 24 pages, a solve, a backtest, a download |
+| `node app/tools/e2e.mjs` | Walks through the site in a real browser (Chrome; `--browser firefox` or `webkit`): 24 pages, a solve, a backtest, a download |
 
 The tests are in `app/tests/`. They compare the app with the study: formulas and quoted numbers with
 `reports/main.tex`, saved books solved again from the 24 stored weeks, backtests of the lab with the saved runs. Tests

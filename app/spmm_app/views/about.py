@@ -32,7 +32,8 @@ is published.
 IN_BROWSER = """
 **How it runs.** There is no server behind this page. Python, Streamlit and the two solvers run
 in your browser; they are downloaded from a public package CDN at exact versions. Nothing you
-do here is sent anywhere.
+do here is sent anywhere. The site is tested in Chrome, Firefox and WebKit, the engine of Safari. The
+pages fit the screen of a phone, but the lab is made for a computer and was not tried on a real phone.
 """
 
 ON_LAPTOP = """

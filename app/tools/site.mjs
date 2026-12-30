@@ -58,12 +58,24 @@ export async function openFromMenu(page, title) {
 // The charts of the open page, and what is wrong with them. The width of what a chart draws tells a
 // broken axis: everything then lies in one column. A figure of more than 2,000 marks is drawn by
 // Streamlit on a canvas; there the width is that of the coloured pixels of the lower half, below the legend.
-// A slow machine draws after the run of the app has ended: a chart gets ten seconds to appear.
-export async function chartsOf(page, patience = 10000) {
+// A slow machine draws after the run of the app has ended: the page gets ten seconds to show the charts that it
+// should have (``enough`` says it of their number).
+export async function chartsOf(page, enough = () => true, patience = 10000) {
   for (const end = Date.now() + patience; ; await page.waitForTimeout(200)) {
     const found = await measure(page);
-    if (!found.fault || Date.now() > end) return found;
+    if ((enough(found.count) && !found.fault) || Date.now() > end) return found;
   }
+}
+
+// The WebKit that comes with Playwright does not answer to its mouse on every system (seen on macOS 26, also on
+// an empty page). There a click is sent to the element itself, once it is on screen and may be used.
+export function clickWithoutMouse(page) {
+  const locator = Object.getPrototypeOf(page.locator("body"));
+  locator.click = async function click({ timeout = 30000 } = {}) {
+    await this.waitFor({ state: "visible", timeout });
+    for (const end = Date.now() + timeout; !(await this.isEnabled()) && Date.now() < end; ) await page.waitForTimeout(50);
+    await this.dispatchEvent("click", {}, { timeout });
+  };
 }
 
 async function measure(page) {

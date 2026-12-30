@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-30, morning (demo app: milestones M0 to M8 done, that is the three sections and their review; M9, the release, is under way; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-30, morning (demo app: milestones M0 to M9 done; its public address waits for the author to switch GitHub Pages on; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-30, morning (demo app: milestones M0 to M8 done, that is t
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); what remains is M9, the release (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7), then the public address is tested (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
 
 ## 2. Waiting on the author
 
@@ -118,6 +118,7 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
 - [x] M0 Deployment path with a first app of two pages: site builder, stand-in server, browser test, workflow,
       122 tests (2026-12-29; acceptance list in §5)
 - [ ] M0, last line: the author switches Pages on; then the public address is checked with the browser test
+      (`node app/tools/e2e.mjs --base https://weyoweyo.github.io/IFT6512-Projet-Final/`) and the times of a visit are noted
 - [x] M1 Results bundle and contract tests: 49 files, 3.4 MB, built by a script and checked against the report
       (2026-12-29; acceptance list in §5)
 - [x] M2 Charts and the minimum tear sheet: Scoreboard, Performance, Costs and trading, Risk and limits
@@ -134,7 +135,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       with the data, or in the browser with the visitor's own file (2026-12-30; acceptance list in §5)
 - [x] M8 Adversarial review: four planted faults caught, one blocking finding and ten others repaired
       (2026-12-30; list in §5)
-- [ ] M9 Records and release: `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file
+- [x] M9 Release: the site tested in the engines of Chrome, Firefox and Safari, the checks run in a fresh copy of the
+      repository, the documents brought up to date (2026-12-30; list in §5)
 
 ## 4. Implementation decisions (first version, 2026-12-28)
 
@@ -781,6 +783,37 @@ written with claude-fable-5-2).
   settings; counted, luck would reach 0.55 in place of 0.52). The browser test on GitHub runs no backtest, because
   the data are not there: it runs on the author's machine before each push.
 - **GitHub.** Runs 52689069285 (M7) and 52740499143 (`ab2e3ec`, after the past commits were rewritten) passed.
+  Run 52745767187 (`0b167c9`, the repairs) failed: see M9.
+
+### 2026-12-30 (morning) — demo app, milestone M9: release
+
+- **A failed run on GitHub.** In run 52745767187 one check of the browser test failed: the page Workflow, at the width of a
+  phone. That page had not changed, and it passed in the two runs before. The check looked once, 0.4 s after the change of
+  width. It now looks for up to 5 s, and what is still cut then is a failure. The fault could not be produced here, so
+  this cause is likely, not proven; the run of this milestone's commit is the test of it.
+- **Two more browsers.** The browser test passes in Chrome (66 of 66), in WebKit, the engine of Safari (66 of 66), and in
+  Firefox (66 of 66, three times in a row). The app needed no change; the test did. It waits until the expected charts are
+  there. In WebKit it presses buttons without the mouse of the test program.
+- **What the test ignores.** Before the last version of the test, Firefox failed now and then with errors in its console.
+  Each kind was traced before it was excused: a module or a font whose loading was cut, and Python stopped in the
+  middle of its work. All appear when a page is left: in a trial with 147 changes of page the third appeared 21
+  times, always within 0.02 s of the change. The test ignores these four texts within one second of a change of page, and
+  nothing else.
+- **A fresh copy.** `check.sh` was run in a new clone without the downloaded data, on `0b167c9` with the changes of M9 made
+  by then (before the last sentence of the page About and the last changes of the test). It passed: 899 tests of
+  the app, 75 skipped for want of the data; 92 tests of the study, 24 skipped; 62 checks in Chrome, no backtest.
+- **Time until the first page is shown**, one tab, this laptop, stand-in server, two trials (seconds):
+
+  | Browser | First visit | Later visits |
+  |---|---|---|
+  | Chrome | 17.5 | 11.8 and 12.9 |
+  | Firefox | 18.5 | 7.5 and 7.5 |
+  | WebKit | 18.7 | 12.9 and 12.9 |
+
+- **Not tried:** a real phone (the pages are tested at the width of one, 390 pixels; the page About says so), and the public
+  address, which answers 404 until Pages is on.
+- **Checks on the final files:** `bash app/tools/check.sh` passed: 974 tests of the app, 116 tests of the study, code version
+  unchanged, 66 checks in Chrome.
 
 ## 6. Verification record
 
@@ -837,6 +870,8 @@ written with claude-fable-5-2).
 | Demo app M7: the weekly stepper against the study's loop | `test_app_weekly.py`: seven methods from two dates, step by step against one call; the whole period against the saved runs | Same numbers; 0.01 dollar on $100M at most |
 | Demo app M7: the page | `test_app_backtests.py`: job, ledger, plan, a saved variant found again through the page's code, a failing week, a cancelled run, the study's files before and after | All pass |
 | Demo app M8: the review | Four planted faults; ten findings checked on the running app, repaired, each with a test; reconstruction of market returns from the published books tried by the build | All faults caught; 974 tests; 0.0% of the returns found |
+| Demo app M9: three browsers | `node app/tools/e2e.mjs --browser chrome`, `firefox`, `webkit` on the built site | 66 checks pass in each |
+| Demo app M9: a fresh copy | `bash app/tools/check.sh` in a new clone without the data | Passes; 75 tests of the app and 24 of the study are skipped (§5) |
 | Demo app M7: a backtest in a browser | `node app/tools/e2e.mjs` on the built site, with the prepared data given as a visitor would | 66 checks pass in all |
 
 ## 7. AI-use log (source for the declaration)
@@ -866,6 +901,7 @@ written with claude-fable-5-2).
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M6: the decision lab, the saved variants and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 852 tests of the app, 116 tests of the study, code version unchanged, 60 checks in headless Chrome; judged losses, VSS and EVPI compared with the saved experiments; screenshots looked at. **Not yet read by the author** |
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M7: the backtest lab and its tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 937 tests of the app, 116 tests of the study, code version unchanged, 66 checks in headless Chrome; the stepper compared with one call of the study's loop and with the saved runs; screenshots looked at. **Not yet read by the author** |
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6, with three review agents (statistics, buyside-quant, system-design; same model) | Demo app, milestone M8: review with planted faults, the repairs and their tests; past commits of the app rewritten with the author's agreement; not part of the graded report | `app/`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | Each finding checked on the running app before its repair; `bash app/tools/check.sh`: 974 tests of the app, 116 tests of the study, code version unchanged, the browser test in Chrome. **Not yet read by the author** |
+| 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M9: the browser test made to work in three browsers, one sentence of the page About, the documents; not part of the graded report | `app/tools/`, `app/spmm_app/views/about.py`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | `bash app/tools/check.sh`: 974 tests of the app, 116 tests of the study, code version unchanged, 66 checks in Chrome; the same 66 checks in Firefox and WebKit; an earlier state of the milestone checked in a fresh clone (§5). **Not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.

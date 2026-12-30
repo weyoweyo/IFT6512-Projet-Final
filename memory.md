@@ -352,7 +352,7 @@ Actions") is the author's own action; at the review (M8) only the fixes the auth
   the study's tests, the site build, the browser test. `--quick` leaves out the study's tests and the browser test.
 - Local run: `APP streamlit run app/streamlit_app.py`. Tests of the app: `APP pytest app/tests -q`.
 - Site: `uv run python app/tools/build_site.py` writes `dist/`; `python3 app/tools/serve_site.py`
-  serves it like GitHub Pages; `node app/tools/e2e.mjs` tests it in the installed Chrome
+  serves it like GitHub Pages; `node app/tools/e2e.mjs` tests it in the installed Chrome, or with `--browser firefox` / `webkit`
   (`npm ci --prefix app/tools` once; `--base <address>` tests a site that is already served);
   `node app/tools/shots.mjs --out <folder>` takes screenshots of every page, light and dark, wide and phone.
 - Bundle: `uv run python app/tools/build_bundle.py` (needs the data and `results/`; about 5 s). It prints what
@@ -449,6 +449,10 @@ anything the author has not allowed.
   scenario draws are not on it: they would date 85% of the trading days (P20). An array is added only after a look
   at what it gives away.
 - From cash, SP-CVaR holds nothing on all 24 stored dates and SP-MS on 21; with the study's own book they trade.
+- The browser test waits for what it expects (number of charts, nothing cut) and never for a fixed time alone: a slow machine
+  needs longer. A page that is left early writes errors in the console (cut modules and fonts, Python stopped): the test ignores
+  these texts within one second of a change of page (`UNFINISHED`). Trace a new text before adding it. In WebKit it
+  presses buttons without the mouse (`clickWithoutMouse`).
 - A failure of the browser test on GitHub is written as a note on the run: read it at
   `api.github.com/repos/…/check-runs/<job id>/annotations` (the log needs a login). Never wait a fixed time in that
   test: GitHub's machine is slower than the laptop.

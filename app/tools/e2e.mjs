@@ -3,17 +3,20 @@
 //   node app/tools/e2e.mjs                    the site in dist/, behind the stand-in server
 //   node app/tools/e2e.mjs --base <address>   a site that is already served (the public one)
 //
-// Options: --browser chrome|firefox|webkit    (chrome uses the installed Google Chrome)
+// Options: --browser chrome|firefox|webkit    (chrome uses the installed Google Chrome; the two others are installed
+//                                              with: node app/tools/node_modules/playwright-core/cli.js install firefox webkit)
 //          --root <folder>   the built site (default: dist)
 //          --python <exe>    the Python that runs the stand-in server (default: python3)
 //
 // It fails on any console error, on any request that fails, and on any request to a host other
-// than the site itself and the package CDN. Takes about 75 s. Screenshots for a review by eye: shots.mjs.
+// than the site itself and the package CDN. A page that is left before it has finished
+// reports what was cut: these messages (UNFINISHED) are ignored within a second of the change, and only then.
+// Takes about 75 s. Screenshots for a review by eye: shots.mjs.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { DIST, PYTHON, REPO, START, chartsOf, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
+import { DIST, PYTHON, REPO, START, chartsOf, clickWithoutMouse, heading, launch, openFromMenu, quiet, startServer } from "./site.mjs";
 
 const CDN = "cdn.jsdelivr.net";
 const DARK = "rgb(25, 25, 25)"; // the background of the dark theme
@@ -38,8 +41,23 @@ function check(name, ok, detail = "") {
 
 // ------------------------------------------------------------------ what the page does, recorded
 const seen = { hosts: new Set(), sent: [], bad: [], errors: [], expected404: new Set() };
+// What a browser writes when a page is left before it has finished: a module (Firefox, WebKit) or a font (Firefox:
+// 0x804B0002, the load was aborted) that was loading, and Python stopped in the middle of its work (Firefox).
+const UNFINISHED = new RegExp(
+  [
+    "dynamically imported module",
+    "Importing a module script failed",
+    "font: download failed .*status=2152398850",
+    "uncaught exception: undefined.*pyodide\\.asm\\.mjs",
+  ].join("|"),
+);
 function record(page) {
+  const left = []; // when this tab went to another document
+  const note = (kind, text) => {
+    seen.errors.push({ text: `${pathOf(page)}: ${kind}: ${text.slice(0, 300)}`, at: Date.now(), left });
+  };
   page.on("request", (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) left.push(Date.now());
     const u = new URL(r.url());
     if (u.protocol === "http:" || u.protocol === "https:") {
       seen.hosts.add(u.host);
@@ -51,15 +69,19 @@ function record(page) {
   });
   page.on("requestfailed", (r) => {
     const why = (r.failure() || {}).errorText || "";
-    if (!/ABORTED/i.test(why)) seen.bad.push(`failed ${r.url()} ${why}`); // a navigation aborts what was loading
+    if (!/ABORTED|cancell?ed/i.test(why)) seen.bad.push(`failed ${r.url()} ${why}`); // left while it was loading
   });
-  page.on("pageerror", (e) => seen.errors.push(`page error: ${String(e).slice(0, 300)}`));
+  page.on("pageerror", (e) => note("page error", String(e)));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (seen.expected404.has(m.location().url)) return; // the browser reports the 404 of a page address
-    seen.errors.push(`console: ${m.text().slice(0, 300)}`);
+    note("console", m.text());
   });
 }
+const realErrors = () =>
+  seen.errors
+    .filter((e) => !(UNFINISHED.test(e.text) && e.left.some((time) => Math.abs(time - e.at) < 1000)))
+    .map((e) => e.text);
 
 const pathOf = (page) => new URL(page.url()).pathname;
 const asked = (page) => new URL(page.url()).searchParams;
@@ -94,9 +116,15 @@ try {
 
   browser = await launch(opt.browser);
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  // Firefox reports an error object without its text: the page writes the text itself
+  await context.addInitScript(() => {
+    const write = console.error;
+    console.error = (...parts) => write(...parts.map((v) => (v instanceof Error ? `${v.name}: ${v.message}` : v)));
+  });
   const tab = async () => {
     const page = await context.newPage();
     record(page);
+    if (opt.browser === "webkit") clickWithoutMouse(page);
     return page;
   };
   // Six tabs that do not depend on each other. The first starts with an empty cache; the others
@@ -119,7 +147,8 @@ try {
   check("requests go to the site and to the package CDN only", others.length === 0, others.join(", "));
   check("nothing is sent: every request only asks for a file", seen.sent.length === 0, seen.sent.slice(0, 5).join(" | "));
   check("no request failed", seen.bad.length === 0, seen.bad.slice(0, 5).join(" | "));
-  check("no error in the browser console", seen.errors.length === 0, seen.errors.slice(0, 5).join(" | "));
+  const errors = realErrors();
+  check("no error in the browser console", errors.length === 0, errors.slice(0, 5).join(" | "));
 } catch (error) {
   check("the test ran to its end", false, String(error).slice(0, 500));
 } finally {
@@ -229,7 +258,7 @@ async function walk(page, opened) {
     await quiet(page);
     const seconds = ((Date.now() - start) / 1000).toFixed(1);
     const kept = !controlled || (asked(page).get("period") === "Test" && asked(page).getAll("methods").length === 6);
-    const { count, fault } = await chartsOf(page);
+    const { count, fault } = await chartsOf(page, (n) => n >= least);
     check(
       `${title}: ${controlled ? "the controls are kept and " : ""}every chart is drawn`,
       kept && count >= least && !fault,
@@ -269,6 +298,7 @@ async function followLinks(page) {
   await page.goto(link);
   await heading(page, "Risk and limits").waitFor({ timeout: START });
   await page.getByText("Every setting was frozen before these years were used").waitFor({ timeout: 60000 });
+  await quiet(page);
   check("a shared link opens its view", asked(page).getAll("methods").join() === "CC,SP" && !asked(page).has("page"), page.url());
 
   // 7. a link names one experiment, and the control changes the address
@@ -277,13 +307,13 @@ async function followLinks(page) {
   await page.goto(experiment);
   await heading(page, "Stochastic programming").waitFor({ timeout: START });
   await quiet(page);
-  const trees = await chartsOf(page);
+  const trees = await chartsOf(page, (n) => n >= 1);
   check("a link opens one experiment", asked(page).get("experiment") === "Random trees" && trees.count >= 1 && !trees.fault, page.url());
   const next = { name: "Risk aversion", exact: true };
   await page.getByRole("button", next).or(page.getByRole("radio", next)).click();
   await addressed(page, "experiment", next.name);
   await quiet(page);
-  const aversion = await chartsOf(page);
+  const aversion = await chartsOf(page, (n) => n >= 1);
   check(
     "another experiment opens and is written in the address",
     asked(page).get("experiment") === "Risk aversion" && aversion.count >= 1 && !aversion.fault,
@@ -327,7 +357,7 @@ async function readTheStudy(page) {
     await heading(page, title).waitFor({ timeout: 60000 });
     await quiet(page);
     slow.push([title, (Date.now() - start) / 1000]);
-    const { count, fault } = await chartsOf(page);
+    const { count, fault } = await chartsOf(page, (n) => n === figures);
     const formulas = await page.locator(".katex-error").count();
     const cut = await cutOnAPhone(page);
     check(
@@ -379,7 +409,7 @@ async function solveAWeek(page) {
   await solved(page);
   const same = await page.getByText("These are the books that the study saved").count();
   const near = await page.getByText("The book of CC differs a little").count(); // another processor, see the page
-  const books = await chartsOf(page);
+  const books = await chartsOf(page, (n) => n === 1);
   check(
     "seven methods solve a calm week in the browser and give the books of the study",
     same + near === 1 && books.count === 1 && !books.fault,
@@ -397,7 +427,7 @@ async function solveAWeek(page) {
       await page.getByText("EVPI", { exact: true }).first().waitFor({ timeout: 120000 });
       await quiet(page);
     }
-    const { count, fault } = await chartsOf(page);
+    const { count, fault } = await chartsOf(page, (n) => n === figures);
     const cut = await cutOnAPhone(page);
     check(
       `the lab shows ${view}, and nothing is cut on a phone`,
@@ -417,7 +447,7 @@ async function solveAWeek(page) {
   await solved(page);
   const changed = await page.getByText("Changed: Form of CC").count();
   const claimed = await page.getByText("These are the books that the study saved").count();
-  const stressed = await chartsOf(page);
+  const stressed = await chartsOf(page, (n) => n === 1);
   check(
     "seven methods solve a stress week with a changed setting",
     changed === 1 && claimed === 0 && stressed.count === 1 && !stressed.fault,
@@ -429,7 +459,7 @@ async function solveAWeek(page) {
   await solved(page);
   await addressed(page, "show", "Trades"); // the view of the example
   await quiet(page);
-  const orders = await chartsOf(page);
+  const orders = await chartsOf(page, (n) => n === 1);
   check("an example fills the form and solves it", asked(page).get("size") === "$5bn" && orders.count === 1 && !orders.fault, page.url());
 
   // 14. the saved variants
@@ -440,18 +470,29 @@ async function solveAWeek(page) {
     await choose(page, name);
     await page.waitForTimeout(300);
     await quiet(page);
-    const { count, fault } = await chartsOf(page);
+    const { count, fault } = await chartsOf(page, (n) => n === 1);
     drawn.push(count === 1 && !fault);
   }
   check("the four families of saved variants are drawn", drawn.every(Boolean), drawn.join(", "));
 }
 
 // Tables and formulas that reach beyond the right edge at the width of a phone. A formula may scroll.
+// A slow machine takes a moment to lay the page out again: what is still cut after five seconds is cut.
 async function cutOnAPhone(page) {
   const size = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.waitForTimeout(400);
-  const cut = await page.evaluate(() =>
+  let cut = await beyondTheEdge(page);
+  for (const end = Date.now() + 5000; cut.length && Date.now() < end; cut = await beyondTheEdge(page)) {
+    await page.waitForTimeout(200);
+  }
+  await page.setViewportSize(size);
+  await page.waitForTimeout(200);
+  return cut;
+}
+
+function beyondTheEdge(page) {
+  return page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="stMarkdownContainer"] table, .katex-display')]
       .filter((e) => {
         const box = e.getBoundingClientRect();
@@ -459,9 +500,6 @@ async function cutOnAPhone(page) {
       })
       .map((e) => e.textContent.slice(0, 40)),
   );
-  await page.setViewportSize(size);
-  await page.waitForTimeout(200);
-  return cut;
 }
 
 // ------------------------------------------------------------------ the sixth tab uses the backtest lab
@@ -508,7 +546,7 @@ async function runABacktest(page) {
   const answer = page.getByText("give the run that the study saved, week by week");
   await answer.waitFor({ timeout: 180000 }).catch(() => {});
   await quiet(page);
-  const drawn = await chartsOf(page);
+  const drawn = await chartsOf(page, (n) => n === 1);
   const narrow = await cutOnAPhone(page);
   check(
     "a backtest in the browser gives the run of the study",

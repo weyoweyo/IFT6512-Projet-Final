@@ -505,7 +505,6 @@ separate environment and takes longer. With plain `pip` (Python 3.12), in a new 
    would use such a model.
 2. *Results*, eight pages: Scoreboard, Performance, Costs and trading, Risk and limits, Books and attribution,
    Stochastic programming, Algorithms, Reliability.
-
 3. *Lab*. The decision lab solves one week of 2013 to 2019 with the study's own models and the visitor's settings (24
    weeks are stored with the app; with the prepared data on the machine, all 365 can be chosen). It shows the books, the
    use of the limits, the trades, the loss in every scenario and the value of information. Saved variants compares the
@@ -517,7 +516,9 @@ separate environment and takes longer. With plain `pip` (Python 3.12), in a new 
 
 **On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
 Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is
-switched on in the settings of the repository (Settings, Pages, Source: "GitHub Actions").
+switched on in the settings of the repository (Settings, Pages, Source: "GitHub Actions"); its address is then
+`https://weyoweyo.github.io/IFT6512-Projet-Final/`. The first visit downloads Python and the packages, and takes about
+20 seconds on a laptop with a fast connection; later visits take about 10.
 
 **Change it.** The saved results of the app are written again with `uv run python app/tools/build_bundle.py` (needs
 `results/` and the data of Section 4), and the web site with `uv run python app/tools/build_site.py`, which writes
@@ -525,4 +526,5 @@ switched on in the settings of the repository (Settings, Pages, Source: "GitHub 
 `CODE_STRUCTURE.md` (Section 12) explains the code.
 
 **Check it:** `bash app/tools/check.sh` (needs Node.js and Chrome for the test in the browser; `--quick` leaves
-that test out).
+that test out). `node app/tools/e2e.mjs --browser firefox` (or `webkit`, the engine of Safari) repeats the test in the
+other browsers; the head of that file says how to install them.
