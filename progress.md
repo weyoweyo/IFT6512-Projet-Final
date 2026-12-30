@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-30, evening (demo app: milestones M0 to M9 done and public; M10, the Chinese version, is built, tested and committed at the author's request, its publication by GitHub still to be checked; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-30, evening (demo app: milestones M0 to M10 done and public, M10 being the Chinese version; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -43,8 +43,8 @@ Last updated: 2026-12-30, evening (demo app: milestones M0 to M9 done and public
 7. **Demo app.** The specs `docs/specs/18` to `21` were signed off on 2026-12-29 (A3: strict data policy, no
    downloaded market history on the site; A2: `https://weyoweyo.github.io/IFT6512-Projet-Final/`). The plan
    `docs/plan-app.md` (with `docs/architecture-app.md`) was signed off the same day.
-   (a) Done (2026-12-30): the author switched Pages on; the site is public. The author asked for the
-   Chinese version (M10) to be committed and pushed on 2026-12-30; they have not said whether they read all of it. (b) Done at M8 (2026-12-30): the author chose
+   (a) Done (2026-12-30): the author switched Pages on; the site is public. The Chinese version (M10) is
+   public too, at the author's request; they have not said whether they read all of it, and corrections are welcome. (b) Done at M8 (2026-12-30): the author chose
    to rewrite the past commits (P37) and to repair every finding. (c) GitHub still answers with the old commits
    to someone who knows their numbers, until its support team clears them; the old runs of the Actions tab show
    these numbers and can be deleted there.
@@ -137,9 +137,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       (2026-12-30; list in §5)
 - [x] M9 Release: the site tested in the engines of Chrome, Firefox and Safari, the checks run in a fresh copy of the
       repository, the documents brought up to date (2026-12-30; list in §5)
-- [ ] M10 A Chinese version and a switch between the languages, asked for by the author on 2026-12-30: built and tested
-      (list in §5); committed and pushed at the author's request; the first run on GitHub failed (P46);
-      still open: a run that passes and the test of the public address. Memo: `docs/specs/22-app-language.md`
+- [x] M10 A Chinese version and a switch between the languages, asked for by the author on 2026-12-30: tested, published,
+      the public address passes 78 of 78 checks in the three browsers (list in §5). Memo: `docs/specs/22-app-language.md`
 
 ## 4. Implementation decisions (first version, 2026-12-28)
 
@@ -853,6 +852,10 @@ written with claude-fable-5-2).
   on the laptop) and gave the books of the study. The same check failed in the same way on the four slow cores of
   the laptop, where only this second message was late. Repaired in the test, not in the app (P46). The repaired test passes 78 of
   78 in Chrome, Firefox and WebKit on the laptop.
+- **The second run on GitHub (commit `39a3cad`) passed and published the site**: 10 min 38 s for the tests of the app, 5 min 50 s for
+  the browser test. The public address serves this commit and passes 78 of 78 checks in Chrome, Firefox and WebKit; the
+  first page opens after 20.7, 22.9 and 20.1 s.
+- **The plan** `docs/plan-app.md` has a section M10, written after the work was built.
 
 ## 6. Verification record
 
@@ -913,7 +916,7 @@ written with claude-fable-5-2).
 | Demo app M9: a fresh copy | `bash app/tools/check.sh` in a new clone without the data | Passes; 75 tests of the app and 24 of the study are skipped (§5) |
 | Demo app M7: a backtest in a browser | `node app/tools/e2e.mjs` on the built site, with the prepared data given as a visitor would | 66 checks pass in all |
 | Demo app: the public address | `node app/tools/e2e.mjs --base https://weyoweyo.github.io/IFT6512-Projet-Final/` in Chrome, Firefox and WebKit, commit `6d778f0` | 66 checks pass in each |
-| Demo app M10: the two languages | `test_app_language.py`, `test_app_language_views.py`, `test_app_language_same.py`; English views saved before and after; `node app/tools/e2e.mjs` in the three browsers | 3,866 tests; English unchanged in 178 of 181 views, the three others explained (§5); 78 checks pass in each browser |
+| Demo app M10: the two languages | `test_app_language.py`, `test_app_language_views.py`, `test_app_language_same.py`; English views saved before and after; `node app/tools/e2e.mjs` in the three browsers | 3,866 tests; English unchanged in 178 of 181 views, the three others explained (§5); 78 checks pass in each browser, on the laptop and at the public address (commit `39a3cad`) |
 
 ## 7. AI-use log (source for the declaration)
 
