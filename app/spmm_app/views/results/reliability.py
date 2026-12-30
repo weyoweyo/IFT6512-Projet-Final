@@ -161,7 +161,8 @@ def _search(c: parts.Choice) -> None:
         "Whoever tries many settings and keeps the highest result will see a good one even without any "
         f"skill. For {f['trials']} trials that differ as much as those of this study, the highest would be "
         f"expected to show a Sharpe ratio of {f['by_luck']:.2f}. The highest validation ratio "
-        f"of the seven methods is {f['best']:.2f}, below it. The spread between trials is measured on the "
+        f"of the seven methods is {f['best']:.2f}, {'below' if f['best'] < f['by_luck'] else 'above'} it. "
+        f"The spread between trials is measured on the "
         f"{f['settings_with_a_book']} settings that hold a book."
     )
 

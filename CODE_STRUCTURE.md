@@ -8,6 +8,7 @@ This file is for someone who reads the code beside the report. It answers four q
 4. What does each experiment do, and where is it in the report? (Section 6)
 
 Sections 7 to 11 describe the result files, the scripts, the conventions, the tests and how to extend the code.
+Section 12 describes the demo app in `app/`, which is not part of the graded report.
 `README.md` explains how to install and run the project. Section, table, figure and equation numbers are those of the
 final report (`reports/main.tex`).
 
@@ -649,3 +650,68 @@ value was computed by hand or by a separate script. The tests use a temporary fo
 
 Any change in `src/` or `config.yaml` changes the code version. The saved test run then no longer matches the code, and
 the test cannot be started again without a new freeze.
+
+---
+
+## 12. The demo app
+
+`app/` holds a Streamlit application that explains the study, shows its saved results and lets a visitor run its
+models. `README.md` (Section 13) says how to start it. It uses the package `spmm` as it is: it changes no file of
+`src/`, `results/` or `data/`, and it cannot open the test period.
+
+The same files run in two places. On a laptop, Streamlit is a small server. On the web, GitHub Pages only hands out
+files, so Python, Streamlit and the solvers run inside the browser of the visitor (stlite). This is why the app has no
+thread, no waiting call, no network call and writes no file.
+
+### 12.1 The layers of the app
+
+```
+views (pages) ─► services (tables, statistics, jobs) ─► ports (questions and value objects)
+     │                                                        ▲               ▲
+     ▼                                                        │               │
+charts (figures)                                 bundle (saved results)   engine (package spmm)
+```
+
+An arrow means "imports". A page never opens a file and never imports `spmm`: it asks a *port*, and `wiring.py`, the only
+module that knows both sides, gives it the *adapter* that answers. A test checks these rules on every file.
+
+| Folder or file of `app/spmm_app/` | What it holds |
+|---|---|
+| `ports.py` | The questions that a page can ask (`Results`, `Decisions`, `Backtests`), and the requests of the lab. A request checks itself: a cost multiplier of zero or a date after 2019 cannot be written down |
+| `bundle.py` | Adapter 1: reads the saved results in `app/bundle/` and checks the hash of each file |
+| `engine/` | Adapter 2, the only door to `spmm`: `stored.py` (24 weeks that can be solved without the market data), `history.py` (the study's engine, where the prepared data are), `weekly.py` (the backtest of `backtest.py`, one week per call), `judge.py` (a book in every scenario, VSS and EVPI), `health.py` (are the code and the solvers those of the study?) |
+| `services/` | No drawing here. `results`, `books`, `experiments`, `reliability`, `variants`: tables of the results pages. `cards`, `quoted`, `lessons`: numbers of the texts and of the teaching figures. `decisions`, `lab`: the decision lab. `job`, `bench`, `session`, `backtests`: the backtest lab (steps, session, ledger, comparison). `statistics`: intervals and corrections |
+| `charts/` | Every figure (Altair), with one colour per method |
+| `content/` | Fixed texts: the seven method cards, the formulas, the texts of the lab |
+| `views/` | One module per page: `study/` (12 pages, and `about.py`), `results/` (8), `lab/` (3). `pages.py` is the menu |
+
+### 12.2 Where to look first
+
+| To see | Read |
+|---|---|
+| how a method is explained | `content/cards/`, one object per method with the same twelve parts; the page is `views/study/methods.py` |
+| how a page of results is made | `views/results/scoreboard.py`, then `services/results.py` |
+| what happens when *Solve* is pressed | `views/lab/decision.py`, `services/lab.py`, `engine/__init__.py` (`decide`), then `make(method).solve(week)` in the study |
+| what happens when *Run* is pressed | `views/lab/backtest.py`, `services/bench.py`, `services/job.py`, `engine/weekly.py`, then `run` of the study's `backtest.py`, one week at a time |
+
+### 12.3 The saved results of the app
+
+`app/bundle/` is a copy of the study's results in small files, written by `app/tools/build_bundle.py` and never by hand.
+The script compares what it writes with the tables of the report and stops if a number differs. No price, return or volume
+history is in it, because Yahoo's terms do not allow publishing them; the script also tries to work returns back from the
+published books, and stops if it can. `app/bundle/lab/` holds the inputs of the 24 weekly decisions of the lab.
+
+### 12.4 Tools and tests
+
+| Command | What it does |
+|---|---|
+| `bash app/tools/check.sh` | Every check: style, tests of the app, tests of the study, the frozen code version, the site, the test in a browser |
+| `uv run python app/tools/build_bundle.py` | Writes `app/bundle/` again and prints what changed (needs `results/` and `data/`) |
+| `uv run python app/tools/build_site.py` | Writes the web site into `dist/` |
+| `python3 app/tools/serve_site.py` | Serves `dist/` on the machine in the way GitHub Pages does |
+| `node app/tools/e2e.mjs` | Walks through the site in a real browser: 24 pages, a solve, a backtest, a download |
+
+The tests are in `app/tests/`. They compare the app with the study: formulas and quoted numbers with
+`reports/main.tex`, saved books solved again from the 24 stored weeks, backtests of the lab with the saved runs. Tests
+that need the market data are marked `data` and are skipped where the data are missing, as on GitHub.
+`.github/workflows/app.yml` runs the others at each push, builds the site and publishes it.

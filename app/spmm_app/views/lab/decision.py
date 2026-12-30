@@ -62,7 +62,8 @@ def render() -> None:
     for method, why in failed.items():
         st.error(f"{method}: {why}")
     if solved:
-        _show(results, choice, solved)
+        with show.about(controls.about(f"week of {choice.date}", choice.changes, choice.nav)):
+            _show(results, choice, solved)
     if missing:
         _solve(results, choice, missing, waits)
 
@@ -229,7 +230,8 @@ def _show(results: Results, choice: lab.Choice, solved: dict[str, lab.Solved]) -
 
 
 def _check(choice: lab.Choice, solved: dict[str, lab.Solved]) -> None:
-    """With the settings of the study, the books must be those of the study."""
+    """With the settings of the study, the books must be those of the study. Only CC may differ, and
+    only when its book is as good: its search stops within a small distance of the optimum."""
     known = {m: s for m, s in solved.items() if s.study is not None}
     if not choice.as_in_the_study or not known:
         return
@@ -241,7 +243,7 @@ def _check(choice: lab.Choice, solved: dict[str, lab.Solved]) -> None:
             + (f"no position differs by more than {top:.0e} of NAV." if top else "no position differs."),
             icon=":material/check:",
         )
-    elif other == ["CC"]:
+    elif other == ["CC"] and lab.as_good(solved["CC"]):
         st.info(
             "The book of CC differs a little from the saved one. Its search stops at any book within "
             "0.01 bp of the smallest cost, and another processor can stop at a neighbour."
@@ -422,7 +424,14 @@ def _information(results: Results, choice: lab.Choice, solved: dict[str, lab.Sol
         state[key] = "asked"
     if state[key] == "asked":
         frame.announce(f"{key}_shown", f"Solving one linear program for each of {choice.n} scenarios…")
-        state[key] = controls.engine().information(request)
+        try:
+            state[key] = controls.engine().information(request)
+        except PortError as exc:
+            for name in (key, f"{key}_shown"):
+                state.pop(name, None)  # or every later run of the page would fail in the same way
+            st.error(f"The value of information cannot be computed: {exc}.")
+            st.button("Try again", on_click=state.update, args=({key: "asked"},))
+            return
     _worth_knowing(state[key])
 
 

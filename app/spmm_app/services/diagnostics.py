@@ -43,11 +43,10 @@ def bundle_rows(manifest: Manifest, faults: list[str], frozen: Frozen) -> list[R
     size = sum(f.bytes for f in manifest.files.values()) / 1e6
     text = f"{len(manifest.files)} files, {size:.1f} MB, manifest {manifest.hash}: "
     text += "; ".join(faults) if faults else "every file has its hash and can be read"
-    same = manifest.code_version == frozen.code_version
     source = f"research code {manifest.code_version}, settings {manifest.settings_hash}"
     return [
         Row("Results bundle", text, FAIL if faults else OK),
-        Row("Results produced by", source, OK if same else FAIL),
+        Row("Results produced by", source, OK if manifest.comes_from(frozen) else FAIL),
     ]
 
 

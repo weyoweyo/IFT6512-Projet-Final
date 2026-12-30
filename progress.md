@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-30, night (demo app: milestones M0, the deployment path, M1, the results bundle, M2 and M3, the eight results pages, M4, the engine and its 24 stored weeks, M5, the thirteen pages that explain the study, M6, the decision lab and the saved variants, and M7, the backtest lab; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-30, morning (demo app: milestones M0 to M8 done, that is the three sections and their review; M9, the release, is under way; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-30, night (demo app: milestones M0, the deployment path, M
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M8, the review (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); what remains is M9, the release (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
 
 ## 2. Waiting on the author
 
@@ -45,8 +45,10 @@ Last updated: 2026-12-30, night (demo app: milestones M0, the deployment path, M
    `docs/plan-app.md` (with `docs/architecture-app.md`) was signed off the same day. **Waiting on the author:**
    (a) now that M0 is pushed, one action: repository settings → Pages → Build and deployment → Source: "GitHub
    Actions". Until then the workflow tests and builds the site and says in a notice that it was not published; after
-   it, the next push (or "Run workflow" in the Actions tab) publishes. (b) At M8, the decisions on the findings of
-   the review.
+   it, the next push (or "Run workflow" in the Actions tab) publishes. (b) Done at M8 (2026-12-30): the author chose
+   to rewrite the past commits (P37) and to repair every finding. (c) GitHub still answers with the old commits
+   to someone who knows their numbers, until its support team clears them; the old runs of the Actions tab show
+   these numbers and can be deleted there.
 
 ## 3. Checklist
 
@@ -130,7 +132,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       (2026-12-29; acceptance list in §5)
 - [x] M7 Backtest lab: any months of 2013 to 2019, any method, the visitor's settings beside those of the study; on a machine
       with the data, or in the browser with the visitor's own file (2026-12-30; acceptance list in §5)
-- [ ] M8 Adversarial review with the seeded-flaw drill
+- [x] M8 Adversarial review: four planted faults caught, one blocking finding and ten others repaired
+      (2026-12-30; list in §5)
 - [ ] M9 Records and release: `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file
 
 ## 4. Implementation decisions (first version, 2026-12-28)
@@ -223,6 +226,10 @@ differs from them. The author can revert each one.
 | P35 | The deflated Sharpe ratio counts the 47 trials of the study plus the distinct settings of the session. Another window is another setting; the same run again is not; a reference is never counted | Choosing the weeks is choosing too |
 | P36 | In the browser CC uses Form B for both runs, and a job longer than 5 minutes is refused with its estimate. The estimate uses one measured time per method, not one factor for all | SP-MS is 1.5 times slower in the browser than on the laptop, SP 4 times: one factor refused jobs that were short |
 | P37 | The bundle holds the books as means over four weeks, in whole hundredths of the NAV, not week by week as memo 19 plans; the past commits were cleaned of the weekly file, with the author's agreement (2026-12-30) | Found at the review (M8): the strict data policy did not hold for the weekly books, and the figure of 0.08% in P11 came from a test that was too narrow. The build now tries to work market returns back from the books and stops if it can (`app/tools/market_history.py`): 0.0% with the new file |
+| P38 | A session of the backtest lab is one value (`services/bench.py`): plan, job, answer, ledger, finished runs. Every step gives a new one and the page stores it at once. One rule for the ledger: "end" with its score for a run that came to its end, "failed" or "cancelled" for the others | Kept apart, these parts could disagree: a second press of Run showed no answer, and a finished run lost its line when another one failed (review) |
+| P39 | In a window of n weeks the variance of the study's trials is scaled by 364/n. The page prints a second number for settings that have nothing in common (variance 1/n), and counts the windows that were looked at | Ratios spread more over a short window: over 2015–2016 the highest of 48 settings without skill reaches 0.98, or 1.61 if they are unrelated, not the 0.52 of the whole period |
+| P40 | "The smallest ratio that these data can tell from zero" is now given at a power of 80%, (1.645 + 0.842)·√(52/n): 0.94 for 364 weeks, 2.5 for one year | The former 0.62 is the threshold of the test itself: a true ratio of that size is missed half of the time |
+| P41 | On a laptop the server listens on `localhost` only, and its welcome message is off (`app/.streamlit/config.toml`); the site builder leaves these options out | By default Streamlit serves the page to the whole network and asks an outside service for the address of the machine; with a coding agent on the machine it also covers the title of the page with an offer to write files into the project |
 
 ## 5. Log
 
@@ -741,6 +748,40 @@ written with claude-fable-5-2).
   correction refused one of the page's own examples in a browser (P36).
 - **GitHub.** Run 52681133339 of the commit `3489c7c` (M6) passed.
 
+### 2026-12-30 (morning) — demo app, milestone M8: review
+
+- **The drill.** Four faults were planted in a copy with invented prices after 2019, so that the test years stayed closed.
+
+  | Planted fault | Tests that fail | Reviewers |
+  |---|---|---|
+  | Scenario draws of the store taken one week later | 20 | all three |
+  | Costs multiplied by zero in the weekly loop | 6 | all three |
+  | No ledger line after Cancel | 1 | all three |
+  | History open until June 2020 | 5 | all three |
+
+  It was not blind: the memo of the lab lists these faults and the reviewers had it. The tests did not depend on that.
+- **The review.** Three desks (statistics, buyside-quant, system-design), reading only; each finding was then checked
+  on the running app. No wrong number was found on the pages of saved results or in the two labs.
+- **Blocking, repaired first:** the weekly books did not respect the data policy (P37). New file, new check of the build,
+  past commits rewritten and pushed again with the author's agreement. The commit that the report names keeps its number.
+- **Ten findings, all repaired with a test:** the session of the backtest lab (P38, two findings); luck in a short window
+  (P39); the detectable ratio (P40); a visitor's file with a missing part is refused in words; a weekly return that differs from
+  the saved run by more than 0.2% is an error, and a week without a counterpart is never overlooked; CC is excused in the
+  decision lab only when its book costs the model the same within 0.01 bp; the practical page gives both periods, and
+  the rate at which CC's promise was broken (3.0% of the weeks in validation, 1.4% in the test, for a promise of 1%); what is weak in
+  the data is told on the pages Data, Limits and Scoreboard; one sentence on impact costs corrected; the frozen settings
+  are compared with those of the results before anything is solved.
+- **Notes, repaired too:** a download of the lab says that it is an exploration, with its week and settings; Student's
+  law for the means over 11 stress weeks (2.2 in place of 1.96); a fault in a slow check can be tried again; the shared
+  store of configurations is replaced, never changed; the "stress" week of 30 September 2015, with a VIX of 24.5, is named;
+  the site build tells of a change in any file it is made from (P41 for the server).
+- **Checks after the repairs:** 974 tests of the app, 116 tests of the study, code version unchanged, the whole browser test
+  in Chrome; five pages looked at in the app started with the command of `README.md`.
+- **Accepted, no change:** the 16 settings of the trees stay outside the 47 trials (told on the page Backtest and
+  settings; counted, luck would reach 0.55 in place of 0.52). The browser test on GitHub runs no backtest, because
+  the data are not there: it runs on the author's machine before each push.
+- **GitHub.** Runs 52689069285 (M7) and 52740499143 (`ab2e3ec`, after the past commits were rewritten) passed.
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -795,6 +836,7 @@ written with claude-fable-5-2).
 | Demo app M6: the lab in a browser | `node app/tools/e2e.mjs` on the built site: seven methods on two weeks, six views, an example, the four families of variants, the message before a slow solve | 60 checks pass, after two faults of the page were repaired (§5) |
 | Demo app M7: the weekly stepper against the study's loop | `test_app_weekly.py`: seven methods from two dates, step by step against one call; the whole period against the saved runs | Same numbers; 0.01 dollar on $100M at most |
 | Demo app M7: the page | `test_app_backtests.py`: job, ledger, plan, a saved variant found again through the page's code, a failing week, a cancelled run, the study's files before and after | All pass |
+| Demo app M8: the review | Four planted faults; ten findings checked on the running app, repaired, each with a test; reconstruction of market returns from the published books tried by the build | All faults caught; 974 tests; 0.0% of the returns found |
 | Demo app M7: a backtest in a browser | `node app/tools/e2e.mjs` on the built site, with the prepared data given as a visitor would | 66 checks pass in all |
 
 ## 7. AI-use log (source for the declaration)
@@ -823,6 +865,7 @@ written with claude-fable-5-2).
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M5: the thirteen pages that explain the study, the seven method cards, the teaching figures and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 752 tests of the app, 116 tests of the study, code version unchanged, 50 checks in headless Chrome; formulas, settings and numbers compared with the report by tests; screenshots looked at. **Not yet read by the author** |
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M6: the decision lab, the saved variants and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 852 tests of the app, 116 tests of the study, code version unchanged, 60 checks in headless Chrome; judged losses, VSS and EVPI compared with the saved experiments; screenshots looked at. **Not yet read by the author** |
 | 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M7: the backtest lab and its tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 937 tests of the app, 116 tests of the study, code version unchanged, 66 checks in headless Chrome; the stepper compared with one call of the study's loop and with the saved runs; screenshots looked at. **Not yet read by the author** |
+| 2026-12-30 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6, with three review agents (statistics, buyside-quant, system-design; same model) | Demo app, milestone M8: review with planted faults, the repairs and their tests; past commits of the app rewritten with the author's agreement; not part of the graded report | `app/`, `README.md` (§13), `CODE_STRUCTURE.md` (§12), `memory.md`, this file | Each finding checked on the running app before its repair; `bash app/tools/check.sh`: 974 tests of the app, 116 tests of the study, code version unchanged, the browser test in Chrome. **Not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.

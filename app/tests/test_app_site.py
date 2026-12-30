@@ -71,7 +71,7 @@ def test_the_page_starts_the_runtime_at_exact_versions(site) -> None:
     assert f'"url": "./{version["archive"]}"' in html
     assert '"entrypoint": "app/streamlit_app.py"' in html
     assert '"browser.gatherUsageStats": false' in html  # no usage statistics are sent
-    assert "{{" not in html
+    assert "{{" not in html and '"server.' not in html  # no option of a server
     # every outside address is the pinned CDN or the link to the repository, and none floats
     outside = set(re.findall(r"https?://[^\s\"'<>)]+", html)) - {
         "http://www.w3.org/2000/svg"
@@ -164,6 +164,36 @@ def test_a_changed_research_file_stops_the_build(tmp_path: Path) -> None:
     with pytest.raises(build_site.BuildError, match="the study froze"):
         build_site.build(tmp_path / "changed", repo=repo)
     assert not (tmp_path / "changed").exists()
+
+
+def test_a_change_of_any_source_of_the_site_is_told(tmp_path: Path) -> None:
+    def git(*args: str) -> None:
+        name = ("-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false")
+        subprocess.run(["git", *name, *args], cwd=repo, check=True, capture_output=True)
+
+    repo = copy_of_the_shipped_tree(tmp_path / "repo")
+    if not (tmp_path / ".git").exists():
+        assert build_site.git_state(repo)["dirty"] is None  # not a checkout: nobody can say
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "all")
+    assert build_site.git_state(repo)["dirty"] is False
+    for changed in ("app/site/index.html", "app/.streamlit/config.toml", "app/streamlit_app.py"):
+        file = repo / changed
+        before = file.read_bytes()
+        file.write_bytes(before + b"\n")
+        assert build_site.git_state(repo)["dirty"] is True, changed
+        file.write_bytes(before)
+    assert build_site.git_state(repo)["dirty"] is False
+
+
+def test_the_local_server_is_for_this_machine_only() -> None:
+    import tomllib
+
+    options = tomllib.loads((REPO / "app" / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    assert options["server"]["address"] == "localhost"
+    assert options["logger"]["hideWelcomeMessage"]  # no offer of Streamlit to write into the project
+    assert {name.split(".")[0] for name in build_site.streamlit_options()} == {"browser", "client", "theme"}
 
 
 def test_a_changed_wheel_stops_the_build(tmp_path: Path) -> None:

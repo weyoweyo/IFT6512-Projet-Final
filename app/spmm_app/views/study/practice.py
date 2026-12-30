@@ -102,19 +102,20 @@ STEPS = (
     ),
 )
 READ = """
-Four statements to make before any money is at stake. Each number is computed from the saved results.
+Four statements to make before any money is at stake. Each number comes from the saved results or the report.
 
 1. **No method is shown to earn more than cash.** «ratios_above» of the «ratios» Sharpe ratios is shown to be
-   above zero at the 95% level. With seven years of weeks, the error of such a ratio is about «se_t», so only
-   a true ratio near «detect_t» could be told from luck.
+   above zero at the 95% level. With seven years of weeks, the error of such a ratio is about «se_v»: a true
+   ratio must be near «detect_v» to be told from zero in four cases out of five.
 2. **The bottleneck is the forecast.** Every method treats it as known. The gain that it promises for a week
    is «gain_low» to «gain_high» of the weekly volatility of the book, while costs take «cost_low» to
    «cost_high» of the NAV per year. A better forecast, or fewer trades, would change more than a better
    optimizer.
 3. **What holds in both periods.** SP behaves like B2, the model of the average week. The methods that look at
-   the risk of next week start at most «above_calm» of the test weeks above a limit, against «above_rough_low»
-   to «above_rough_high» for the others. Fewer forced sales are a real gain in control, although they save at
-   most «forced_saving» bp per year here, because these markets are very liquid.
+   the risk of next week (B3, CC, SP-CVaR, SP-MS) start fewer weeks above a limit: at most «calm_v» of the
+   weeks in validation and «calm_t» in the test, against «rough_low_v» to «rough_high_v» and «rough_low_t» to
+   «rough_high_t» for the others. Fewer forced sales are a real gain in control, although they save at most
+   «forced_saving» bp per year here, because these markets are very liquid.
 4. **What does not hold.** "CC is ahead" rests on two years, 2020 and 2025. In validation B3 was ahead of it.
    The p-value of its difference with B3 in the test is «p_cc_b3»; after the correction for «pairs_of_methods»
    pairs of methods, the smallest p-value of all is «p_smallest».
@@ -130,7 +131,8 @@ CHOICE = (
         "Limits that must hold with a stated probability",
         "CC",
         "The language of a risk committee: *at most 1 week in 100*. Check the promise against what really "
-        "happened.",
+        "happened: here a limit broke in «cc_broke_v» of the weeks in validation and in «cc_broke_t» of "
+        "those of the test.",
     ),
     (
         "Selling is expensive: credit, small companies, property, private assets",
@@ -159,7 +161,8 @@ BEFORE = """
 
 - Run it again with costs two and three times as high, and with the real spreads and margins of a broker.
 - Add stress weeks: 2008, 2011, and invented ones. Validation holds only a few.
-- Try a larger fund: the trade caps shrink its book, and impact costs grow with the square root of the trade.
+- Try a larger fund: the trade caps shrink its book, and each dollar pays more impact: it grows with
+  the square root of the trade.
 - Trade on paper for some months. Compare each cost with the cost model, not the return with the backtest:
   costs can be measured in weeks, a return needs years.
 - Start with a small part of the capital and a loss agreed in advance, then increase in steps.
@@ -210,7 +213,7 @@ def render() -> None:
     page.say(READ)
 
     st.subheader("Which kind of model for which problem?")
-    parts.boxes([(f"*{a}*", f"**{b}**", c) for a, b, c in CHOICE], (5, 3, 7))
+    parts.boxes([(f"*{a}*", f"**{b}**", page.written(c)) for a, b, c in CHOICE], (5, 3, 7))
     page.say(CHOICE_SOURCE)
 
     st.subheader("From a backtest to real trades")

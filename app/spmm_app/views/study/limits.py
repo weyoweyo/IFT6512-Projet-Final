@@ -73,6 +73,11 @@ OTHER = """
 **Other costs.** Short ETF positions pay 0.5% per year. Futures are moved to the next contract four times a
 year, which costs a spread and two fees. Costs are never switched off in this study, and the lab does not
 allow it either.
+
+**Simpler than in a real fund.** The fund earns the bill rate on all its cash, also on margins and on what
+short sales bring in; a broker keeps a part. Every short ETF pays the same 0.5%, although some are dear to
+borrow, or cannot be borrowed. Every order is filled in full at one closing price. Each of these can flatter
+the results.
 """
 
 

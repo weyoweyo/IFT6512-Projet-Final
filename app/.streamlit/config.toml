@@ -5,6 +5,16 @@
 [browser]
 gatherUsageStats = false
 
+# On a laptop the page is for this laptop only: no other machine of the network can open it, and Streamlit
+# does not ask an outside service for the address of the machine. To serve others: --server.address 0.0.0.0
+[server]
+address = "localhost"
+
+# With this, Streamlit does not cover the title of a page with its offer to install files for coding agents into
+# the project. The terminal still shows the address; README.md §13 gives it too.
+[logger]
+hideWelcomeMessage = true
+
 [client]
 toolbarMode = "viewer"
 

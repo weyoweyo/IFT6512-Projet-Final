@@ -51,9 +51,27 @@ def test_the_interval_covers_the_truth_about_95_times_in_100() -> None:
     assert 0.92 <= hits / 1000 <= 0.97
 
 
-@pytest.mark.parametrize(("n", "expected"), [(52, 1.645), (364, 0.62), (26, 2.33)])
-def test_smallest_detectable_ratio(n: int, expected: float) -> None:
-    assert stat.smallest_detectable_sharpe(n) == pytest.approx(expected, abs=5e-3)
+@pytest.mark.parametrize(("n", "half", "most"), [(52, 1.645, 2.49), (364, 0.62, 0.94), (26, 2.33, 3.52)])
+def test_smallest_detectable_ratio(n: int, half: float, most: float) -> None:
+    assert stat.smallest_detectable_sharpe(n, 0.5) == pytest.approx(half, abs=5e-3)  # the threshold itself
+    assert stat.smallest_detectable_sharpe(n) == pytest.approx(most, abs=5e-3)
+
+
+def test_the_detectable_ratio_is_seen_four_times_out_of_five() -> None:
+    rng, true = np.random.default_rng(11), stat.smallest_detectable_sharpe(364)
+    e = rng.normal(true / math.sqrt(52), 1.0, (4000, 364))
+    t = math.sqrt(364) * e.mean(axis=1) / e.std(axis=1, ddof=1)
+    assert (t > sps.norm.ppf(0.95)).mean() == pytest.approx(0.8, abs=0.02)
+
+
+@pytest.mark.parametrize("n", [6, 7, 11, 30, 62, 294, 100_000])
+def test_the_t_point_is_that_of_student(n: int) -> None:
+    assert stat.t95(n) == pytest.approx(sps.t.ppf(0.975, n - 1), abs=2e-3)
+
+
+def test_too_few_weeks_give_no_interval() -> None:
+    with pytest.raises(ValueError, match="six weeks"):
+        stat.t95(5)
 
 
 @pytest.mark.parametrize("trials", [2, 47, 500])

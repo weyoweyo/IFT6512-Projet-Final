@@ -92,7 +92,7 @@ class Weekly:
         return metrics.deflated_sharpe(excess, trials, weekly_variance)
 
     def _engine(self, request) -> tuple[Engine, int]:
-        engine, first = self._history.engine(request, request.nav or self._history.fund_nav)
+        engine, first = self._history.engine(request)
         if first + request.weeks - 1 > self._history.last:
             raise PortError(f"{request.weeks} weeks from {request.date} go beyond the validation years")
         return engine, first

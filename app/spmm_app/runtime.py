@@ -73,7 +73,7 @@ def build(root: Path = paths.ROOT, info: Path = paths.BUILD_INFO) -> Build:
     """The site archive carries its commit; in a checkout the commit is read from ``.git``."""
     if info.is_file():
         data = json.loads(info.read_text(encoding="utf-8"))
-        return Build(data.get("commit"), bool(data.get("dirty")), "site build")
+        return Build(data.get("commit"), data.get("dirty"), "site build")
     commit = _git_head(root)
     return Build(commit, None, "git checkout" if commit else "unknown")
 

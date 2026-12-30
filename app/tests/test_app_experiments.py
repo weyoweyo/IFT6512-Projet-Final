@@ -177,7 +177,7 @@ def test_the_algorithms_say_what_the_report_says() -> None:
         "PH never stops at a wrong point",
         "the six wrong stops remain",
     )
-    assert f["sddp_seconds"] < 3
+    assert RESULTS.table("exp_algorithms").query("method == 'SDDP'").time.max() < 3
     assert f["no_cvar_adaptive"][:2] == (12, 10) and 0.005 < f["no_cvar_adaptive"][2] <= 0.006
     assert f["no_cvar_wrong"] == 0 and f["ph_wrong"] == f["published_wrong"] == 6
     assert f["wrong_trees"] == ["2013-01-02", "2015-08-26"]

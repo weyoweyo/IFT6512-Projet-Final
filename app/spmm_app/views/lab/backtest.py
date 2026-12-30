@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import pandas as pd
@@ -14,7 +15,8 @@ from ...content import backtest_lab as said
 from ...content import lab as shared
 from ...content.methods import METHODS
 from ...ports import Backtests, PortError, Results
-from ...services import backtests, lab, session
+from ...services import backtests, lab
+from ...services import bench as benches
 from ...services import job as jobs
 from ...services import statistics as stat
 from ...services.replay import SAME
@@ -22,10 +24,8 @@ from ...services.words import number, percent
 from .. import frame, links, show
 from . import controls
 
-PLAN, JOB, OUTCOMES, LEDGER, KNOWN, GO = (
-    f"backtest_{name}" for name in ("plan", "job", "outcomes", "ledger", "known", "go")
-)
-KEPT = 12  # finished runs that stay in the session, so that a reference is run once
+BENCH, GO = "backtest_bench", "backtest_go"
+EXPLAINED = 0.002  # of a weekly return: a larger gap with the saved run is no matter of rounding
 RETURN_AND_RISK = {
     "method": (None, "Method", ""),
     "settings": (None, "Settings", "Yours, or those of the study on the same weeks"),
@@ -78,15 +78,33 @@ def render() -> None:
         return
     _examples()
     _form(results, loop)
-    job = st.session_state.get(JOB)
-    if job is None:
+    bench = _bench()
+    if bench.job is None:
         st.info("Press **Run**, or one of the examples above.")
     else:
         st.divider()
-        _show(results, st.session_state[PLAN], job)
-    _ledger()
-    if job is not None and job.status == jobs.RUNNING:
-        frame.after_the_paint(lambda: _work(loop))
+        plan = bench.plan
+        what = f"{plan.weeks} weeks from {plan.date}"
+        with show.about(controls.about(what, plan.changes, plan.nav)):
+            _show(results, bench)
+    with show.about("backtests of one session of the lab, in-sample, not results of the study"):
+        _ledger(bench)
+    if bench.running:
+        frame.after_the_paint(lambda: _keep(benches.work(_bench(), _desk(loop))))
+
+
+def _bench() -> benches.Bench:
+    return st.session_state.get(BENCH) or benches.Bench()
+
+
+def _keep(bench: benches.Bench) -> None:
+    """The plan, the job, the answer and the ledger change together, in one step."""
+    st.session_state[BENCH] = bench
+
+
+def _desk(loop: Backtests) -> benches.Desk:
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
+    return benches.Desk(loop, wiring.results(), wiring.decisions().frozen().code_version, now)
 
 
 # ------------------------------------------------------------------------------ the market history
@@ -173,13 +191,7 @@ def _form(results: Results, loop: Backtests) -> None:
         st.warning("Choose at least one method.")
         return
     plan = backtests.plan(results, weeks, span, methods, controls.SIZES[size], values, in_browser)
-    _start(plan, in_browser)
-
-
-def _start(plan: backtests.Plan, in_browser: bool) -> None:
-    state = st.session_state
-    job = jobs.begin(plan.requests, state.get(KNOWN))
-    expected = jobs.remaining(job, in_browser)
+    expected = jobs.remaining(jobs.begin(plan.requests, _bench().known), in_browser)
     if in_browser and expected > jobs.LONGEST_IN_BROWSER:
         st.warning(
             f"This would take about {_time(expected)} in a browser, more than the "
@@ -187,72 +199,20 @@ def _start(plan: backtests.Plan, in_browser: bool) -> None:
             "the app on your machine."
         )
         return
-    before = state.get(JOB)
-    if before is not None and not before.over:
-        state[JOB] = jobs.cancel(before)
-        _write("cancelled", state[JOB].runs)
-    state[PLAN], state[JOB], state[OUTCOMES] = plan, job, None
-    new = [r for r in job.runs if not r.finished]
-    state[LEDGER] = session.started(state.get(LEDGER, session.Ledger()), new, plan.own, _code(), _now())
-
-
-def _code() -> str:
-    return wiring.decisions().frozen().code_version
-
-
-def _now() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
-
-
-def _write(event: str, runs, scores=None) -> None:
-    state = st.session_state
-    state[LEDGER] = session.ended(state[LEDGER], event, runs, _code(), _now(), scores or [None] * len(runs))
+    _keep(benches.start(_bench(), plan, _desk(loop)))
 
 
 # ------------------------------------------------------------------------------ the job
-def _work(loop: Backtests) -> None:
-    """A piece of the weeks; at the end, the measures and the last lines of the ledger."""
-    state = st.session_state
-    job = state[JOB] = jobs.advance(state[JOB], loop.step)
-    if job.status == jobs.FAILED:
-        _write("failed", [r for r in job.runs if not r.finished])
-    elif job.status == jobs.DONE:
-        _finish(loop, state[PLAN], job)
-
-
-def _finish(loop: Backtests, plan: backtests.Plan, job: jobs.Job) -> None:
-    state = st.session_state
-    known = state.setdefault(KNOWN, {})
-    new = [r for r in job.runs if r.request not in known]
-    known.update({r.request: r for r in job.runs})
-    while len(known) > KEPT:
-        del known[next(iter(known))]
-    measured = {r.request: loop.measured(r) for r in job.runs}
-    _write("end", new, [float(measured[r.request].measures["S"]) for r in new])
-    state[OUTCOMES] = [
-        backtests.outcome(
-            wiring.results(),
-            loop,
-            state[LEDGER],
-            measured[plan.reference(m)],
-            plan.request(m),
-            measured[plan.request(m)] if plan.request(m) in plan.own else None,
-        )
-        for m in plan.methods
-    ]
-
-
 def _pause() -> None:
-    st.session_state[JOB] = jobs.pause(st.session_state[JOB])
+    _keep(benches.pause(_bench()))
 
 
 def _resume() -> None:
-    st.session_state[JOB] = jobs.resume(st.session_state[JOB])
+    _keep(benches.resume(_bench()))
 
 
 def _cancel() -> None:
-    job = st.session_state[JOB] = jobs.cancel(st.session_state[JOB])
-    _write("cancelled", [r for r in job.runs if not r.finished])
+    _keep(benches.cancel(_bench(), _desk(controls.engine().backtests())))
 
 
 def _time(seconds: float) -> str:
@@ -262,7 +222,8 @@ def _time(seconds: float) -> str:
 
 
 # ------------------------------------------------------------------------------ what is shown
-def _show(results: Results, plan: backtests.Plan, job: jobs.Job) -> None:
+def _show(results: Results, bench: benches.Bench) -> None:
+    plan, job = bench.plan, bench.job
     first = pd.Timestamp(plan.date)
     size = controls.size_name(plan.nav) if plan.nav else "$100M"
     st.subheader(f"{plan.weeks} weeks from {first.day} {first:%B %Y}", anchor="answer")
@@ -272,9 +233,8 @@ def _show(results: Results, plan: backtests.Plan, job: jobs.Job) -> None:
     if plan.form_b and "CC" in plan.methods:
         st.caption(said.FORM_B)
     p = palette(show.dark())
-    outcomes = st.session_state.get(OUTCOMES)
-    if job.status == jobs.DONE and outcomes:
-        _answer(results, plan, outcomes, p)
+    if job.status == jobs.DONE:
+        _answer(results, plan, bench.outcomes, p)
         return
     _progress(job)
     mine = [job.run(plan.request(m)) for m in plan.methods]
@@ -309,16 +269,18 @@ def _progress(job: jobs.Job) -> None:
         st.button("Cancel", on_click=_cancel, icon=":material/stop:")
 
 
-def _answer(results: Results, plan: backtests.Plan, outcomes: list[backtests.Outcome], p: Palette) -> None:
+def _answer(
+    results: Results, plan: backtests.Plan, outcomes: Sequence[backtests.Outcome], p: Palette
+) -> None:
     weeks = backtests.complete_weeks(outcomes[0].study)
     _check(results, plan, outcomes)
     short = weeks <= backtests.ONE_YEAR
     if short:
         st.badge("Mechanics only", color="gray", icon=":material/build:")
         st.markdown(
-            f"{weeks} complete weeks cannot tell a Sharpe ratio below "
-            f"**{number(stat.smallest_detectable_sharpe(weeks), 1)}** from zero, so none is shown. A window "
-            "this short shows how a method trades, not how good it is."
+            f"In {weeks} complete weeks only a true Sharpe ratio near "
+            f"**{number(stat.smallest_detectable_sharpe(weeks), 1)}** is told from zero in four cases out of "
+            "five, so none is shown. A window this short shows how a method trades, not how good it is."
         )
     table = backtests.summary(outcomes)
     if table.sharpe.isna().all():
@@ -355,7 +317,7 @@ def _table(table: pd.DataFrame, columns: dict, key: str) -> None:
     show.table(table[list(kept)], key, formats, names)
 
 
-def _check(results: Results, plan: backtests.Plan, outcomes: list[backtests.Outcome]) -> None:
+def _check(results: Results, plan: backtests.Plan, outcomes: Sequence[backtests.Outcome]) -> None:
     """The settings of the study from the first week on must give the run that the study saved."""
     gaps = {
         o.method: backtests.gap_to_the_saved_run(results, plan.reference(o.method), o.study) for o in outcomes
@@ -370,12 +332,20 @@ def _check(results: Results, plan: backtests.Plan, outcomes: list[backtests.Outc
             "that the study saved, week by week.",
             icon=":material/check:",
         )
-    else:
+        return
+    largest = max(gaps[m] for m in apart)
+    told = (
+        f"With the settings of the study, {', '.join(apart)} give{'s' if len(apart) == 1 else ''} weekly "
+        "returns that differ from the saved run"
+    )
+    if largest <= EXPLAINED:
         st.warning(
-            f"With the settings of the study, {', '.join(apart)} give{'s' if len(apart) == 1 else ''} weekly "
-            f"returns that differ from the saved run by up to {percent(max(gaps[m] for m in apart), 3)}. "
-            "Prices downloaded on another day, or another processor for CC, can explain it."
+            f"{told} by up to {percent(largest, 3)}. Prices downloaded on another day, or another processor "
+            "for CC, can explain so little."
         )
+    else:
+        by = f" by up to {percent(largest, 1)}" if largest < 1 else ""
+        st.error(f"{told}{by}. That is no matter of rounding: do not trust the lab with these data.")
 
 
 def _compared(o: backtests.Outcome) -> str:
@@ -390,20 +360,21 @@ def _compared(o: backtests.Outcome) -> str:
             f"{number(o.p, 2)}"
         )
     if luck.excluded:
-        verdict = "That is more than luck alone would give"
+        verdict = "For settings so alike, that is more than luck alone would give"
     elif yours.sharpe > 0:
         verdict = "Luck is not excluded"
     else:
         verdict = "There is no gain over cash to explain"
     return (
         f"**{o.method}.** {first}. This is setting {luck.trial} of {luck.here} in this session, after "
-        f"{luck.study} backtests of the study: the highest of {luck.tried} settings without any skill would "
-        f"reach a ratio of about {number(luck.by_luck, 2)}. Deflated Sharpe ratio: "
-        f"{number(luck.deflated, 2)}. {verdict}."
+        f"{luck.study} backtests of the study: on a window of this length, the highest of {luck.tried} "
+        f"settings without any skill would reach a ratio of about {number(luck.by_luck, 2)} if they are as "
+        f"alike as those of the study, and {number(luck.if_unrelated, 2)} if they have nothing in common. "
+        f"Deflated Sharpe ratio: {number(luck.deflated, 2)}. {verdict}."
     )
 
 
-def _over_time(outcomes: list[backtests.Outcome], p: Palette) -> None:
+def _over_time(outcomes: Sequence[backtests.Outcome], p: Palette) -> None:
     st.markdown("##### Week by week")
     options = [o.method for o in outcomes]
     if st.session_state.get("of_run") not in options:
@@ -436,10 +407,11 @@ def _over_time(outcomes: list[backtests.Outcome], p: Palette) -> None:
     show.figure(fig, f"backtest_{what}", f"{look} of {code}", read)
 
 
-def _ledger() -> None:
-    ledger = st.session_state.get(LEDGER)
-    if ledger is None:
+def _ledger(bench: benches.Bench) -> None:
+    ledger = bench.ledger
+    if not ledger.lines:
         return
-    with st.expander(f"Ledger of this session (settings tried: {len(ledger.tried)})"):
+    counted = f"settings tried: {len(ledger.tried)}, windows looked at: {len(ledger.windows)}"
+    with st.expander(f"Ledger of this session ({counted})"):
         st.caption(said.LEDGER)
         show.table(ledger.table(), "session_ledger", {"score": ".6f"}, LEDGER_NAMES)

@@ -29,6 +29,7 @@ from .decisions import SMALL, tail
 from .words import number, percent
 
 BP = 1e4
+STOP = 0.01  # bp of NAV: the search of CC stops when no book can be cheaper by more than this
 SEEN = 5e-3  # smallest position that a table with two decimals can show
 # What every method depends on: the forecast (B1 only when it is judged), the fund, its limits and costs.
 FUND = ("theta", "sleeve_weights", "leverage", "trade_share", "cost_multiplier")
@@ -130,6 +131,18 @@ class Solved:
     def distance(self) -> float | None:
         """Sum of the differences of the positions with the book of the study, in multiples of NAV."""
         return None if self.study is None else float(np.abs(self.decision.book - self.study).sum())
+
+
+def as_good(s: Solved) -> bool:
+    """Whether the book of CC costs the model what the book of the study costs it, within the
+    distance at which its search stops: then both are answers of the same search."""
+    d = s.decision
+
+    def cost(book: np.ndarray) -> float:
+        fees = d.unit_cost @ np.abs(book - d.start) + d.short_fee @ np.maximum(-book, 0.0)
+        return BP * float(fees - d.forecast @ book)
+
+    return abs(cost(d.book) - cost(s.study)) <= 1.01 * STOP
 
 
 def study_book(saved: SavedDecision, start: str) -> np.ndarray:

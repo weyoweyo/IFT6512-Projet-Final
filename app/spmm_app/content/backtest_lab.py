@@ -51,14 +51,16 @@ FORM_B = (
     "for a few weeks."
 )
 HOW_TO_READ = (
-    "The p-value: how often two settings of equal skill would differ by at least so much. The deflated "
-    "Sharpe ratio is 1 minus the p-value of the ratio after counting every setting that was tried; below "
-    "0.95, luck is not excluded."
+    "The p-value: how often two settings of equal skill would differ by at least so much. It judges this "
+    "comparison alone: after 20 settings, one p-value below 0.05 is expected without any difference in "
+    "skill. The deflated Sharpe ratio is 1 minus the p-value of the ratio after counting every setting that "
+    "was tried; below 0.95, luck is not excluded."
 )
 LEDGER = (
     "Every backtest of this session: one line before its first week, one at its end. Runs that were "
-    "cancelled or failed keep theirs. The ledger lives in this session only; the project's own log is not "
-    "touched."
+    "cancelled or failed keep theirs. Choosing the weeks is choosing too: if you looked at several windows, "
+    "the one you like most owes something to luck, even with the settings of the study. The ledger lives in "
+    "this session only; the project's own log is not touched."
 )
 HYPOTHETICAL = (
     "Hypothetical results. Costs, margins and fees are assumed constants, and nobody traded these books."

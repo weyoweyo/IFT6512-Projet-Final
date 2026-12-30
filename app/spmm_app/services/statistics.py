@@ -92,9 +92,30 @@ def rule_of_thumb_se(n: int, sharpe: float = 0.0) -> float:
     return math.sqrt((WEEKS_PER_YEAR + sharpe**2 / 2) / (n - 1))
 
 
-def smallest_detectable_sharpe(n: int) -> float:
-    """The smallest true Sharpe ratio that n weeks could tell from zero at the one-sided 5% level."""
-    return 1.6448536269514722 * math.sqrt(WEEKS_PER_YEAR / n)
+def smallest_detectable_sharpe(n: int, power: float = 0.8) -> float:
+    """The true Sharpe ratio that n weeks tell from zero in a share ``power`` of the cases, one-sided at 5%.
+
+    A true ratio equal to the 5% threshold itself would be seen only half of the time.
+    """
+    q = NormalDist().inv_cdf
+    return (q(0.95) + q(power)) * math.sqrt(WEEKS_PER_YEAR / n)
+
+
+def t95(n: int) -> float:
+    """97.5% point of Student's law for the mean of n values: 2.2 for 11 weeks, 1.96 for very many.
+
+    The series of Cornish and Fisher around the normal point; exact to 0.001 from six values on.
+    """
+    if n < 6:
+        raise ValueError("an interval for a mean needs at least six weeks")
+    z, v = Z95, n - 1
+    terms = (
+        (z**3 + z) / 4,
+        (5 * z**5 + 16 * z**3 + 3 * z) / 96,
+        (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / 384,
+        (79 * z**9 + 776 * z**7 + 1482 * z**5 - 1920 * z**3 - 945 * z) / 92160,
+    )
+    return z + sum(term / v**k for k, term in enumerate(terms, 1))
 
 
 def corrected_p(p: float, comparisons: int) -> float:

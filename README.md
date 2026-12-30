@@ -492,9 +492,10 @@ nor a new run.
 uv run --with-requirements app/requirements.txt streamlit run app/streamlit_app.py
 ```
 
-The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the app. The first start installs the
-packages of `app/requirements.txt` in a separate environment and takes longer. With plain `pip` (Python 3.12), in a
-new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
+The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the app. Only this machine can open it
+(`--server.address 0.0.0.0` lets others in). The first start installs the packages of `app/requirements.txt` in a
+separate environment and takes longer. With plain `pip` (Python 3.12), in a new environment:
+`pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
 
 **What it holds:** three sections.
 
@@ -517,6 +518,11 @@ new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run
 **On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
 Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is
 switched on in the settings of the repository (Settings, Pages, Source: "GitHub Actions").
+
+**Change it.** The saved results of the app are written again with `uv run python app/tools/build_bundle.py` (needs
+`results/` and the data of Section 4), and the web site with `uv run python app/tools/build_site.py`, which writes
+`dist/`; `python3 app/tools/serve_site.py` shows that folder on your machine as GitHub Pages would.
+`CODE_STRUCTURE.md` (Section 12) explains the code.
 
 **Check it:** `bash app/tools/check.sh` (needs Node.js and Chrome for the test in the browser; `--quick` leaves
 that test out).

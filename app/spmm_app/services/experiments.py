@@ -431,7 +431,6 @@ def algorithm_facts(results: Results) -> dict:
     return {
         "trees": small.date.nunique(),
         "sddp_iterations": (int(sddp.iterations.min()), int(sddp.iterations.max())),
-        "sddp_seconds": float(d[d.method == "SDDP"].time.max()),
         "sddp_early_stop": (int(d.stat_stop_iter.min()), int(d.stat_stop_iter.max())),
         "ph_runs": len(ph(small)),
         "ph_converged": int((ph(small).status == "Converged").sum()),

@@ -4,7 +4,9 @@ how to read it, and with its numbers.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import pandas as pd
 import streamlit as st
@@ -15,6 +17,18 @@ from ..services import diagnostics
 
 BIND = "query-params"  # a control writes its value in the address, so a view can be sent as a link
 LONG = 40  # rows: a longer table scrolls inside its frame
+_ABOUT: ContextVar[str] = ContextVar("about", default="")
+
+
+@contextmanager
+def about(text: str) -> Iterator[None]:
+    """What the tables drawn inside are: written on the second line of their downloads. A result of the
+    lab would otherwise leave the page under the stamp of the study's settings."""
+    token = _ABOUT.set(text)
+    try:
+        yield
+    finally:
+        _ABOUT.reset(token)
 
 
 def dark() -> bool:
@@ -54,7 +68,7 @@ def table(
     stamp = diagnostics.stamp(wiring.results().manifest(), wiring.build_info())
     st.download_button(
         "Download as CSV",
-        f"# {stamp.text()}\n{data.to_csv(index=False)}",
+        "".join(f"# {line}\n" for line in (stamp.text(), _ABOUT.get()) if line) + data.to_csv(index=False),
         file_name=f"{key}_{stamp.manifest_hash}.csv",
         mime="text/csv",
         key=f"{key}_csv",

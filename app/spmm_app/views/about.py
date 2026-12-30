@@ -57,7 +57,10 @@ def render() -> None:
     _references()
 
     st.header("Diagnostics")
-    st.caption("Where the app runs, and whether the code loaded here is the code that produced the results.")
+    st.caption(
+        "Where the app runs, and whether the code loaded here is the code that produced the results. The "
+        "code version covers the research code and its configuration; the commit covers the app itself."
+    )
     versions, build = runtime.package_versions(), wiring.build_info()
     _table(diagnostics.runtime_rows(here, versions, build))
 
@@ -103,7 +106,14 @@ def _replay() -> list:
         state[REPLAY] = "asked"
     if state[REPLAY] == "asked":
         frame.announce("about_replay", SOLVING)
-        state[REPLAY] = list(replay(wiring.decisions()))
+        try:
+            state[REPLAY] = list(replay(wiring.decisions()))
+        except PortError as exc:
+            for name in (REPLAY, "about_replay"):
+                state.pop(name, None)  # or every later run of the page would fail in the same way
+            st.error(f"The decisions cannot be solved again: {exc}.")
+            st.button("Try again", on_click=state.update, args=({REPLAY: "asked"},))
+            return []
     _table(diagnostics.replay_rows(state[REPLAY]))
     if all(r.same for r in state[REPLAY]):
         st.success("The seven books found here are the books that the study saved.")

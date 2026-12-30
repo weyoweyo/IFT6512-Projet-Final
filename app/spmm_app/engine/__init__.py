@@ -168,6 +168,7 @@ class EngineAdapter:
             raise PortError("no model can be solved here: the research code or a solver is not as expected")
         if not self._has_history():
             raise PortError("a backtest needs the market history, which is not here")
+        self._one_study()
         if self._weekly is None:
             history = self._the_history()
             from .weekly import Weekly
@@ -180,7 +181,7 @@ class EngineAdapter:
         source = self._source()
         saved = self._decision_store().saved(request.date, request.method) if request.start == STUDY else None
         nav = request.nav or (saved.nav if saved else source.fund_nav)
-        engine, j = source.engine(request, nav)
+        engine, j = source.engine(request)
         x0, state = source.empty_book(), {}
         if saved is not None:
             x0 = saved.start.copy()
@@ -196,14 +197,22 @@ class EngineAdapter:
         """The study's engine when the data are here, the decision store otherwise."""
         if not self.capabilities().can_solve:
             raise PortError("no model can be solved here: the research code or a solver is not as expected")
+        self._one_study()
         return self._the_history() if self._has_history() else self._decision_store()
+
+    def _one_study(self) -> None:
+        """The saved results on the pages and the models of the lab come from the same freeze."""
+        if self._store is not None and not self._store.manifest().comes_from(self.frozen()):
+            raise PortError(
+                "the saved results were made with another code version or other settings than those in "
+                "results/selected.json"
+            )
 
     def _decision_store(self):
         if self._stored is None:
             if self._store is None:
                 raise PortError("no decision store was given to the engine")
-            if self._store.manifest().code_version != self.frozen().code_version:
-                raise PortError("the decision store was built with another version of the research code")
+            self._one_study()
             self._load()
             from .stored import DecisionStore
 
@@ -220,5 +229,15 @@ class EngineAdapter:
             self._load()
             from .history import History
 
-            self._history = History(dict(self.frozen().settings), LAST_DAY, self._panel)
+            try:
+                self._history = History(dict(self.frozen().settings), LAST_DAY, self._panel)
+            except PortError:
+                raise
+            except Exception as exc:
+                if self._panel is None:
+                    raise  # the study's own files: a fault to repair, not a file to refuse
+                raise PortError(
+                    "this file is not the prepared panel of the project: a part of it is missing or has "
+                    f"another form ({type(exc).__name__}: {exc})"
+                ) from exc
         return self._history

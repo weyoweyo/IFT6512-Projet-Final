@@ -6,8 +6,10 @@ import streamlit as st
 
 from ...charts import figures
 from ...content.methods import METHODS, NAMES, PERIOD_NAMES
+from ...services import quoted
 from ...services import results as saved
 from ...services import statistics as stat
+from .. import links
 from . import parts
 
 SHARPE_DOMAIN = (-1.6, 1.6)  # the same for the two periods, so that they can be compared by eye
@@ -54,6 +56,13 @@ def render() -> None:
     _board(board, RETURN_AND_RISK, f"return_and_risk_{c.period}")
     st.subheader("Trading and limits")
     _board(board, TRADING_AND_LIMITS, f"trading_and_limits_{c.period}")
+
+    st.caption(
+        "Costs are constants set by hand, and the instruments were chosen in 2026. Two changes of futures "
+        f"contracts were missed ({quoted.FROM_REPORT['missed_when'][0]}): false losses that cost B2, SP and "
+        f"CC {quoted.FROM_REPORT['missed_cost'][0]} of the NAV in validation, and do not change their order."
+    )
+    links.to("data", "What is weak in the data")
 
     st.subheader("How sure are the Sharpe ratios?")
     st.markdown(_verdict(c.results))
@@ -103,7 +112,8 @@ def _verdict(results) -> str:
     lines = [
         f"One history of seven years says little: the standard error of a Sharpe ratio is about "
         f"{stat.rule_of_thumb_se(weeks):.2f}, so a method needs a true ratio near "
-        f"{stat.smallest_detectable_sharpe(weeks):.1f} before these data could tell it from zero."
+        f"{stat.smallest_detectable_sharpe(weeks):.1f} before such data tell it from zero in four cases "
+        "out of five."
     ]
     if above:
         lines.append(f"{len(above)} of the {total} intervals lie above zero: {_list(above)}.")

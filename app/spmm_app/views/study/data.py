@@ -7,8 +7,9 @@ import streamlit as st
 
 from ...charts import lessons as figures
 from ...content.cards.card import Code
-from ...services import lessons
+from ...services import decisions, lessons, quoted
 from ...services import results as saved
+from ...services.words import number
 from .. import show
 from . import parts
 
@@ -36,6 +37,18 @@ publishing it.
 year. That jump is not a gain. The study replaces the return of the two affected days by one built from a
 similar instrument.
 """
+WEAK = """
+- **Chosen today.** The 30 instruments were chosen in 2026. Funds that were closed before are missing, which
+  can flatter every result.
+- **Two contract changes were missed** by the repair, on the 10- and 30-year Treasury futures («missed_when»).
+  They are false losses of «missed_day» in one day, and cost B2, SP and CC «missed_cost» of the NAV in
+  validation. The order of the methods by Sharpe ratio stays the same without them. In the test, one doubtful
+  price of the 2-year future («doubtful_when») may have cost «doubtful_cost».
+- **Constants set by hand.** Spreads, margins and fees are not quotes of the day. Some of them, such as the
+  margins of the futures, were written from memory and not all of them are checked against a source.
+- **Closes at different hours.** Funds and futures do not close at the same minute, but the study trades both
+  at their close.
+"""
 CALENDAR = (
     (
         "Monday to Wednesday",
@@ -61,6 +74,9 @@ PERIODS = """
 A *stress* week is one in which the VIX is «vix_stress» or more on the decision day. Validation has only
 «stress_v» of them in «weeks» weeks, the test «stress_t» in «weeks_t». The years used to choose the settings
 were unusually calm: keep it in mind when reading the results.
+
+The experiments and the lab use 24 weeks of the validation: 12 calm ones and the 12 with the highest VIX, all
+called *stress*. The twelfth, 30 September 2015, had a VIX of «vix_last», just below the line.
 """
 
 
@@ -68,7 +84,9 @@ def render() -> None:
     results = parts.wiring.results()
     facts = {p: saved.period_facts(results, p) for p in ("validation", "test")}
     more = {f"stress_{p[0]}": str(f["stress_decisions"]) for p, f in facts.items()}
-    page = parts.page("Data and universe", QUESTION, more)
+    stored = decisions.dates(results)
+    more["vix_last"] = number(float(stored[stored.kind == "stress"].vix.min()), 1)
+    page = parts.page("Data and universe", QUESTION, more | quoted.weak_data())
 
     st.subheader("Thirty instruments")
     parts.table(("Group", "Cash needed", "Return used"), KINDS)
@@ -89,6 +107,8 @@ def render() -> None:
 
     st.subheader("Sources")
     page.say(SOURCES)
+    st.markdown("##### What is weak in these data")
+    page.say(WEAK)
 
     st.subheader("One week")
     parts.moments(CALENDAR)

@@ -181,7 +181,7 @@ def sizes() -> dict[str, tuple[int, int, int]]:
 
     date = "2013-07-03"
     STORE.capabilities()
-    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, "SP", STUDY), 1e8)
+    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, "SP", STUDY))
     week = engine.week(j, 1e8, STORE.saved(date, "SP").start)
     inputs, beta = week.inputs(), config("risk.beta")
     sample = week.sample(inputs.alpha, CHOSEN["n"])

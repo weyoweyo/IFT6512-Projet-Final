@@ -142,6 +142,13 @@ def changed(results: Results, changes: Mapping[str, object], unused: Sequence[st
     return text
 
 
+def about(what: str, changes: Mapping[str, object], nav: float | None) -> str:
+    """The line of a download that says whose settings these are. The first line names the study's."""
+    every = {**changes, **({} if nav is None else {"nav": nav})}
+    differs = "; ".join(f"{k}={v}" for k, v in every.items()) or "nothing"
+    return f"exploration in the lab, in-sample, not a result of the study; {what}; changed: {differs}"
+
+
 def _value(name: str, v: object) -> str:
     if name in PER_CENT:
         return percent(v, 1 if name == "eps" else 0)

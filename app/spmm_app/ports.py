@@ -1,6 +1,6 @@
 """Value objects and interfaces between the pages and the adapters.
 
-Pages and services depend on this module; ``bundle.py`` and ``engine.py`` implement it and
+Pages and services depend on this module; ``bundle.py`` and the package ``engine`` implement it and
 ``wiring.py`` hands the implementations out. No interface has a period argument, a flag that
 opens the test period or a method that writes: neither can be asked for through these doors.
 
@@ -291,10 +291,6 @@ class BacktestRequest:
     def as_in_the_study(self) -> bool:
         return self.nav is None and not self.changes
 
-    def key(self, code_version: str) -> str:
-        content = [code_version, "backtest", self.date, self.weeks, self.method, self.nav, self.changes]
-        return hashlib.sha256(json.dumps(content, separators=(",", ":")).encode()).hexdigest()[:16]
-
 
 @dataclass(frozen=True, eq=False)
 class Run:
@@ -344,6 +340,11 @@ class Manifest:
     settings_hash: str
     hash: str  # hash of the manifest file, which holds the hash of every other file
     files: Mapping[str, BundleFile]
+
+    def comes_from(self, frozen: Frozen) -> bool:
+        """Whether these results were made by the code and with the settings that the study froze."""
+        settings = {k: "inf" if v == float("inf") else v for k, v in frozen.settings.items()}
+        return self.code_version == frozen.code_version and dict(self.settings) == settings
 
 
 @dataclass(frozen=True)

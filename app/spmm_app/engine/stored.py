@@ -190,7 +190,7 @@ class DecisionStore:
         # the last argument closes the study's test period
         return Market(cfg, panel, None, risk, w["adv"], self._static, self._static.per_instrument(cfg), False)
 
-    def engine(self, request: DecisionRequest, nav: float) -> tuple[StoredEngine, int]:
+    def engine(self, request: DecisionRequest) -> tuple[StoredEngine, int]:
         j = self.number(request.date)
         settings = settings_of(request, self._frozen)
         return StoredEngine(self, config_of(request), settings, weighted(self._signals, request)), j

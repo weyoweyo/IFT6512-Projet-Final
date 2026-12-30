@@ -107,10 +107,57 @@ def test_about_solves_seven_saved_decisions_again() -> None:
     assert json.loads(at.code[0].value)["engine"]["replay"] == []
     at.button[0].click().run()
     assert not at.exception and not at.error
+    assert "the commit covers the app itself" in " ".join(c.value for c in at.caption)
     assert at.success[-1].value == "The seven books found here are the books that the study saved."
     found = json.loads(at.code[0].value)["engine"]["replay"]
     assert tuple(r["method"] for r in found) == METHODS
     assert all(r["same"] and r["held"] >= 3 for r in found), found
+
+
+def test_a_check_that_fails_can_be_asked_again(monkeypatch) -> None:
+    """The fault is told once, in words. The page is not lost, and the button works again."""
+    from spmm_app.ports import PortError
+
+    working, calls = about.replay, []
+
+    def first_fails(port):
+        calls.append(1)
+        if len(calls) == 1:
+            raise PortError("the solver found no answer")
+        return working(port)
+
+    monkeypatch.setattr(about, "replay", first_fails)
+    at = open_app("about")
+    at.button[0].click().run()
+    assert not at.exception
+    assert at.error[0].value == "The decisions cannot be solved again: the solver found no answer."
+    assert at.code  # the rest of the page is there
+    next(b for b in at.button if b.label == "Try again").click().run()
+    while at.info:  # the message before the second try
+        at.session_state["about_replay"] = "shown"
+        at.run()
+    assert not at.exception and not at.error and len(calls) == 2
+    assert at.success[-1].value.startswith("The seven books found here")
+
+
+def test_what_is_weak_in_the_data_is_told_beside_the_results() -> None:
+    def text(page: str) -> str:
+        at = open_app(page)
+        return " ".join(e.value for e in [*at.markdown, *at.caption])
+
+    data, board, limits, practice = (text(p) for p in ("data", "scoreboard", "limits", "practice"))
+    for page in (data, board):
+        assert "chosen in 2026" in page and "December 2013 and September 2015" in page
+        assert "2.2% to 2.5%" in page
+    assert "written from memory" in data and "28 December 2023" in data
+    assert "30 September 2015, had a VIX of 24.5" in data
+    assert "the bill rate on all its cash" in limits and "at one closing price" in limits
+    assert "near 0.9 before such data tell it from zero in four cases out of five" in board
+    assert "a true ratio must be near 0.9 to be told from zero" in " ".join(practice.split())
+    # both periods, and the promise of CC beside what happened
+    assert "at most 13.4% of the weeks in validation and 6.5% in the test" in " ".join(practice.split())
+    assert "42% to 49% and 36% to 48%" in " ".join(practice.split())
+    assert "in 3.0% of the weeks in validation and in 1.4% of those of the test" in practice
 
 
 EXPERIMENT_PAGES = ["stochastic", "algorithms"]  # validation only: no choice of period or methods

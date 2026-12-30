@@ -22,8 +22,9 @@ from spmm_app import runtime, wiring
 from spmm_app.content import backtest_lab as said
 from spmm_app.content.methods import METHODS
 from spmm_app.engine import EngineAdapter
-from spmm_app.ports import LAST_DAY, BacktestRequest, DecisionDate, PortError, Run
-from spmm_app.services import backtests, job, lab, session
+from spmm_app.ports import LAST_DAY, BacktestRequest, DecisionDate, Measured, PortError, Run
+from spmm_app.services import backtests, bench, job, lab, session
+from spmm_app.services import statistics as stat
 from spmm_app.views import frame
 from spmm_app.views.lab import backtest, controls
 
@@ -232,6 +233,158 @@ def test_a_setting_is_counted_once_and_a_stopped_run_keeps_its_lines() -> None:
     assert len(ledger.tried) == 2 and ledger.number(plan.reference("SP")) is None
 
 
+def test_the_windows_are_counted_too() -> None:
+    year, other = ask(("SP",), months=("2015-01", "2015-12")), ask(("SP",), months=("2016-01", "2016-12"))
+    ledger = session.Ledger()
+    for plan in (year, other, year):
+        ledger = session.seen(ledger, plan.requests)
+    assert ledger.windows == ((year.date, year.weeks), (other.date, other.weeks)) and not ledger.tried
+
+
+# ------------------------------------------------------------------------------ the session as one value
+class Measuring(Loop):
+    """The stand-in, with measures. ``no_measures``: they fail."""
+
+    def __init__(self, fails_at: int | None = None, no_measures: bool = False) -> None:
+        super().__init__(fails_at)
+        self.no_measures = no_measures
+
+    def measured(self, run: Run) -> Measured:
+        if self.no_measures:
+            raise ValueError("no measure")
+        weekly = pd.DataFrame({"ret": [0.01] * run.done, "excess": 0.01, "rf": 0.0, "empty": False})
+        return Measured(weekly=weekly, measures={"S": float(run.nav[-1])})
+
+
+def desk(loop: Loop) -> bench.Desk:
+    return bench.Desk(loop, RESULTS, "abc", "12:00")
+
+
+@pytest.fixture
+def by_the_week(monkeypatch):
+    """One week per piece of work."""
+    advance = job.advance
+    monkeypatch.setattr(job, "advance", lambda work, step: advance(work, step, 0.0))
+
+
+def worked(b: bench.Bench, loop: Loop, pieces: int = 10_000) -> bench.Bench:
+    while b.running and pieces:
+        b, pieces = bench.work(b, desk(loop)), pieces - 1
+    return b
+
+
+def events(b: bench.Bench) -> list[tuple[str, str, int]]:
+    return [(x.event, x.tag or "own", x.weeks_done) for x in b.ledger.lines]
+
+
+SMALL = {"months": ("2013-01", "2013-01"), "theta": 1.0}  # five weeks
+
+
+def test_run_twice_answers_twice_and_logs_once() -> None:
+    loop, plan = Measuring(), ask(("SP",), **SMALL)
+    first = worked(bench.start(bench.Bench(), plan, desk(loop)), loop)
+    assert first.job.status == job.DONE and len(first.outcomes) == 1 and len(loop.calls) == 10
+    second = bench.start(first, plan, desk(loop))
+    assert second.job.status == job.DONE and len(second.outcomes) == 1 and len(loop.calls) == 10
+    assert second.ledger == first.ledger
+    assert events(first) == [
+        ("start", "own", 0),
+        ("start", session.REFERENCE, 0),
+        ("end", "own", 5),
+        ("end", session.REFERENCE, 5),
+    ]
+    assert all(x.score is not None for x in first.ledger.lines[2:])
+
+
+def test_a_new_run_ends_the_open_one_in_the_ledger(by_the_week) -> None:
+    loop = Measuring()
+    opened = worked(bench.start(bench.Bench(), ask(("SP",), **SMALL), desk(loop)), loop, 3)
+    replaced = bench.start(opened, ask(("B2",), **SMALL), desk(loop))
+    assert events(replaced)[2:4] == [("cancelled", "own", 2), ("cancelled", session.REFERENCE, 1)]
+    assert [x.method for x in replaced.ledger.lines] == ["SP"] * 4 + ["B2"] * 2
+
+
+def test_a_finished_run_keeps_its_end_line_when_another_one_fails(by_the_week) -> None:
+    """Two runs of five weeks: the first one ends, then the tenth week fails."""
+    loop = Measuring(fails_at=10)
+    failed = worked(bench.start(bench.Bench(), ask(("SP",), **SMALL), desk(loop)), loop)
+    assert failed.job.status == job.FAILED and not failed.outcomes
+    assert events(failed)[2:] == [("end", "own", 5), ("failed", session.REFERENCE, 4)]
+    assert failed.ledger.lines[2].score is not None and failed.ledger.lines[3].score is None
+    # the finished one is not run again
+    again = worked(bench.start(failed, ask(("SP",), **SMALL), desk(Measuring())), Measuring())
+    assert [x[:2] for x in events(again)[4:]] == [("start", session.REFERENCE), ("end", session.REFERENCE)]
+
+
+def test_a_fault_of_the_measures_is_told_and_logged() -> None:
+    loop = Measuring(no_measures=True)
+    b = worked(bench.start(bench.Bench(), ask(("SP",), **SMALL), desk(loop)), loop)
+    assert b.job.status == job.FAILED and b.job.fault == "the measures: no measure" and not b.outcomes
+    assert [x.event for x in b.ledger.lines] == ["start"] * 2 + ["end"] * 2
+    assert all(x.score is None for x in b.ledger.lines)
+
+
+def test_a_late_piece_of_work_does_not_wake_a_stopped_job(by_the_week) -> None:
+    loop = Measuring()
+    b = worked(bench.start(bench.Bench(), ask(("SP",), **SMALL), desk(loop)), loop, 2)
+    for stopped in (bench.pause(b), bench.cancel(b, desk(loop))):
+        assert bench.work(stopped, desk(loop)) is stopped
+    assert bench.resume(bench.pause(b)).running
+    cancelled = bench.cancel(b, desk(loop))
+    assert bench.cancel(cancelled, desk(loop)) is cancelled  # its lines are written once
+
+
+def test_the_session_keeps_a_few_finished_runs() -> None:
+    loop, b = Measuring(), bench.Bench()
+    for k in range(8):
+        plan = ask(("SP",), months=("2013-01", "2013-01"), theta=0.25 + 0.05 * k)
+        b = worked(bench.start(b, plan, desk(loop)), loop)
+    assert len(b.known) <= bench.KEPT and len(b.ledger.tried) == 7  # one of them is the study's
+
+
+# ------------------------------------------------------------------------------ how much is luck
+def test_a_short_window_leaves_more_to_luck() -> None:
+    rng = np.random.default_rng(1)
+
+    def made(weeks: int) -> Measured:
+        e = rng.normal(0.001, 0.01, weeks)
+        return Measured(weekly=pd.DataFrame({"ret": e, "excess": e, "empty": False}), measures={})
+
+    seen = []
+    loop = SimpleNamespace(
+        difference=lambda a, b: (0.1, 0.5),
+        above_luck=lambda m, trials, variance: seen.append((trials, variance)) or 0.5,
+    )
+    luck = {}
+    for weeks in (103, 364):
+        plan = ask(("SP",), theta=1.0)
+        ledger = session.started(session.Ledger(), [Run(plan.request("SP"))], plan.own, "abc", "12:00")
+        luck[weeks] = backtests.outcome(
+            RESULTS, loop, ledger, made(weeks), plan.request("SP"), made(weeks)
+        ).luck
+    assert luck[364].by_luck == pytest.approx(0.52, abs=0.005)  # the number of the study
+    assert luck[103].by_luck == pytest.approx(luck[364].by_luck * np.sqrt(364 / 103))
+    assert luck[103].if_unrelated == pytest.approx(stat.best_sharpe_by_luck(48, 1 / 103))
+    assert (round(luck[103].by_luck, 2), round(luck[103].if_unrelated, 2)) == (0.98, 1.61)
+    assert seen[0] == (48, pytest.approx(seen[1][1] * 364 / 103))  # and the deflated ratio uses the same
+
+
+def test_a_missing_week_is_not_a_small_difference() -> None:
+    plan = ask(("SP",))
+    saved = RESULTS.table("weekly").query("run == 'final/SP/validation'")[["date", "ret"]].dropna()
+
+    def gap(weekly: pd.DataFrame) -> float:
+        return backtests.gap_to_the_saved_run(
+            RESULTS, plan.reference("SP"), Measured(weekly=weekly, measures={})
+        )
+
+    assert gap(saved) == 0.0 and gap(saved.iloc[:50]) == 0.0
+    moved = saved.assign(ret=saved.ret + np.where(np.arange(len(saved)) == 7, 0.003, 0.0))
+    assert gap(moved) == pytest.approx(0.003)
+    shifted = saved.assign(date=pd.DatetimeIndex(saved.date) + pd.Timedelta(days=1))
+    assert gap(shifted) == float("inf") and gap(saved.iloc[:0]) == float("inf")
+
+
 # ------------------------------------------------------------------------------ the page without the data
 @pytest.fixture
 def no_data(monkeypatch):
@@ -303,35 +456,55 @@ def test_a_short_window_shows_how_it_trades_and_no_ratio(timer) -> None:
     (first,) = with_column(at, "gross")
     assert list(first.settings) == [backtests.YOURS, backtests.STUDYS] * 2
     assert list(first.columns) == ["method", "settings", "gross", "costs", "return"]  # no ratio, no interval
-    ledger = at.session_state[backtest.LEDGER]
-    assert [x.event for x in ledger.lines] == ["start"] * 4 + ["end"] * 4 and len(ledger.tried) == 2
+    mine = at.session_state[backtest.BENCH]
+    assert [x.event for x in mine.ledger.lines] == ["start"] * 4 + ["end"] * 4 and len(mine.ledger.tried) == 2
     # the return is that of the window, and what the page plots ends there
-    result = at.session_state[backtest.OUTCOMES][0]
-    wealth, order = backtests.over_time(result, "wealth")
+    wealth, order = backtests.over_time(mine.outcomes[0], "wealth")
     assert order == [backtests.YOURS, backtests.STUDYS, "cash"]
     last = wealth[wealth.series == backtests.YOURS].value.iloc[-1]
     assert first["return"].iloc[0] == pytest.approx(100 * (last - 1))
-    # the same again: nothing is run twice, and it is not a new trial
+    # the same again: the answer is there at once, nothing is run or logged twice, and it is no new trial
     press(at, "Run")
-    assert len(at.session_state[backtest.LEDGER].tried) == 2
+    again = at.session_state[backtest.BENCH]
+    assert again.ledger == mine.ledger and again.job.done == mine.job.done and timer.left > 9_000
+    assert with_column(at, "gross")[0].equals(first)
+    assert "settings tried: 2, windows looked at: 1" in at.expander[-1].label
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    "gap, kind, words",
+    [
+        (1e-4, "warning", "can explain so little"),
+        (0.003, "error", "0.3%. That is no matter of rounding"),
+        (float("inf"), "error", "from the saved run. That is no matter of rounding"),
+    ],
+)
+def test_the_size_of_a_gap_with_the_saved_run_decides(timer, monkeypatch, gap, kind, words) -> None:
+    monkeypatch.setattr(backtests, "gap_to_the_saved_run", lambda results, request, found: gap)
+    at = press(app.open_app("backtests", window=SHORT["window"], run="B2"), "Run")
+    assert not at.success and words in getattr(at, kind)[0].value
+    assert bool(at.error) == (kind == "error")
+    if kind == "error":
+        assert "do not trust the lab" in at.error[0].value
 
 
 @pytest.mark.data
 def test_a_run_can_be_paused_resumed_and_cancelled(timer, monkeypatch) -> None:
     advance = job.advance
     monkeypatch.setattr(job, "advance", lambda work, step: advance(work, step, 0.0))  # one week per run
-    whole = press(app.open_app("backtests", **SHORT), "Run").session_state[backtest.JOB]
+    whole = press(app.open_app("backtests", **SHORT), "Run").session_state[backtest.BENCH].job
     timer.left = 5
     at = press(app.open_app("backtests", **SHORT), "Run")
-    work = at.session_state[backtest.JOB]
+    work = at.session_state[backtest.BENCH].job
     assert work.done == 5 and work.status == job.RUNNING
     assert not with_column(at, "gross") and with_column(at, "event")  # no measure before the end
     timer.left = 5
     press(at, "Pause")
-    assert at.session_state[backtest.JOB].done == 5 and timer.left == 5
+    assert at.session_state[backtest.BENCH].job.done == 5 and timer.left == 5
     timer.left = 10_000
     press(at, "Resume")
-    ended = at.session_state[backtest.JOB]
+    ended = at.session_state[backtest.BENCH].job
     assert ended.status == job.DONE and [r.nav for r in ended.runs] == [r.nav for r in whole.runs]
     # cancelled: said in words, and kept in the ledger
     timer.left = 3
@@ -339,8 +512,9 @@ def test_a_run_can_be_paused_resumed_and_cancelled(timer, monkeypatch) -> None:
     timer.left = 0
     press(at, "Cancel")
     assert at.info[0].value.startswith("Cancelled after 3 of ")
-    assert [x.event for x in at.session_state[backtest.LEDGER].lines] == ["start"] * 2 + ["cancelled"] * 2
-    assert [x.weeks_done for x in at.session_state[backtest.LEDGER].lines[2:]] == [2, 1]
+    lines = at.session_state[backtest.BENCH].ledger.lines
+    assert [x.event for x in lines] == ["start"] * 2 + ["cancelled"] * 2
+    assert [x.weeks_done for x in lines[2:]] == [2, 1]
 
 
 @pytest.mark.data
@@ -360,7 +534,7 @@ def test_a_failed_week_is_told_and_logged(timer, monkeypatch) -> None:
     at = press(app.open_app("backtests", window=SHORT["window"], run="SP"), "Run")
     assert at.error[0].value.startswith("The backtest stopped after 3 of ")
     assert "SP, week of" in at.error[0].value and "the solver found no answer" in at.error[0].value
-    assert [x.event for x in at.session_state[backtest.LEDGER].lines] == ["start", "failed"]
+    assert [x.event for x in at.session_state[backtest.BENCH].ledger.lines] == ["start", "failed"]
 
 
 @pytest.mark.data
@@ -368,9 +542,9 @@ def test_a_job_that_is_too_long_for_a_browser_is_refused(timer, monkeypatch) -> 
     monkeypatch.setattr(runtime, "current", lambda: runtime.Runtime(runtime.BROWSER, "3", "emscripten"))
     at = press(app.open_app("backtests", run=["SP-MS"], lam_ms="0.0"), "Run")
     assert at.warning[0].value.startswith("This would take about 7 minutes in a browser")
-    assert backtest.JOB not in at.session_state and backtest.LEDGER not in at.session_state
+    assert backtest.BENCH not in at.session_state
     at = press(app.open_app("backtests", window=SHORT["window"], run=["CC"]), "Run")
-    assert at.session_state[backtest.JOB].status == job.DONE and said.FORM_B in app.text_of(at)
+    assert at.session_state[backtest.BENCH].job.status == job.DONE and said.FORM_B in app.text_of(at)
 
 
 @pytest.mark.data
@@ -378,7 +552,7 @@ def test_an_example_fills_the_form(timer) -> None:
     timer.left = 1
     for example in said.EXAMPLES:
         at = press(app.open_app("backtests", leverage="2.0", run="B1", size="$10M"), example.name)
-        plan = at.session_state[backtest.PLAN]
+        plan = at.session_state[backtest.BENCH].plan
         assert plan.methods == example.methods and dict(plan.changes) == dict(example.settings)
         assert plan.nav is None and (plan.date, plan.weeks) == backtests.window(WEEKS, *example.months)
         timer.left = 1
@@ -440,7 +614,7 @@ def test_the_file_of_a_visitor_opens_the_lab_for_that_session_only(no_data, time
     monkeypatch.setattr(st, "file_uploader", lambda *a, **k: file)
     monkeypatch.setattr(frame, "announce", lambda key, message: None)
     at = press(app.open_app("backtests", window=SHORT["window"], run="B2"), "Run")
-    assert at.success and at.session_state[backtest.JOB].status == job.DONE
+    assert at.success and at.session_state[backtest.BENCH].job.status == job.DONE
     monkeypatch.setattr(st, "file_uploader", lambda *a, **k: None)
     other = app.open_app("backtests")  # another visitor
     assert not [b for b in other.button if b.label == "Run"]
@@ -457,11 +631,14 @@ def test_the_verdict_fits_the_number() -> None:
             )
             for e in (noise - noise.mean() + sharpe_mean, noise)
         ]
-        return backtests.Outcome("SP", *made, 0.1, 0.5, backtests.Luck(2, 3, 47, 0.52, deflated))
+        return backtests.Outcome("SP", *made, 0.1, 0.5, backtests.Luck(2, 3, 47, 0.52, 0.85, deflated))
 
-    assert backtest._compared(outcome(0.003, 0.99)).endswith("That is more than luck alone would give.")
+    assert backtest._compared(outcome(0.003, 0.99)).endswith(
+        "For settings so alike, that is more than luck alone would give."
+    )
     assert backtest._compared(outcome(0.0005, 0.30)).endswith("Luck is not excluded.")
     below = backtest._compared(outcome(-0.001, 0.01))
     assert below.endswith("There is no gain over cash to explain.")
     assert "setting 2 of 3 in this session, after 47 backtests of the study" in below
-    assert "the highest of 50 settings" in below and not re.search(r"-\d", below)  # real minus signs
+    assert "the highest of 50 settings" in below and "0.52 if they are as alike" in below
+    assert "0.85 if they have nothing in common" in below and not re.search(r"-\d", below)  # real minus signs

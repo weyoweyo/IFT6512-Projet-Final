@@ -75,16 +75,18 @@ class History:
     def empty_book(self) -> np.ndarray:
         return np.zeros(N)
 
-    def engine(self, request: DecisionRequest, nav: float) -> tuple[Engine, int]:
+    def engine(self, request: DecisionRequest) -> tuple[Engine, int]:
         j = self.number(request.date)
         cfg = config_of(request)
         if request.nav is not None and request.nav != self.fund_nav:
             cfg = cfg.override(fund={"nav": float(request.nav)})  # the sleeves pay the costs of that size
         key = self._key(cfg)
-        if key not in self._ready:
-            if len(self._ready) >= KEPT:
-                self._ready.pop(list(self._ready)[1])  # the first is the study's own
+        ready = self._ready  # read once: a server may work for another visitor at the same moment
+        if key in ready:
+            market, signals = ready[key]
+        else:
             market = Market.from_panel(self._panel, cfg)
-            self._ready[key] = (market, Signals.build(market))
-        market, signals = self._ready[key]
+            signals = Signals.build(market)
+            first, *others = ready.items()  # the first is the study's own and always stays
+            self._ready = dict([first, *others[-(KEPT - 2) :], (key, (market, signals))])
         return Engine(market, weighted(signals, request), settings_of(request, self._frozen)), j

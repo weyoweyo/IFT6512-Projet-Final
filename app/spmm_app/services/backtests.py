@@ -107,6 +107,7 @@ class Luck:
     here: int  # settings tried in this session so far
     study: int  # backtests that the study logged
     by_luck: float  # Sharpe ratio that the highest of so many settings without skill would reach
+    if_unrelated: float  # the same, if the settings had nothing in common
     deflated: float  # how surely the ratio lies above it: 1 minus a p-value
 
     @property
@@ -128,7 +129,6 @@ class Outcome:
     study: Measured
     difference: float | None = None  # of the two Sharpe ratios, yours minus the study's
     p: float | None = None
-
     luck: Luck | None = None  # for the visitor's settings, where a ratio is shown
 
     @property
@@ -247,15 +247,17 @@ def gap_to_the_saved_run(results: Results, request: BacktestRequest, found: Meas
     """Largest difference of a weekly return with the run that the study saved.
 
     Only a run with the settings of the study that starts on the first week can be compared: a later
-    start finds the fund in cash, where the saved run already holds a book.
+    start finds the fund in cash, where the saved run already holds a book. A week that the saved run
+    does not have is an infinite difference: something is wrong, and it must not pass unseen.
     """
     if not request.as_in_the_study:
         return None
     kept = saved.weekly(results, "validation", [request.method])
     if str(pd.Timestamp(kept.date.iloc[0]).date()) != request.date:
         return None
-    ours = found.weekly.ret.dropna().to_numpy()
-    return float(np.abs(ours - kept.ret.to_numpy()[: len(ours)]).max())
+    ours = found.weekly.dropna(subset=["ret"]).set_index("date").ret
+    gaps = (ours - kept.set_index("date").ret.reindex(ours.index)).abs()
+    return float("inf") if gaps.empty or gaps.isna().any() else float(gaps.max())
 
 
 # ------------------------------------------------------------------------------ the comparison
@@ -275,13 +277,17 @@ def outcome(
     if yours is None or ratio(yours) is None or ratio(study) is None:
         return Outcome(request.method, yours, study)
     difference, p = loop.difference(yours, study)
-    logged = results.facts("ledger")
-    here, before, variance = len(ledger.tried), int(logged["trials"]), float(logged["weekly_sharpe_variance"])
+    logged, weeks = results.facts("ledger"), complete_weeks(yours)
+    here, before = len(ledger.tried), int(logged["trials"])
+    # the ratios of a shorter window spread more, in proportion to one over the square root of its weeks
+    whole = saved.period_facts(results, "validation")["complete_weeks"]
+    variance = float(logged["weekly_sharpe_variance"]) * whole / weeks
     luck = Luck(
         trial=ledger.number(request),
         here=here,
         study=before,
         by_luck=stat.best_sharpe_by_luck(here + before, variance),
+        if_unrelated=stat.best_sharpe_by_luck(here + before, 1 / weeks),
         deflated=loop.above_luck(yours, here + before, variance),
     )
     return Outcome(request.method, yours, study, difference, p, luck)

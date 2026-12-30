@@ -428,6 +428,10 @@ anything the author has not allowed.
   Two waits in a row need fragments with different names (`frame.after_the_paint`): otherwise calls of the first timer,
   still in the queue, end the second wait before its message is painted. A widget that is not drawn during a wait
   forgets its value in the browser, not in `streamlit.testing`.
+- A click interrupts the run of a page at any line. What belongs together in the session is therefore one immutable value,
+  stored in one step (`services/bench.py` for the backtest lab).
+- Streamlit reads `app/.streamlit/config.toml` on a laptop; `build_site.py` hands its options to the browser, without those of
+  the server and of the terminal.
 - After `st.stop()` or a rerun request Streamlit draws nothing more, not even in a `finally` block:
   the stamp is drawn first and placed last (`frame.run`).
 - `streamlit.testing` drives `st.navigation`, `st.switch_page` and reruns, but has no timer: page

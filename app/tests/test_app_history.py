@@ -42,7 +42,7 @@ def weeks(study, date: str, nav: float, cfg=None):
     from spmm.methods import Engine
 
     changes = cfg or {}
-    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, "SP", **changes), nav)
+    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, "SP", **changes))
     market = study.market
     if changes:
         market = Market.from_panel(study.market.panel, engine.cfg)
@@ -102,7 +102,7 @@ def test_another_fund_size_rebuilds_the_costs_of_the_sleeves(history) -> None:
     """The one known difference between the store and the history (memo 20 §4): SP-MS at another size."""
     asked = DecisionRequest.of("2017-01-04", "SP-MS", nav=1e9)
     mine, theirs = STORE._decision_store(), history._the_history()
-    (a, j), (b, _) = mine.engine(asked, 1e9), theirs.engine(asked, 1e9)
+    (a, j), (b, _) = mine.engine(asked), theirs.engine(asked)
     assert (b.signals.kappa[j] > a.signals.kappa[j]).all()
     assert np.allclose(a.signals.gamma[j], b.signals.gamma[j])
     small = DecisionRequest.of("2017-01-04", "SP", nav=1e9)  # the other methods do not see it
@@ -117,6 +117,32 @@ def test_data_beyond_validation_stop_the_adapter(study, monkeypatch) -> None:
     monkeypatch.setattr(Market, "load", classmethod(lambda cls: late))
     with pytest.raises(PortError, match="the lab stays closed"):
         EngineAdapter(store=RESULTS).dates()
+
+
+@pytest.mark.parametrize("missing", ["aux|dy|SPY", "aux|gsw|TAU2", "r|XLK", "vix"])
+def test_a_panel_with_a_part_missing_is_refused_in_words(missing: str) -> None:
+    import io
+
+    import pandas as pd
+
+    file = io.BytesIO()
+    pd.read_parquet(REPO / "data" / "processed" / "panel.parquet").drop(columns=missing).to_parquet(file)
+    with pytest.raises(PortError, match="not the prepared panel"):
+        EngineAdapter(store=RESULTS, panel=file.getvalue()).backtests()
+
+
+def test_a_few_configurations_stay_ready_and_the_first_one_always(history) -> None:
+    source = history._the_history()
+    first, before = next(iter(source._ready)), source._ready
+    asked = [DecisionRequest.of("2017-01-04", "SP", leverage=x) for x in (2.0, 2.5, 3.0, 3.5)]
+    for request in asked:
+        engine, _ = source.engine(request)
+        assert engine.cfg.limits.leverage == dict(request.changes)["leverage"]
+        assert next(iter(source._ready)) == first and len(source._ready) <= 4
+    assert source._ready is not before  # replaced, never changed: another visitor may be reading it
+    kept = source._ready
+    source.engine(asked[-1])
+    assert source._ready is kept
 
 
 def test_solving_writes_nothing_into_the_study(history) -> None:

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+import streamlit as st
 import test_app_pages as app
 from lab import CONTROLS, DATES, RESULTS, SAME, STORE
 
@@ -75,7 +77,7 @@ def test_cc_is_judged_as_the_study_judged_it() -> None:
 def test_the_loss_of_a_scenario_without_a_broken_limit_is_arithmetic(answer) -> None:
     s = answer["B2"]
     d = s.decision
-    engine, j = STORE._decision_store().engine(d.request, d.nav)
+    engine, j = STORE._decision_store().engine(d.request)
     scenarios = engine.week(j, d.nav, d.start).sample(d.forecast, 100)
     today = d.unit_cost @ np.abs(d.trades) + d.short_fee @ np.maximum(-d.book, 0)
     simple = today - scenarios.R @ d.book
@@ -280,6 +282,71 @@ def test_a_solve_with_the_settings_of_the_study_shows_its_books(no_wait) -> None
     assert at.success[0].value.startswith("These are the books that the study saved")
     assert list(shown(at).index) == ["B2", "B3", "SP-CVaR"] and shown(at).distance.max() <= 30 * SAME
     assert app.charts(at) and dict(at.query_params) == {}
+
+
+def test_only_a_book_of_cc_that_is_as_good_is_excused(monkeypatch) -> None:
+    """Another processor can stop the search of CC at a neighbour. A worse book is a fault."""
+    choice = ask(methods=("CC",))
+    s = solved(choice)["CC"]
+    d = s.decision
+
+    def cost(book: np.ndarray) -> float:
+        fees = d.unit_cost @ np.abs(book - d.start) + d.short_fee @ np.maximum(-book, 0.0)
+        return 1e4 * float(fees - d.forecast @ book)
+
+    ways = [sign * 1e-6 * row for row in np.eye(len(d.book)) for sign in (1, -1)]
+    dearest = max(ways, key=lambda way: cost(d.book + way))
+
+    def moved(bp: float) -> lab.Solved:
+        """The book with one position moved until it costs the model ``bp`` more."""
+        way = dearest * bp / (cost(d.book + dearest) - cost(d.book))
+        assert cost(d.book + way) - cost(d.book) == pytest.approx(bp, rel=1e-3)
+        return replace(s, decision=replace(d, book=d.book + way))
+
+    assert lab.as_good(s) and lab.as_good(moved(0.005)) and not lab.as_good(moved(0.05))
+    shown = []
+    for name in ("success", "info", "error"):
+        monkeypatch.setattr(st, name, lambda text, name=name, **k: shown.append((name, text)))
+    decision._check(choice, {"CC": moved(0.005)})
+    decision._check(choice, {"CC": moved(0.05)})
+    decision._check(choice, {"SP": moved(0.005)})  # no other method has such an excuse
+    assert [name for name, _ in shown] == ["info", "error", "error"]
+
+
+def test_a_download_of_the_lab_says_that_it_is_an_exploration(no_wait, monkeypatch) -> None:
+    files = []
+    monkeypatch.setattr(st, "download_button", lambda label, data, **k: files.append(data))
+    at = app.open_app("decision", solve="SP", theta="1.0", size="$50M")
+    next(b for b in at.button if b.label == "Solve").click().run()
+    assert not at.exception and files
+    for text in files:
+        first, second, header, *_ = text.splitlines()
+        assert first.startswith("# code version") and "," in header and not header.startswith("#")
+        assert second == (
+            "# exploration in the lab, in-sample, not a result of the study; week of 2015-08-26; "
+            "changed: theta=1.0; nav=50000000.0"
+        )
+    files.clear()
+    app.open_app("scoreboard")
+    assert files and all(not text.splitlines()[1].startswith("#") for text in files)
+
+
+def test_a_failed_value_of_information_can_be_asked_again(no_wait, monkeypatch) -> None:
+    calls, working = [], type(STORE).information
+
+    def first_fails(self, request):
+        calls.append(1)
+        if len(calls) == 1:
+            raise PortError("the solver found no answer")
+        return working(self, request)
+
+    monkeypatch.setattr(type(STORE), "information", first_fails)
+    at = app.open_app("decision", show="Value of information", solve="SP")
+    next(b for b in at.button if b.label == "Solve").click().run()
+    next(b for b in at.button if b.label.startswith("Compute")).click().run()
+    assert not at.exception and at.error[0].value.endswith("the solver found no answer.")
+    next(b for b in at.button if b.label == "Try again").click().run()
+    assert not at.exception and not at.error and len(at.metric) >= 2 and len(calls) == 2
 
 
 @pytest.mark.parametrize("view", list(decision.VIEWS))

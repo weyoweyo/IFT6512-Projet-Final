@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -138,7 +141,7 @@ def test_the_controls_act_on_what_they_name() -> None:
 
 def test_the_sleeve_weights_are_those_of_the_study() -> None:
     q = (1.0, 0.5, 2.0, 0.0, 1.5)
-    engine, j = STORE._decision_store().engine(DecisionRequest.of(CALM, "SP"), 1e8)
+    engine, j = STORE._decision_store().engine(DecisionRequest.of(CALM, "SP"))
     week = engine.week(j, 1e8, np.zeros(30))
     assert np.allclose(solve("SP", CALM, sleeve_weights=q).forecast, week.alpha(np.array(q)), atol=1e-15)
     assert (solve("SP", CALM, sleeve_weights=(0.0,) * 5).book == 0).all()  # no forecast, no position
@@ -197,7 +200,7 @@ def test_an_unknown_method_is_refused() -> None:
 
 
 def test_the_whole_pool_is_not_there() -> None:
-    engine, j = STORE._decision_store().engine(DecisionRequest.of(CALM, "SP"), 1e8)
+    engine, j = STORE._decision_store().engine(DecisionRequest.of(CALM, "SP"))
     week = engine.week(j, 1e8, np.zeros(30))
     for call in (lambda: engine.raw_pool(j), lambda: week.pool(week.alpha())):
         with pytest.raises(PortError, match="whole pool"):
@@ -206,14 +209,19 @@ def test_the_whole_pool_is_not_there() -> None:
         week.sample(week.alpha(), 100, replication=1)
 
 
-def test_a_store_of_another_code_version_is_refused() -> None:
-    class Other:
-        def manifest(self):
-            from dataclasses import replace
-
-            return replace(RESULTS.manifest(), code_version="0" * 12)
-
-    with pytest.raises(PortError, match="another version"):
-        EngineAdapter(store=Other(), history=False).dates()
+@pytest.mark.parametrize("other", ["code", "settings"])
+def test_a_store_of_another_study_is_refused(other: str) -> None:
+    """Results of one freeze beside the models of another one: neither the lab nor a backtest opens."""
+    held = RESULTS.manifest()
+    assert held.comes_from(STORE.frozen())
+    changed = {"code_version": "0" * 12} if other == "code" else {"settings": {**held.settings, "lam": 0.1}}
+    another = replace(held, **changed)
+    assert not another.comes_from(STORE.frozen())
+    store = SimpleNamespace(manifest=lambda: another)
+    for history in (False, True):
+        with pytest.raises(PortError, match="another code version or other settings"):
+            EngineAdapter(store=store, history=history).dates()
+    with pytest.raises(PortError, match="another code version or other settings"):
+        EngineAdapter(store=store, panel=b"").backtests()
     with pytest.raises(PortError, match="no decision store"):
         EngineAdapter(history=False).dates()

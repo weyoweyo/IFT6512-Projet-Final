@@ -61,6 +61,8 @@ SHIPPED = (
     ("data/static", (".csv",), True),
     ("results/selected.json", None, True),
 )
+# Not in the archive, but the site is made from them too.
+MADE_FROM = ("app/site", "app/.streamlit", "app/requirements.txt", "app/tools/build_site.py")
 SKIPPED_PARTS = {"__pycache__", "node_modules"}
 
 
@@ -150,21 +152,21 @@ def archive(files: dict[str, bytes]) -> bytes:
 
 # ------------------------------------------------------------------------------ facts of the build
 def git_state(repo: Path = REPO) -> dict:
-    """Commit of the tree and whether the shipped paths have uncommitted changes."""
+    """Commit of the tree, and whether a file that the site is made from has uncommitted changes."""
 
     def git(*args: str) -> str:
         done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
         return done.stdout.strip()
 
     try:
-        shipped = [rel for rel, _, _ in SHIPPED]
+        sources = [*(rel for rel, _, _ in SHIPPED), *MADE_FROM]
         return {
             "commit": git("rev-parse", "HEAD"),
             "commit_time": git("log", "-1", "--format=%cI"),
-            "dirty": bool(git("status", "--porcelain", "--", *shipped)),
+            "dirty": bool(git("status", "--porcelain", "--", *sources)),
         }
     except (OSError, subprocess.CalledProcessError):  # not a checkout, or no git
-        return {"commit": None, "commit_time": None, "dirty": False}
+        return {"commit": None, "commit_time": None, "dirty": None}
 
 
 def wheels(repo: Path = REPO) -> dict[str, bytes]:
@@ -182,7 +184,8 @@ def wheels(repo: Path = REPO) -> dict[str, bytes]:
 
 
 def streamlit_options(repo: Path = REPO) -> dict:
-    """``app/.streamlit/config.toml`` as the flat options that the browser runtime takes."""
+    """``app/.streamlit/config.toml`` as the flat options that the browser runtime takes. The options of
+    a server and of its terminal are left out: the browser has neither."""
 
     def flatten(table: dict, prefix: str = ""):
         for key, value in table.items():
@@ -192,7 +195,8 @@ def streamlit_options(repo: Path = REPO) -> dict:
                 yield f"{prefix}{key}", value
 
     with (repo / "app" / ".streamlit" / "config.toml").open("rb") as fh:
-        return dict(flatten(tomllib.load(fh)))
+        options = dict(flatten(tomllib.load(fh)))
+    return {name: value for name, value in options.items() if not name.startswith(("server.", "logger."))}
 
 
 def pinned_streamlit(repo: Path = REPO) -> str:

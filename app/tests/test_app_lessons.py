@@ -32,7 +32,7 @@ def runs(period: str) -> pd.DataFrame:
 def week_of(date: str, method: str = "SP"):
     """The study's own object for one stored week."""
     STORE.capabilities()
-    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, method, STUDY), 1e8)
+    engine, j = STORE._decision_store().engine(DecisionRequest.of(date, method, STUDY))
     return engine.week(j, 1e8, STORE.saved(date, method).start)
 
 

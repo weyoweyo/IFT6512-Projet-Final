@@ -146,7 +146,7 @@ def by_market_state(results: Results, period: str, methods: Sequence[str], stres
     rows = []
     for method in [m for m in METHODS if m in methods]:
         e = 1e4 * w[w.method == method].excess.to_numpy()
-        half = stat.Z95 * e.std(ddof=1) / math.sqrt(len(e))
+        half = stat.t95(len(e)) * e.std(ddof=1) / math.sqrt(len(e))
         rows.append((method, e.mean(), e.mean() - half, e.mean() + half, len(e)))
     return pd.DataFrame(rows, columns=["method", "value", "low", "high", "weeks"])
 
