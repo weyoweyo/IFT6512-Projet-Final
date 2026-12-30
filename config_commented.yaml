@@ -1,0 +1,395 @@
+# config_commented.yaml: a copy of config.yaml with a longer explanation of every parameter.
+#
+# THIS FILE IS FOR READING ONLY. No program reads it. The programs read config.yaml.
+# Why a copy: the code version of the results (8f17b30aafa2) is a hash of src/ and of every byte of
+# config.yaml, comments included. One more comment there would change the version, and the saved results
+# would no longer match the code. The values here are the same as in config.yaml.
+#
+# How to read it
+#   [IR]     value taken from the interim report
+#   D<n>     a refinement of the interim report, explained in docs/specs/README.md
+#   spec NN  the design memo in docs/specs/
+#   "assumption"  a number that I set myself; it is not a market rule and not an estimate
+#   "validation"  2013-2019; "test" 2020-2026
+#   NAV      net asset value: the money of the fund. Positions, trades and costs are shares of NAV.
+#   bp       basis point: 0.01%
+#
+# DEFAULTS THAT ARE REPLACED. Nine settings were chosen by experiments on the validation period and saved
+# in results/selected.json. The saved value replaces the default of this file:
+#   scenarios.b_default 0.30 -> 0.15        risk.lambda_default    0.05 -> 0.05
+#   scenarios.tau_default 1260 -> no decay  risk.epsilon_default   0.05 -> 0.01
+#   saa.n_default 250 -> 100                risk.lambda_mv_default 10   -> 2
+#   multistage.horizon 3 -> 4               multistage.lambda_ms   0.05 -> 0.05
+#   form of the chance constraint -> Form A (the integer program)
+
+# ================================================================================ the fund
+fund:
+  # Money of the fund at the start, in dollars: 100 million [IR]. It matters because of liquidity: a trade is
+  # compared with the daily volume of the market, so a larger fund is more often blocked.
+  nav: 100000000.0
+  # Number of instruments: 24 ETFs and 6 futures [IR Table 3].
+  # For information only: the code takes the list from src/spmm/universe.py and does not read this key.
+  n_instruments: 30
+
+# ================================================================================ the data sample
+sample:
+  # The trading days of SPY are the calendar of the study: a day counts if SPY traded (spec 01).
+  calendar_ticker: SPY
+  # First day of the downloads. The years before 2007 only warm up the long look-backs (up to 5 years).
+  history_start: "1995-01-01"
+  # First and last day of the study [IR]. Rows after `end` are dropped.
+  start: "2007-05-01"
+  end: "2026-10-30"
+  # First day on which all 30 instruments have a standardized return (return / forecast volatility).
+  # Past weeks become scenarios from this day on (spec 09).
+  first_full_day: "2007-07-16"
+  # End date given to the Yahoo download; Yahoo excludes this day itself.
+  download_end: "2026-12-28"
+
+# ================================================================================ the periods
+# A decision belongs to the period of its execution day, one trading day after the decision (spec 15).
+periods:
+  # Validation: every setting was chosen on these years only.
+  validation_start: "2013-01-01"
+  validation_end: "2019-12-31"
+  # Test: run once, after all settings were frozen.
+  test_start: "2020-01-01"
+  # The skill of each sleeve (its IC, see `alpha`) is measured on the weeks from this date on. Each decision
+  # uses only the weeks that were complete on its day.
+  first_ic_week: "2008-06-01"
+
+# ================================================================================ calm or stress
+regime:
+  # A day is "stress" if the VIX closes at 25 or higher, "calm" otherwise [IR]. Used by the scenario tree of the
+  # multistage model and in the tables that split the weeks.
+  vix_stress: 25.0
+
+# ================================================================================ volatility forecast
+vol:
+  # Memory of the EWMA volatility [IR]:
+  #   variance for tomorrow = phi * variance for today + (1 - phi) * today's return squared
+  # 0.94 is the usual value. A higher phi reacts more slowly.
+  phi: 0.94
+  # The recursion starts with the variance of the first 60 returns. The forecasts of these 60 days are not used.
+  warmup_days: 60
+  # Floor of the volatility that sizes the positions (D3). In quiet years the forecast can become very small and
+  # the positions very large. The volatility used is the largest of three numbers:
+  #   the EWMA forecast;
+  #   floor_median_share * its own past median (as soon as floor_min_days days are known);
+  #   floor_annual, 1% a year.
+  floor_median_share: 0.5
+  floor_min_days: 250
+  floor_annual: 0.01
+  # A check of phi on 2008-2012, before validation: the forecast error (QLIKE) of three values. It is a table
+  # only; phi stays at 0.94 whatever the result.
+  phi_check_grid: [0.90, 0.94, 0.97]
+  phi_check_start: "2008-01-01"
+  phi_check_end: "2012-12-31"
+
+# ================================================================================ correlation
+cov:
+  # Correlations use the last 504 standardized returns (about two years), with Ledoit-Wolf shrinkage,
+  # which pulls noisy correlations toward zero (spec 02).
+  window: 504
+
+# ================================================================================ futures at a contract change
+# Yahoo joins one futures contract to the next, and the price jumps on that day although nobody earned
+# the jump. The return of the two days around each quarterly change is replaced by
+#   beta * return of a similar asset (SPY, EWJ or a Treasury bond computed from the yield curve)   (D1).
+roll:
+  # beta is measured on the last 250 days outside these two-day windows. With fewer than 120 days, beta is 1.
+  beta_window: 250
+  beta_min_obs: 120
+  # One trading day in years (1/252): the step of the bond return.
+  zero_dt: 0.003968253968253968
+  # The bond is financed at the 0.25-year (three-month) rate of the same curve.
+  financing_maturity: 0.25
+
+# ================================================================================ the five trading rules
+# Each rule (sleeve) gives every instrument a score: positive = buy, negative = sell (D6, specs 04-08).
+sleeves:
+  # Each sleeve alone is scaled to 10% volatility a year, so the five can be compared and added.
+  vol_target: 0.10
+  # BETA and TREND scores are cut at 2 (TREND also at -2) [IR], so no single score dominates.
+  score_clip: 2.0
+  # BETA: the equal-risk weights are found by repeated small corrections. Stop when the largest correction is
+  # below beta_tol, or after beta_max_sweeps rounds.
+  beta_tol: 1.0e-10
+  beta_max_sweeps: 500
+  # TREND: average of the risk-adjusted returns of the last 1, 3 and 12 months (in trading days).
+  trend_horizons: [21, 63, 252]
+  # Standard deviation of this average if prices had no trend. Dividing by it gives a score of size about 1.
+  trend_normaliser: 0.7981
+  # COUNTRY, momentum half: return from 252 to 21 days ago. The last month is left out.
+  country_mom: [21, 252]
+  # COUNTRY, value half: minus the return from 1260 to 252 days ago. A market that fell for years looks cheap.
+  country_val: [252, 1260]
+  # SECTOR: momentum over 6 and 12 months, both ending today.
+  sector_windows: [126, 252]
+  # CARRY: what a position earns if prices do not move.
+  carry_rf_window: 21       # days over which the bill rate is averaged
+  carry_dy_days: 365        # calendar days of dividends in the dividend yield
+  carry_quanto_window: 252  # days for the currency correction of the Nikkei future in dollars
+  carry_roll_window: 252    # days over which the roll yield of USO and UNG is measured
+  carry_curve_lag: 5        # the yield curve is used five trading days late, as it is published late
+  carry_h: 0.25             # holding time of the bond carry, in years
+
+# ================================================================================ from scores to a forecast
+#   alpha_i = theta * sum over the sleeves of (IC of the sleeve * weekly volatility of i * score of i)
+alpha:
+  # The forecast is cut in half, because past results flatter the rules (D4). Assumption.
+  theta: 0.5
+  # The IC (past link between score and next return) of one sleeve is noisy. It is pulled toward the mean of the five:
+  #   IC used = w * own IC + (1 - w) * mean IC,  w = n / (n + 520),  n = number of weeks known,
+  # and it is never negative (D5). With n = 520 weeks (ten years), half of the weight is on the own IC.
+  ic_prior_weeks: 520
+
+# ================================================================================ scenarios: possible next weeks
+# Every past week is replayed with the volatility of today (filtered historical simulation, spec 09).
+scenarios:
+  # Six days per scenario: one day between the decision and the trade, then the five days of the week (D7).
+  steps: 6
+  # sigma_s = volatility at the end of the scenario / volatility today. It is never above 3 [IR].
+  multiplier_cap: 3.0
+  # Weight of a past day d on day t:  exp( -(log VIX_d - log VIX_t)^2 / (2 b^2) ) * 2^( -age / tau )
+  #   b   (kernel width): a small b keeps only the days whose VIX was close to today's; .inf = VIX ignored
+  #   tau (half-life, trading days): the weight halves every tau days; .inf = old days count as much as new ones
+  # Candidates of experiment E0, which forecasts the 5% VaR of the B1 book and keeps the pair with the smallest error (D18).
+  b_grid: [0.15, 0.30, 0.50, .inf]
+  tau_grid: [504, 1260, 2520, .inf]
+  # Used until E0 has chosen. Chosen: b = 0.15, tau = .inf.
+  b_default: 0.30
+  tau_default: 1260
+  # Level of the VaR that E0 forecasts: the loss exceeded in 5% of the weeks.
+  var_level: 0.05
+
+# ================================================================================ the 24 risk limits [IR Table 4]
+# Shared by the seven methods. Each limit is divided by its cap, so "at most 1" means "respected".
+# x+ = long position, x- = short position, both positive, as shares of NAV.
+limits:
+  # The ruler of risk: omega_i = annual volatility of i / 0.15. An instrument with 15% volatility counts once, one
+  # with 30% twice. The value fixes only the unit: the limits below are read together with it. Assumption.
+  sigma_ref: 0.15
+  # Limit 1, leverage: sum of omega_i * (x+_i + x-_i) <= 4. Long and short are added, they do not cancel.
+  # Together with sigma_ref: sum of (position * annual volatility) <= 4 * 15% = 60%.
+  # After the week the cap becomes 4 * V_s / sigma_s: if volatility doubles, it falls to about 2. Assumption.
+  leverage: 4.0
+  # Limit 2, capital: a new book leaves at least 10% of NAV in cash:
+  #   sum of (m+_i * x+_i + m-_i * x-_i) <= 1 - 0.10, with the money m per unit held set below. Assumption.
+  c_min: 0.10
+  # Limits 3-5 and 14-16, net exposure of equities, Treasuries and commodities:
+  #   -1.5 <= sum over the class of omega_i * (x+_i - x-_i) <= 1.5. Here long and short cancel. Assumption.
+  class_cap: 1.5
+  # Limits 6-13 and 17-24, net exposure to CAD, EUR, GBP, AUD, HKD, SGD, TWD and KRW through the country ETFs:
+  #   -0.5 <= sum of (x+_i - x-_i) <= 0.5, without risk weights. Assumption.
+  currency_cap: 0.5
+  # Money used per unit held, for limit 2: a long ETF is paid in full [IR]. E5 also tries 0.5.
+  long_etf_margin: 1.0
+  # A short ETF uses half of its value. Assumption [IR].
+  short_etf_margin: 0.5
+  # A future uses only its margin: 0.6% to 6% of its value, in data/static/futures.csv (from memory, not yet
+  # checked at CME). This factor multiplies all of them; E5 also tries 2.
+  futures_margin_multiplier: 1.0
+
+# ================================================================================ caps per instrument
+liquidity:
+  # Daily volume of an instrument = median dollar volume of the last 60 trading days.
+  adv_window: 60
+  # Largest trade of one instrument in one decision, v-bar = 10% of its daily volume / NAV [IR]. It holds for today's
+  # trades, for the forced trades after the week, and for futures too (D9).
+  trade_share: 0.10
+  # Largest position, x-bar = 5 such trades [IR]: it can be closed in five weeks.
+  position_multiple: 5.0
+  # ... and at most 0.5 unit of risk: omega_i * |x_i| <= 0.5, one eighth of the leverage limit (D10). Without it the
+  # models put most of the book in a few instruments. E5 also runs with the switch off.
+  risk_cap: 0.5
+  risk_cap_enabled: true
+
+# ================================================================================ trading costs (spec 10, D12)
+#   cost per dollar traded = half of the bid-ask spread + fee + impact_k * daily volatility * sqrt(trade / daily volume)
+# The spreads of the ETFs are in data/static/etf_costs.csv; a future pays half a tick.
+costs:
+  etf_fee_per_share: 0.005          # dollars per share
+  etf_tick: 0.005                   # the half-spread of an ETF is at least half a cent per share
+  futures_fee_per_contract: 2.50    # dollars per contract
+  # Strength of the market impact in the formula above. Assumption; uncertain by a factor of about 2.
+  impact_k: 0.7
+  # The square root is not linear, and the models are linear programs. They use the impact of one fixed trade: 1% of
+  # NAV, at most 10% of the daily volume. The backtest charges the full formula on the real trade.
+  allowance_trade_share_of_nav: 0.01
+  allowance_cap_adv_share: 0.10
+  # Fee for borrowing an ETF that is sold short: 0.5% a year [IR]. Futures pay nothing.
+  short_fee_annual: 0.005
+  # Multiplies all the costs above; E5 also tries 2.
+  cost_multiplier: 1.0
+
+# ================================================================================ prices of a broken limit
+# The unit of a breach is the share of the limit: 10% over a limit is 0.10.
+penalties:
+  # M: price of a limit that is still broken after the week and the forced trades (zeta_s) [IR].
+  # Example: 10% over a limit costs 0.10 * 0.05 = 0.5% of NAV = 50 bp. Two-stage models only. Assumption.
+  M: 0.05
+  # M0: price of a limit that is broken today (zeta_0), 20 times higher (D11). It keeps the weekly problem
+  # solvable after a shock; the limit is broken only if no allowed trade can repair it.
+  M0: 1.0
+
+# ================================================================================ dislike of risk
+risk:
+  # CVaR level [IR]: the CVaR is the mean loss of the worst 5% of the scenarios.
+  beta: 0.95
+  # lambda: weight of the CVaR in SP-CVaR and SP-MS. 0 = only the mean counts (this is the method SP).
+  lambda_default: 0.05
+  # epsilon: CC accepts that a limit is broken in at most this share of the scenarios. Chosen: 0.01.
+  epsilon_default: 0.05
+  # lambda_mv: price of the variance in B3; a larger value gives a smaller book. Chosen: 2.
+  lambda_mv_default: 10.0
+  # Candidates, compared on validation. (lambda = 0 is the method SP; it is run too, but not chosen for SP-CVaR.)
+  lambda_grid: [0.0, 0.02, 0.05, 0.1, 0.2]
+  epsilon_grid: [0.01, 0.05, 0.10]
+  lambda_mv_grid: [2.0, 5.0, 10.0, 20.0, 50.0]
+
+# ================================================================================ number of scenarios (SAA)
+# SAA, sample average approximation: draw N scenarios and solve the model on them.
+saa:
+  # Experiment E2a: sizes N to compare, 20 samples for each size and date, with this lambda.
+  n_grid: [100, 250, 500, 1000, 2000]
+  replications: 20
+  lambda_study: 0.05
+  # Rule of E2a: the smallest N whose decision is on average less than 0.5 bp from the optimum on all scenarios and
+  # takes less than 10 seconds. Chosen: 100.
+  gap_bp: 0.5
+  time_s: 10.0
+  n_default: 250
+  # Scenarios of the chance-constrained model CC. With 250 and epsilon = 1%, two scenarios may be given up.
+  n_chance: 250
+
+# ================================================================================ solvers
+# HiGHS for linear and integer programs, Clarabel for quadratic programs.
+solver:
+  # Accepted error in the constraints. For information only: the code has the same value as its own default.
+  lp_tolerance: 1.0e-8
+  # From this number of scenarios on, E2a would use the interior-point method. It is set so high that the dual
+  # simplex method is always used: without its last step (crossover), interior point stopped 8.6 bp from the optimum.
+  ipm_min_scenarios: 1000000
+  # Integer program of CC (Form A): stop when the solution is proved to be within 0.01% of the optimum,
+  mip_gap: 1.0e-4
+  # or after this many seconds, in experiment E1 and in the backtests.
+  mip_time_experiment: 300.0
+  mip_time_backtest: 60.0
+  # E1 keeps Form A for the backtests if its median time is below 20 s; otherwise Form B, a linear program.
+  mip_backtest_max_median_s: 20.0
+  # One thread per solve, so that a run can be repeated exactly. For information only: also the default of the code.
+  threads: 1
+
+# ================================================================================ multistage model (SP-MS, spec 13)
+# Divides the money among the five sleeves and cash over several weeks, on a scenario tree.
+multistage:
+  # H, weeks that the model looks ahead [IR: 3]. E3b compares the grid. Chosen: 4.
+  horizon: 3
+  horizon_grid: [1, 2, 3, 4]
+  # With H = 3, each node has 4 next weeks that lead to calm and 4 that lead to stress (D14).
+  # For information only: the code has the numbers for each H in src/spmm/models/tree.py.
+  outcomes_per_regime: 4
+  # lambda_ms: weight of the CVaR of the final wealth. Chosen together with H in E3b (D21): 0.05.
+  lambda_ms: 0.05
+  lambda_ms_grid: [0.0, 0.01, 0.02, 0.05]
+  # Wealth today in the units of the model. With 10,000, one unit is 1 bp (D19).
+  w0: 10000.0
+  # A set of next weeks in which some mix of sleeves never loses is an artificial arbitrage. It is drawn again,
+  # at most 50 times.
+  max_redraws: 50
+  # SP-MS takes its leverage limit from the tree: between 0.05 and 4. With 0.05 the book is almost closed.
+  min_leverage_cap: 0.05
+
+# ================================================================================ progressive hedging (PH)
+# Solves each path of the tree alone, then pushes the paths to agree. rho is the strength of the push.
+ph:
+  # Stop when the paths agree up to 1e-5 (relative), or after 500 iterations.
+  tolerance: 1.0e-5
+  max_iter: 500
+  # Runs with a constant rho: 0.1, 1 and 10 times the starting value of the paper (with zeta_ref).
+  fixed_multipliers: [0.1, 1.0, 10.0]
+  # Runs with an adaptive rho (Zehtabian and Bastin, 2016). zeta sets the starting value:
+  #   rho_0 = max(1, 2 * zeta * |mean cost at the start|) / max(1, disagreement of the paths at the start)
+  zeta_grid: [0.01, 0.10, 0.50]
+  zeta_ref: 0.10
+  # The adaptive rule compares dP, the change of the average decision, with dD, the disagreement of the paths:
+  #   while the average still moves (relative change >= gamma1), or rho * dD >= sigma * |cost with multipliers|:
+  #     dP larger than dD by more than gamma2 (relative)  -> rho * alpha   (push less)
+  #     dD larger than dP by more than gamma3 (relative)  -> rho * theta   (push more)
+  #     otherwise                                         -> rho unchanged
+  #   otherwise:
+  #     dD has grown by more than nu (relative)           -> rho * beta    (push more)
+  #     dD has grown by less                              -> rho unchanged
+  #     dD has not grown                                  -> rho * eta     (push more, to finish)
+  # These alpha, beta and theta are not those of the sections `alpha` and `risk`.
+  gamma1: 1.0e-5
+  gamma2: 0.01
+  gamma3: 0.25
+  sigma: 1.0e-5
+  alpha: 0.95
+  theta: 1.09
+  nu: 0.1
+  beta: 1.1
+  eta: 1.25
+  # A run that has converged is marked "Wrong" if its cost is more than 0.1% away from the known optimum.
+  wrong_rel: 0.001
+
+# ================================================================================ SDDP
+# Solves the tree week by week and improves an approximation of the future cost with cuts.
+sddp:
+  # Paths drawn in each forward pass.
+  paths_per_iter: 8
+  # Stop when the upper and the lower bound are within 0.01 bp, or after 300 iterations.
+  stop_gap_bp: 0.01
+  max_iter: 300
+  # Compute the upper bound at every iteration.
+  ub_every: 1
+
+# ================================================================================ method B1
+b1:
+  # Volatility that the equal-risk rule aims at, per year [IR]. The limits often cut the book below it.
+  vol_target: 0.10
+
+# ================================================================================ how a setting is chosen (D17, spec 15)
+# Score of a backtest: S = m / C if m >= 0, S = m * C if m < 0, with m the mean weekly return above cash and C the
+# CVaR of the weekly losses. The candidate with the largest S is kept, under these rules:
+selection:
+  # Its volatility must be at least half of the reference (B1; in E3b, the equal mix of the five sleeves).
+  # Otherwise "hold cash" would win.
+  admissible_vol_share: 0.5
+  # E1: an epsilon is kept only if, on all scenarios, the limits break in at most 2 * epsilon of the cases on average.
+  epsilon_factor: 2.0
+  # Scores closer than this are a tie; the more careful setting is then taken.
+  tie: 1.0e-6
+
+# ================================================================================ random numbers
+seeds:
+  # One seed for the study (the number of the course). Each draw adds its own labels, such as the date, to it, so
+  # every draw can be repeated alone.
+  base: 6512
+
+# ================================================================================ dates and sizes of the experiments (spec 15)
+# Expensive experiments use 24 dates: 12 calm and 12 stress.
+experiments:
+  # Calm dates: the first decision of January and of July of each year from 2013 to 2018.
+  calm_years: [2013, 2018]
+  # Stress dates: the 12 validation decisions with the highest VIX (D16).
+  n_stress_dates: 12
+  # E2d: the value of planning with scenarios (VSS) for a fund of 100 million, 1 billion and 5 billion dollars.
+  e2d_navs: [1.0e+8, 1.0e+9, 5.0e+9]
+  # E3a: dates on which the three algorithms for the tree are compared,
+  e3a_dates: ["2013-01-02", "2018-01-03", "2015-08-26", "2018-12-26"]
+  # and dates with larger trees: 6 and 8 next weeks per regime, instead of 4.
+  e3a_large_dates: ["2013-01-02", "2015-08-26"]
+  e3a_large_per_regime: [6, 8]
+  # E3c: how much the first decision depends on the random tree: 20 trees on each of these 12 dates.
+  e3c_dates: ["2013-01-02", "2014-01-08", "2015-01-07", "2016-01-06", "2017-01-04", "2018-01-03",
+              "2018-12-26", "2015-08-26", "2018-02-07", "2016-01-20", "2016-02-10", "2015-09-09"]
+  e3c_trees: 20
+  # E3c uses lambda_ms = 0: with the chosen 0.05 the first decision is all cash, and there is nothing to compare (I21).
+  e3c_lam_ms: 0.0
+  # E5: size of the larger fund in the robustness runs, 1 billion dollars.
+  e5_nav: 1.0e+9
+  # Number of processes that run independent dates and backtests at the same time. It changes the time, not the results.
+  processes: 4
