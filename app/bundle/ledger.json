@@ -1,0 +1,345 @@
+{
+ "backtests_logged": 97,
+ "by_kind": {
+  "draws": 20,
+  "full": 27,
+  "quick": 50
+ },
+ "trials": 47,
+ "settings_with_a_book": 17,
+ "weekly_sharpe_variance": 0.0010249828558040236,
+ "best_sharpe_by_luck": 0.5200241047746167,
+ "first": "2026-12-29 03:10:06",
+ "last": "2026-12-29 20:01:41",
+ "log": [
+  {
+   "time": "2026-12-29 12:45:02",
+   "method": "B1",
+   "label": "e0-b1",
+   "tag": "",
+   "score": -7.26922e-06
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP",
+   "label": "e2c-lam0_recourse",
+   "tag": "",
+   "score": -1.72585e-05
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP-static",
+   "label": "e2c-lam0_static",
+   "tag": "",
+   "score": 0.00149071
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP",
+   "label": "e2c-lam0.02_recourse",
+   "tag": "",
+   "score": -1.66207e-05
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP-static",
+   "label": "e2c-lam0.02_static",
+   "tag": "",
+   "score": -7.65138e-06
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP",
+   "label": "e2c-lam0.05_recourse",
+   "tag": "",
+   "score": -6.80426e-06
+  },
+  {
+   "time": "2026-12-29 13:16:25",
+   "method": "SP-static",
+   "label": "e2c-lam0.05_static",
+   "tag": "",
+   "score": -3.49054e-06
+  },
+  {
+   "time": "2026-12-29 13:16:55",
+   "method": "SP",
+   "label": "e2c-lam0.1_recourse",
+   "tag": "",
+   "score": 0.0224683
+  },
+  {
+   "time": "2026-12-29 13:17:02",
+   "method": "SP-static",
+   "label": "e2c-lam0.1_static",
+   "tag": "",
+   "score": 0.0261651
+  },
+  {
+   "time": "2026-12-29 13:17:06",
+   "method": "SP",
+   "label": "e2c-lam0.2_recourse",
+   "tag": "",
+   "score": -3.15052e-31
+  },
+  {
+   "time": "2026-12-29 13:17:07",
+   "method": "SP-static",
+   "label": "e2c-lam0.2_static",
+   "tag": "",
+   "score": 0.0664858
+  },
+  {
+   "time": "2026-12-29 13:19:16",
+   "method": "B3",
+   "label": "grid-b3-2",
+   "tag": "",
+   "score": 0.00907823
+  },
+  {
+   "time": "2026-12-29 13:19:16",
+   "method": "B3",
+   "label": "grid-b3-5",
+   "tag": "",
+   "score": -1.99916e-06
+  },
+  {
+   "time": "2026-12-29 13:19:16",
+   "method": "B3",
+   "label": "grid-b3-10",
+   "tag": "",
+   "score": -4.92523e-07
+  },
+  {
+   "time": "2026-12-29 13:19:16",
+   "method": "B3",
+   "label": "grid-b3-20",
+   "tag": "",
+   "score": -2.31175e-07
+  },
+  {
+   "time": "2026-12-29 13:19:16",
+   "method": "B3",
+   "label": "grid-b3-50",
+   "tag": "",
+   "score": -3.10057e-08
+  },
+  {
+   "time": "2026-12-29 13:19:19",
+   "method": "CC",
+   "label": "grid-cc-0.01",
+   "tag": "",
+   "score": 0.000499566
+  },
+  {
+   "time": "2026-12-29 13:19:19",
+   "method": "CC",
+   "label": "grid-cc-0.05",
+   "tag": "",
+   "score": -6.64479e-07
+  },
+  {
+   "time": "2026-12-29 13:19:19",
+   "method": "CC",
+   "label": "grid-cc-0.1",
+   "tag": "",
+   "score": -8.71282e-06
+  },
+  {
+   "time": "2026-12-29 13:24:51",
+   "method": "B1",
+   "label": "e0-b1",
+   "tag": "",
+   "score": -7.26922e-06
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "B1",
+   "label": "e4-B1",
+   "tag": "",
+   "score": -7.26922e-06
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "B2",
+   "label": "e4-B2",
+   "tag": "",
+   "score": -1.62288e-05
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "B3",
+   "label": "e4-B3",
+   "tag": "",
+   "score": 0.00907823
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "CC",
+   "label": "e4-CC",
+   "tag": "",
+   "score": 0.000499566
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "SP",
+   "label": "e4-SP",
+   "tag": "",
+   "score": -1.72585e-05
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "SP-CVaR",
+   "label": "e4-SP-CVaR",
+   "tag": "",
+   "score": -6.80426e-06
+  },
+  {
+   "time": "2026-12-29 14:03:18",
+   "method": "SP-MS",
+   "label": "e4-SP-MS",
+   "tag": "",
+   "score": -1.19495e-05
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "CC",
+   "label": "draw-2",
+   "tag": "draws",
+   "score": -4.16134e-06
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "CC",
+   "label": "draw-1",
+   "tag": "draws",
+   "score": -2.43854e-05
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "CC",
+   "label": "draw-4",
+   "tag": "draws",
+   "score": 0.000102578
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "CC",
+   "label": "draw-3",
+   "tag": "draws",
+   "score": 0.00109647
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "SP-MS",
+   "label": "draw-1",
+   "tag": "draws",
+   "score": -1.76692e-06
+  },
+  {
+   "time": "2026-12-29 19:51:45",
+   "method": "SP-MS",
+   "label": "draw-2",
+   "tag": "draws",
+   "score": -2.30937e-06
+  },
+  {
+   "time": "2026-12-29 19:55:00",
+   "method": "SP-MS",
+   "label": "draw-3",
+   "tag": "draws",
+   "score": -4.8025e-06
+  },
+  {
+   "time": "2026-12-29 19:55:04",
+   "method": "SP-MS",
+   "label": "draw-4",
+   "tag": "draws",
+   "score": -2.21969e-05
+  },
+  {
+   "time": "2026-12-29 19:58:20",
+   "method": "SP-CVaR",
+   "label": "draw-1",
+   "tag": "draws",
+   "score": -3.32841e-06
+  },
+  {
+   "time": "2026-12-29 19:58:25",
+   "method": "SP-CVaR",
+   "label": "draw-2",
+   "tag": "draws",
+   "score": -6.34241e-06
+  },
+  {
+   "time": "2026-12-29 19:59:28",
+   "method": "SP-CVaR",
+   "label": "draw-3",
+   "tag": "draws",
+   "score": -6.49903e-06
+  },
+  {
+   "time": "2026-12-29 19:59:34",
+   "method": "SP-CVaR",
+   "label": "draw-4",
+   "tag": "draws",
+   "score": -9.64692e-06
+  },
+  {
+   "time": "2026-12-29 20:00:25",
+   "method": "SP",
+   "label": "draw-1",
+   "tag": "draws",
+   "score": -1.57452e-05
+  },
+  {
+   "time": "2026-12-29 20:00:33",
+   "method": "SP",
+   "label": "draw-2",
+   "tag": "draws",
+   "score": -1.69129e-05
+  },
+  {
+   "time": "2026-12-29 20:01:00",
+   "method": "SP",
+   "label": "draw-3",
+   "tag": "draws",
+   "score": -1.87471e-05
+  },
+  {
+   "time": "2026-12-29 20:01:07",
+   "method": "SP",
+   "label": "draw-4",
+   "tag": "draws",
+   "score": -1.99572e-05
+  },
+  {
+   "time": "2026-12-29 20:01:34",
+   "method": "B2",
+   "label": "draw-1",
+   "tag": "draws",
+   "score": -1.61444e-05
+  },
+  {
+   "time": "2026-12-29 20:01:36",
+   "method": "B2",
+   "label": "draw-2",
+   "tag": "draws",
+   "score": -1.67013e-05
+  },
+  {
+   "time": "2026-12-29 20:01:39",
+   "method": "B2",
+   "label": "draw-3",
+   "tag": "draws",
+   "score": -1.63355e-05
+  },
+  {
+   "time": "2026-12-29 20:01:41",
+   "method": "B2",
+   "label": "draw-4",
+   "tag": "draws",
+   "score": -1.53827e-05
+  }
+ ]
+}

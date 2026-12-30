@@ -1,0 +1,28 @@
+{
+ "periods": {
+  "validation": {
+   "first_decision": "2013-01-02",
+   "last_decision": "2019-12-24",
+   "first_execution": "2013-01-03",
+   "last_day": "2019-12-31",
+   "decisions": 365,
+   "complete_weeks": 364,
+   "stress_decisions": 11,
+   "cash_annual_return": 0.007019395497687819,
+   "recomputable": true
+  },
+  "test": {
+   "first_decision": "2019-12-31",
+   "last_decision": "2026-10-21",
+   "first_execution": "2020-01-02",
+   "last_day": "2026-10-29",
+   "decisions": 356,
+   "complete_weeks": 356,
+   "stress_decisions": 70,
+   "cash_annual_return": 0.02811576047618014,
+   "recomputable": false
+  }
+ },
+ "vix_stress": 25.0,
+ "fund_nav": 100000000.0
+}

@@ -99,7 +99,7 @@ Working rules for any assistant on this project:
 | `RESEARCH_LOG.md` | Append-only ledger: one line before and one after each validation backtest |
 | `README.md` | Environment set-up, how to run, script → table/figure map |
 | `reports/` | The final report for Overleaf: `main.tex`, `references.bib`, `tables/` (scripts 91 and 93), `figures/` (script 92). Build files are git-ignored |
-| `app/` | The demo app (§11): `streamlit_app.py`, the package `spmm_app`, `site/` (templates, two shipped wheels), `tools/` (site builder, stand-in server, browser test, `check.sh`), `tests/` |
+| `app/` | The demo app (§11): `streamlit_app.py`, the package `spmm_app`, `site/` (templates, two shipped wheels), `tools/` (bundle and site builders, stand-in server, browser test, `check.sh`), `bundle/` (committed copy of the saved results, built by `build_bundle.py`), `tests/` |
 | `.github/workflows/app.yml` | Tests, builds and publishes the site of the demo app to GitHub Pages |
 | `docs/specs/18…21-app-*.md`, `docs/architecture-app.md`, `docs/plan-app.md` | Specs, architecture and plan of the demo app (signed off 2026-12-29) |
 | `dist/` | The built site (git-ignored) |
@@ -355,7 +355,8 @@ Actions") is the author's own action; at the review (M8) only the fixes the auth
   serves it like GitHub Pages; `node app/tools/e2e.mjs` tests it in the installed Chrome
   (`npm ci --prefix app/tools` once; `--shots <folder>` saves screenshots; `--base <address>` tests a
   site that is already served).
-- Bundle (from M1): `uv run python app/tools/build_bundle.py` (needs the data and `results/`).
+- Bundle: `uv run python app/tools/build_bundle.py` (needs the data and `results/`; about 5 s). It prints what
+  changed against the committed bundle; run it with plain `uv run`, so that the bytes stay the same.
 
 **Invariants.**
 
@@ -420,5 +421,11 @@ anything the author has not allowed.
   redirects to `?page=…`; the app then switches page and keeps the rest of the query.
 - A local Streamlit server answers 404 twice (`/<page>/_stcore/…`) on a direct page address: its own
   probing, not a fault of the app.
+- The bundle must never hold gains by group of instruments per week: with the weekly books they give back
+  the weekly returns of the futures (`progress.md` P11). Per calendar year is safe. Any new weekly table is
+  checked the same way before it is published.
+- The variants with λ = 0.1 and 0.2 hold an empty book every week (`always_empty` in `runs`): their saved Sharpe
+  ratio is rounding noise and is never printed. The interval of SP-CVaR in the test excludes zero (P12): sentences
+  about significance are computed, never typed.
 - `gh` is not installed on the author's machine. The state of a workflow run and of the Pages site
   can be read from GitHub's public API without a token.

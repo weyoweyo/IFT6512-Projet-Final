@@ -1,0 +1,499 @@
+{
+ "instruments": [
+  {
+   "ticker": "XLK",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLF",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLE",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLV",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLI",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLP",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLY",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLU",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "XLB",
+   "type": "ETF",
+   "class": "equity",
+   "group": "sectors",
+   "currency": "USD",
+   "sleeves": [
+    "SECTOR"
+   ],
+   "first_date": "1998-12-23",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWC",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "CAD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWG",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "EUR",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWU",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "GBP",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWA",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "AUD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWH",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "HKD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWS",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "SGD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "1996-03-19",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWT",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "TWD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "2000-06-26",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "EWY",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "KRW",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "2000-05-15",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "FXI",
+   "type": "ETF",
+   "class": "equity",
+   "group": "countries",
+   "currency": "HKD",
+   "sleeves": [
+    "BETA",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "2004-10-11",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "GLD",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2004-11-19",
+   "half_spread_bp": 0.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "SLV",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2006-05-01",
+   "half_spread_bp": 1.0,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "USO",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2006-04-11",
+   "half_spread_bp": 1.5,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "UNG",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2007-04-19",
+   "half_spread_bp": 2.0,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "DBB",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND"
+   ],
+   "first_date": "2007-01-08",
+   "half_spread_bp": 5.0,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "DBA",
+   "type": "ETF",
+   "class": "commodity",
+   "group": "commodities",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND"
+   ],
+   "first_date": "2007-01-08",
+   "half_spread_bp": 3.0,
+   "margin_ratio": null,
+   "dollars_per_point": null
+  },
+  {
+   "ticker": "ES=F",
+   "type": "future",
+   "class": "equity",
+   "group": "index futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "2000-09-19",
+   "half_spread_bp": null,
+   "margin_ratio": 0.06,
+   "dollars_per_point": 50.0
+  },
+  {
+   "ticker": "NKD=F",
+   "type": "future",
+   "class": "equity",
+   "group": "index futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY",
+    "COUNTRY"
+   ],
+   "first_date": "2004-02-18",
+   "half_spread_bp": null,
+   "margin_ratio": 0.06,
+   "dollars_per_point": 5.0
+  },
+  {
+   "ticker": "ZT=F",
+   "type": "future",
+   "class": "Treasury",
+   "group": "treasury futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2000-06-05",
+   "half_spread_bp": null,
+   "margin_ratio": 0.006,
+   "dollars_per_point": 2000.0
+  },
+  {
+   "ticker": "ZF=F",
+   "type": "future",
+   "class": "Treasury",
+   "group": "treasury futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2000-09-22",
+   "half_spread_bp": null,
+   "margin_ratio": 0.012,
+   "dollars_per_point": 1000.0
+  },
+  {
+   "ticker": "ZN=F",
+   "type": "future",
+   "class": "Treasury",
+   "group": "treasury futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2000-09-22",
+   "half_spread_bp": null,
+   "margin_ratio": 0.02,
+   "dollars_per_point": 1000.0
+  },
+  {
+   "ticker": "ZB=F",
+   "type": "future",
+   "class": "Treasury",
+   "group": "treasury futures",
+   "currency": "USD",
+   "sleeves": [
+    "BETA",
+    "TREND",
+    "CARRY"
+   ],
+   "first_date": "2000-09-22",
+   "half_spread_bp": null,
+   "margin_ratio": 0.04,
+   "dollars_per_point": 1000.0
+  }
+ ],
+ "groups": [
+  "sectors",
+  "countries",
+  "commodities",
+  "index futures",
+  "treasury futures"
+ ],
+ "limits": [
+  "leverage",
+  "capital",
+  "net equity, long",
+  "net Treasury futures, long",
+  "net commodities, long",
+  "net CAD, long",
+  "net EUR, long",
+  "net GBP, long",
+  "net AUD, long",
+  "net HKD, long",
+  "net SGD, long",
+  "net TWD, long",
+  "net KRW, long",
+  "net equity, short",
+  "net Treasury futures, short",
+  "net commodities, short",
+  "net CAD, short",
+  "net EUR, short",
+  "net GBP, short",
+  "net AUD, short",
+  "net HKD, short",
+  "net SGD, short",
+  "net TWD, short",
+  "net KRW, short"
+ ]
+}

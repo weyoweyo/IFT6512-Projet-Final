@@ -9,7 +9,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from spmm_app import content
-from spmm_app.views import frame, pages
+from spmm_app.views import about, frame, pages
 
 REPO = Path(__file__).resolve().parents[2]
 ENTRY = str(REPO / "app" / "streamlit_app.py")
@@ -88,6 +88,7 @@ def test_about_shows_where_the_code_runs_and_that_it_is_the_frozen_code() -> Non
     assert facts["runtime"]["kind"] == "local"
     assert facts["engine"]["code_version"] == facts["frozen"]["code_version"] == FROZEN
     assert facts["engine"]["can_solve"] is True
+    assert facts["bundle"]["faults"] == [] and facts["bundle"]["manifest"] in footer(at)
     assert [c["ok"] for c in facts["engine"]["checks"]] == [True, True]
     assert content.REPORT_COMMIT in at.markdown[0].value
 
@@ -96,6 +97,6 @@ def test_about_announces_the_slow_check_before_it_runs() -> None:
     """First run: the message and the stamp, and nothing of the check yet."""
     at = open_app("about", announced=False)
     assert not at.exception
-    assert [i.value for i in at.info] == ["Loading the research package and solving two small problems…"]
+    assert [i.value for i in at.info] == [about.WAITING]
     assert not at.success and not at.code
     assert f"code version {FROZEN}" in footer(at)

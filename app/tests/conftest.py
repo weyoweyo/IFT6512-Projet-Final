@@ -2,7 +2,8 @@
 
     uv run --with-requirements app/requirements.txt pytest app/tests -q
 
-Nothing here needs the market data or the saved results of the study: every test runs in CI.
+Tests marked ``data`` need the saved results and the prepared data of the study, which are not in
+git; they are skipped without them (in CI). Every other test runs everywhere.
 The file names start with ``test_app_`` so that they never collide with the study's own tests.
 """
 
@@ -18,6 +19,16 @@ APP = REPO / "app"
 for folder in (APP, APP / "tools"):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
+
+NEEDED = (REPO / "results" / "e4" / "B1_test", REPO / "data" / "processed" / "panel.parquet")
+HAVE_DATA = all(path.exists() for path in NEEDED)
+
+
+def pytest_collection_modifyitems(config, items) -> None:
+    skip = pytest.mark.skip(reason="the saved results or the prepared data of the study are not here")
+    for item in items:
+        if "data" in item.keywords and not HAVE_DATA:
+            item.add_marker(skip)
 
 
 @pytest.fixture(scope="session")

@@ -23,9 +23,9 @@ def run(page) -> None:
 
 
 def footer() -> None:
-    """The notice and the stamp: which code and which commit the page comes from."""
+    """The notice and the stamp: which code, settings, results and commit the page comes from."""
     try:
-        stamp = diagnostics.stamp(wiring.decisions().frozen(), wiring.build_info()).text()
+        stamp = diagnostics.stamp(wiring.results().manifest(), wiring.build_info()).text()
     except PortError as exc:
         stamp = f"version unknown ({exc})"
     st.divider()

@@ -28,6 +28,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "app"))
 from spmm_app import content  # noqa: E402  (fixed texts only: no Streamlit, no solver)
+from spmm_app.bundle import MANIFEST, BundleAdapter  # noqa: E402
+from spmm_app.ports import Manifest, PortError  # noqa: E402
 
 # The browser runtime, at exact versions. stlite 1.16.0 is Streamlit 1.69.0 on Pyodide 314.0.8;
 # app/requirements.txt pins the same Streamlit for a laptop, and the build refuses a mismatch.
@@ -53,7 +55,7 @@ ARCHIVE_BUDGET = 10 * 1024 * 1024  # bytes (memo 21 §5)
 SHIPPED = (
     ("app/streamlit_app.py", None, True),
     ("app/spmm_app", (".py", ".md", ".json", ".csv", ".txt"), True),
-    ("app/bundle", (".parquet", ".npz", ".json", ".csv"), False),  # arrives with milestone M1
+    ("app/bundle", (".parquet", ".npz", ".json", ".csv"), True),
     ("src", (".py",), True),  # exactly the files that the study's code version covers
     ("config.yaml", None, True),
     ("data/static", (".csv",), True),
@@ -102,6 +104,27 @@ def frozen_code_version(files: dict[str, bytes]) -> str:
         h.update(name.encode())
         h.update(files[name])
     return h.hexdigest()[:12]
+
+
+def checked_bundle(files: dict[str, bytes], repo: Path = REPO) -> Manifest:
+    """The manifest of the results bundle, once the shipped files are exactly the ones it lists."""
+    folder = "app/bundle/"
+    try:
+        manifest = BundleAdapter(repo / folder).manifest()
+    except PortError as exc:
+        raise BuildError(str(exc)) from exc
+    shipped = {n[len(folder) :]: data for n, data in files.items() if n.startswith(folder)}
+    shipped.pop(MANIFEST, None)
+    if odd := sorted(set(shipped) ^ set(manifest.files)):
+        raise BuildError(f"the results bundle and its manifest do not list the same files: {', '.join(odd)}")
+    for name, entry in manifest.files.items():
+        if hashlib.sha256(shipped[name]).hexdigest() != entry.sha256:
+            raise BuildError(f"app/bundle/{name} is not the file that was built (its hash differs)")
+    selected = json.loads(files["results/selected.json"])
+    settings = {k: "inf" if v == float("inf") else v for k, v in selected["settings"].items()}
+    if manifest.code_version != selected["code_version"] or dict(manifest.settings) != settings:
+        raise BuildError("the results bundle was built from another code version or other settings")
+    return manifest
 
 
 def content_hash(files: dict[str, bytes]) -> str:
@@ -216,6 +239,8 @@ def build(out: Path, base: str = DEFAULT_BASE, repo: Path = REPO) -> dict:
             "src/ or config.yaml changed"
         )
 
+    bundle = checked_bundle(files, repo)
+
     state = git_state(repo)
     files["app/build_info.json"] = json.dumps(
         {"commit": state["commit"], "dirty": state["dirty"]}, sort_keys=True
@@ -255,6 +280,7 @@ def build(out: Path, base: str = DEFAULT_BASE, repo: Path = REPO) -> dict:
         "base": base,
         **state,
         "code_version": found,
+        "bundle": bundle.hash,
         "archive": name,
         "archive_bytes": len(blob),
         "files": len(files),
@@ -303,6 +329,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"site written to {args.out}")
     print(f"  archive       {version['archive']}  {size}  {version['files']} files")
     print(f"  code version  {version['code_version']}  (the frozen one)")
+    print(f"  results       bundle {version['bundle']}")
     print(f"  commit        {commit}")
     print(f"  address       {version['base']}")
     print(f"  runtime       stlite {version['stlite']} (Streamlit {version['streamlit']})")

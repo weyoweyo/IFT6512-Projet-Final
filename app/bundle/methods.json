@@ -1,0 +1,38 @@
+{
+ "shared": {
+  "b": 0.15,
+  "tau": "inf",
+  "theta": 0.5
+ },
+ "methods": {
+  "B1": {},
+  "B2": {
+   "n": 100
+  },
+  "B3": {
+   "lam_mv": 2.0
+  },
+  "CC": {
+   "n_chance": 250,
+   "eps": 0.01,
+   "cc_form": "A"
+  },
+  "SP": {
+   "n": 100
+  },
+  "SP-CVaR": {
+   "n": 100,
+   "lam": 0.05,
+   "beta": 0.95
+  },
+  "SP-MS": {
+   "n": 100,
+   "lam": 0.05,
+   "beta": 0.95,
+   "H": 4,
+   "lam_ms": 0.05,
+   "tree_no": 1,
+   "cap_from_tree": true
+  }
+ }
+}

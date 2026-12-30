@@ -171,6 +171,30 @@ def test_a_changed_wheel_stops_the_build(tmp_path: Path) -> None:
         build_site.build(tmp_path / "out", repo=repo)
 
 
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [
+        (lambda b: (b / "runs.parquet").write_bytes((b / "years.parquet").read_bytes()), "hash differs"),
+        (lambda b: (b / "sharpe.parquet").unlink(), "do not list the same files"),
+        (lambda b: (b / "extra.csv").write_text("a\n1\n"), "do not list the same files"),
+        (lambda b: (b / "manifest.json").unlink(), "manifest of the results bundle"),
+        (lambda b: change_manifest(b, code_version="0" * 12), "another code version"),
+        (lambda b: change_manifest(b, settings={"lam": 0.1}), "other settings"),
+    ],
+    ids=["swapped", "missing", "extra", "no manifest", "other code", "other settings"],
+)
+def test_a_damaged_bundle_stops_the_build(tmp_path: Path, damage, message: str) -> None:
+    repo = copy_of_the_shipped_tree(tmp_path / "repo")
+    damage(repo / "app" / "bundle")
+    with pytest.raises(build_site.BuildError, match=message):
+        build_site.build(tmp_path / "out", repo=repo)
+
+
+def change_manifest(bundle: Path, **fields) -> None:
+    file = bundle / "manifest.json"
+    file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")) | fields), encoding="utf-8")
+
+
 def test_another_streamlit_than_the_browser_one_stops_the_build(tmp_path: Path) -> None:
     repo = copy_of_the_shipped_tree(tmp_path / "repo")
     (repo / "app" / "requirements.txt").write_text("streamlit==1.68.0\n", encoding="utf-8")

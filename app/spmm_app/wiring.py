@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import cache
 
-from .ports import Decisions
+from .ports import Decisions, Results
 
 
 @cache
@@ -12,6 +12,13 @@ def decisions() -> Decisions:
     from .engine import EngineAdapter  # the adapter module is cheap; spmm itself loads on first use
 
     return EngineAdapter()
+
+
+@cache
+def results() -> Results:
+    from .bundle import BundleAdapter
+
+    return BundleAdapter()
 
 
 @cache

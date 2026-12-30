@@ -12,7 +12,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:  # names for the reader; nothing heavy is imported with this module
+    import numpy as np
+    import pandas as pd
 
 
 class PortError(RuntimeError):
@@ -76,13 +80,37 @@ class Capabilities:
 
 
 @dataclass(frozen=True)
+class BundleFile:
+    """One file of the results bundle, as the manifest describes it."""
+
+    sha256: str
+    bytes: int
+    rows: int | None  # None for a file that is not a table
+    columns: tuple[str, ...]
+    recomputable: bool  # False as soon as the file holds results of the test period
+    sources: tuple[str, ...]  # repository paths of the files it was built from
+
+
+@dataclass(frozen=True)
+class Manifest:
+    """What the results bundle holds and which study it comes from."""
+
+    schema: int
+    code_version: str  # version of the research code that produced the results
+    settings: Mapping[str, object]
+    settings_hash: str
+    hash: str  # hash of the manifest file, which holds the hash of every other file
+    files: Mapping[str, BundleFile]
+
+
+@dataclass(frozen=True)
 class Stamp:
     """Says which code, settings and data a page, a download or a lab result comes from."""
 
     code_version: str
     commit: str  # commit of the files that are running, or "unknown"
-    settings_hash: str | None = None  # from the bundle manifest (M1)
-    manifest_hash: str | None = None  # from the bundle manifest (M1)
+    settings_hash: str | None = None
+    manifest_hash: str | None = None
 
     def text(self) -> str:
         parts = [f"code version {self.code_version}"]
@@ -92,6 +120,27 @@ class Stamp:
             parts.append(f"results bundle {self.manifest_hash}")
         parts.append(f"app commit {self.commit}")
         return " · ".join(parts)
+
+
+class Results(Protocol):
+    """The saved results of the study: a read-only copy, checked against its manifest when read.
+
+    Every method raises :class:`PortError` for a file that is missing, unknown or changed.
+    """
+
+    def manifest(self) -> Manifest: ...
+
+    def table(self, name: str) -> pd.DataFrame:
+        """A table by its name without suffix, for example ``runs`` or ``tables/table8_test``."""
+        ...
+
+    def arrays(self, name: str) -> Mapping[str, np.ndarray]: ...
+
+    def facts(self, name: str) -> dict: ...
+
+    def faults(self) -> list[str]:
+        """Read every file once and name each one that cannot be used."""
+        ...
 
 
 class Decisions(Protocol):

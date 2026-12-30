@@ -157,6 +157,12 @@ try {
   check("HiGHS returns the known value of the linear program", lp.ok && Math.abs(lp.found + 1) < 1e-9, `${lp.found}`);
   check("Clarabel returns the known value of the quadratic program", qp.ok && Math.abs(qp.found - 0.25) < 1e-6, `${qp.found}`);
   check("the engine may solve", facts.engine.can_solve === true);
+  check(
+    "every file of the results bundle is read in the browser",
+    facts.bundle.files > 40 && facts.bundle.faults.length === 0,
+    `${facts.bundle.files} files ${facts.bundle.faults.slice(0, 3).join(" | ")}`,
+  );
+  check("the results bundle is the one of version.json", facts.bundle.manifest === version.bundle, facts.bundle.manifest);
   check("the archive carries the commit of version.json", facts.build.commit === version.commit, `${facts.build.commit}`);
   const missing = Object.entries(facts.packages).filter(([, v]) => v === "not installed").map(([k]) => k);
   check("every package is installed", missing.length === 0, missing.join(", "));

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..ports import Capabilities, Frozen, SolverCheck, Stamp
+from ..ports import Capabilities, Frozen, Manifest, SolverCheck, Stamp
 from ..runtime import Build, Runtime
 
 OK = "ok"
@@ -19,8 +19,13 @@ class Row:
     status: str = INFO  # OK, FAIL, or INFO for a fact that is not a check
 
 
-def stamp(frozen: Frozen, build: Build) -> Stamp:
-    return Stamp(code_version=frozen.code_version, commit=build.short)
+def stamp(manifest: Manifest, build: Build) -> Stamp:
+    return Stamp(
+        code_version=manifest.code_version,
+        commit=build.short,
+        settings_hash=manifest.settings_hash,
+        manifest_hash=manifest.hash,
+    )
 
 
 def runtime_rows(runtime: Runtime, versions: dict[str, str], build: Build) -> list[Row]:
@@ -31,6 +36,18 @@ def runtime_rows(runtime: Runtime, versions: dict[str, str], build: Build) -> li
     ]
     rows += [Row(name, v, FAIL if v == "not installed" else INFO) for name, v in versions.items()]
     return rows
+
+
+def bundle_rows(manifest: Manifest, faults: list[str], frozen: Frozen) -> list[Row]:
+    size = sum(f.bytes for f in manifest.files.values()) / 1e6
+    text = f"{len(manifest.files)} files, {size:.1f} MB, manifest {manifest.hash}: "
+    text += "; ".join(faults) if faults else "every file has its hash and can be read"
+    same = manifest.code_version == frozen.code_version
+    source = f"research code {manifest.code_version}, settings {manifest.settings_hash}"
+    return [
+        Row("Results bundle", text, FAIL if faults else OK),
+        Row("Results produced by", source, OK if same else FAIL),
+    ]
 
 
 def engine_rows(caps: Capabilities) -> list[Row]:
@@ -59,7 +76,13 @@ def _check_text(c: SolverCheck) -> str:
 
 
 def as_dict(
-    runtime: Runtime, versions: dict[str, str], build: Build, frozen: Frozen, caps: Capabilities
+    runtime: Runtime,
+    versions: dict[str, str],
+    build: Build,
+    frozen: Frozen,
+    caps: Capabilities,
+    manifest: Manifest,
+    faults: list[str],
 ) -> dict:
     """The same facts for a bug report and for the browser test (plain types only)."""
     return {
@@ -67,6 +90,13 @@ def as_dict(
         "build": {"commit": build.commit, "dirty": build.dirty, "source": build.source},
         "packages": dict(versions),
         "frozen": {"code_version": frozen.code_version, "frozen_at": frozen.frozen_at},
+        "bundle": {
+            "manifest": manifest.hash,
+            "settings": manifest.settings_hash,
+            "code_version": manifest.code_version,
+            "files": len(manifest.files),
+            "faults": list(faults),
+        },
         "engine": {
             "code_version": caps.code_version,
             "code_matches": caps.code_matches,

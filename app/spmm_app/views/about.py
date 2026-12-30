@@ -21,8 +21,8 @@ its saved results and lets you run its models. The study, its code and its repor
 `{content.REPORT_COMMIT}` of the repository as the version of its code and data, and that commit
 holds no app. {content.NOTICE}
 
-**How it was built.** With an AI coding assistant (Claude Code, model Claude Fable 5.2, December
-2026), from specifications approved by the author of the study. The research code is used
+**How it was built.** With an AI coding assistant (Claude Code, models Claude Fable 5.2 and Claude
+Opus 5.6, December 2026), from specifications approved by the author of the study. The research code is used
 unchanged, and automated tests (folder `app/tests` of the repository) must pass before the site
 is published.
 """
@@ -38,6 +38,7 @@ ON_LAPTOP = """
 in the visitor's browser, without a server.
 """
 
+WAITING = "Reading the saved results, loading the research package and solving two small problems…"
 MARK = {diagnostics.OK: "✓ ok", diagnostics.FAIL: "✗ failed", diagnostics.INFO: ""}
 
 
@@ -51,20 +52,23 @@ def render() -> None:
     versions, build = runtime.package_versions(), wiring.build_info()
     _table(diagnostics.runtime_rows(here, versions, build))
 
-    frame.announce("about_engine", "Loading the research package and solving two small problems…")
+    frame.announce("about_engine", WAITING)
     try:
         frozen = wiring.decisions().frozen()
+        manifest, faults = wiring.results().manifest(), wiring.results().faults()
         caps = wiring.decisions().capabilities()
     except PortError as exc:
-        st.error(f"The research package cannot be checked: {exc}")
+        st.error(f"The app cannot be checked: {exc}")
         return
-    _table(diagnostics.engine_rows(caps))
+    _table(diagnostics.bundle_rows(manifest, faults, frozen) + diagnostics.engine_rows(caps))
+    if faults:
+        st.error("Some saved results are not the ones that were built: the pages that need them stay closed.")
     if caps.can_solve:
         st.success("The frozen research code is loaded here, and both solvers return the known answers.")
     else:
         st.error("The research code or a solver is not as expected here: the lab stays closed.")
     with st.expander("Diagnostics as JSON"):
-        facts = diagnostics.as_dict(here, versions, build, frozen, caps)
+        facts = diagnostics.as_dict(here, versions, build, frozen, caps, manifest, faults)
         st.code(json.dumps(facts, indent=1), language="json")
 
 
