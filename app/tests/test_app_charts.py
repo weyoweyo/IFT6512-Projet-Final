@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 from vega import encodings, nodes
 
 from spmm_app import wiring
 from spmm_app.charts import figures, studies
+from spmm_app.charts import lab as lab_charts
 from spmm_app.charts import lessons as teaching
 from spmm_app.charts.palette import DARK, LIGHT, SERIES, blend, contrast, palette, readable_on
 from spmm_app.content.methods import METHODS
-from spmm_app.services import books, decisions, experiments, lessons, reliability
+from spmm_app.services import books, decisions, experiments, lessons, reliability, variants
 from spmm_app.services import results as saved
 from spmm_app.views.results.algorithms import STATES
 
@@ -217,9 +219,36 @@ def teaching_figures(p) -> dict:
     return out
 
 
+def lab_figures(p) -> dict:
+    """The figures that only the lab draws, from made-up losses: one book is empty, one breaks limits."""
+    loss = np.random.default_rng(1).normal(0, 0.02, 60)
+    data = pd.DataFrame(
+        {
+            "method": np.repeat(["B2", "SP-CVaR"], 60),
+            "scenario": np.tile(np.arange(1, 61), 2),
+            "loss": np.r_[loss, np.zeros(60)],
+            "broken": np.r_[loss > 0.01, np.zeros(60, dtype=bool)],
+        }
+    )
+    tails = pd.DataFrame(
+        {"method": ["B2", "SP-CVaR"], "mean": [loss.mean(), 0], "var": 0.03, "cvar": 0.04, "broken": 0.3}
+    ).assign(stuck=0.0)
+    out = {
+        "outcomes": lab_charts.outcomes(data, tails, p),
+        "outcomes, all limits hold": lab_charts.outcomes(data[~data.broken], tails, p),
+    }
+    for name in variants.FAMILIES:
+        lines, order = variants.over_time(RESULTS, name, "wealth")
+        colours = [*(p.steps if len(order) == 6 else p.steps[::2]), p.cash]
+        out[f"variants of {name}"] = studies.curves(
+            lines, p, x="date", order=order, x_title=None, title="unit", label="Some measure", colours=colours
+        )
+    return out
+
+
 def every_lesson():
     for p in (LIGHT, DARK):
-        for name, fig in teaching_figures(p).items():
+        for name, fig in (teaching_figures(p) | lab_figures(p)).items():
             yield (None, None, p, name), fig, fig.chart.to_dict()
 
 
@@ -354,6 +383,7 @@ def test_a_teaching_figure_uses_the_colours_of_the_palette_and_names_them() -> N
     legends = 0
     for (_, _, p, name), _, spec in LESSONS:
         allowed = {*p.methods, *p.steps, p.gain, p.loss, p.total, p.muted, p.ink, p.second_ink, p.surface}
+        allowed |= {p.cash}
         for e in encodings(spec, "color"):
             if "scale" not in e or "range" not in e["scale"]:
                 continue

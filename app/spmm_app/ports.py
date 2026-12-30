@@ -219,6 +219,34 @@ class Decision:
         return self.book - self.start
 
 
+@dataclass(frozen=True, eq=False)
+class Judged:
+    """A solved book on the scenarios of its week, by the same rule for every method."""
+
+    loss: np.ndarray  # (N,) loss of the week, today's costs and the cheapest forced trades included
+    broken: np.ndarray  # (N,) whether the scenario breaks a limit before any forced trade
+    stuck: np.ndarray  # (N,) whether a limit stays broken after the forced trades
+    terms: Mapping[str, float]  # the parts of the method's own objective, in basis points of NAV
+
+
+@dataclass(frozen=True)
+class Information:
+    """What planning for every scenario, and knowing the right one, would be worth. Basis points of NAV.
+
+    Each of ``rp``, ``eev`` and ``ws`` is an expected loss, costs included: a negative one is a gain.
+    """
+
+    scenarios: int
+    lam: float
+    rp: float  # the book of SP: one book for all the scenarios
+    eev: float  # the book of the average scenario (B2), judged on all the scenarios
+    ws: float  # one book per scenario, as if the week were known
+    vss: float  # eev - rp
+    evpi: float  # rp - ws
+    vss_lam: float | None  # the same as vss when CVaR has a price; None without one
+    distance: float  # sum of the differences between the books of rp and eev, in multiples of NAV
+
+
 @dataclass(frozen=True)
 class BundleFile:
     """One file of the results bundle, as the manifest describes it."""
@@ -304,4 +332,16 @@ class Decisions(Protocol):
 
     def decide(self, request: DecisionRequest) -> Decision:
         """Solve one week with the study's own model. Blocks until the solver is done."""
+        ...
+
+    def judge(self, decision: Decision, n: int) -> Judged:
+        """Follow a solved book through ``n`` scenarios of its week."""
+        ...
+
+    def information(self, request: DecisionRequest) -> Information:
+        """VSS and EVPI of a week, from the starting book of the request. About ``n`` small solves."""
+        ...
+
+    def every_week(self) -> bool:
+        """Whether ``dates`` gives every decision of 2013-2019. Cheap: nothing is imported."""
         ...

@@ -133,3 +133,37 @@ def test_the_committed_store_is_what_the_study_gives_now(study) -> None:
         held = RESULTS.arrays(f"lab/{name}")
         assert set(held) == set(fresh)
         assert all(np.array_equal(held[k], v, equal_nan=held[k].dtype.kind == "f") for k, v in fresh.items())
+
+
+# ------------------------------------------------------------------------------ the lab page on this machine
+def test_a_book_is_judged_the_same_with_the_history(history) -> None:
+    for method in ("B1", "SP-CVaR", "SP-MS"):
+        request = DecisionRequest.of("2016-02-10", method, STUDY)
+        ours, theirs = (a.judge(a.decide(request), 100) for a in (STORE, history))
+        assert np.abs(ours.loss - theirs.loss).max() < 1e-7 and (ours.broken == theirs.broken).all()
+        for name, value in theirs.terms.items():
+            assert ours.terms[name] == pytest.approx(value, abs=1e-6, nan_ok=True), (method, name)
+    asked = DecisionRequest.of("2016-02-10", "SP", STUDY)
+    ours, theirs = STORE.information(asked), history.information(asked)
+    assert ours.vss == pytest.approx(theirs.vss, abs=1e-6)
+    assert ours.evpi == pytest.approx(theirs.evpi, abs=1e-6)
+
+
+def test_every_week_of_validation_can_be_solved_here(monkeypatch) -> None:
+    import test_app_pages as app
+
+    from spmm_app.views import frame
+    from spmm_app.views.lab import decision
+
+    monkeypatch.setattr(frame, "announce", lambda key, message: None)
+    at = app.open_app("decision", every="true", week="2013-01-09 calm", solve=["B2", "SP"])
+    weeks = next(s for s in at.selectbox if s.key == "week")
+    assert len(weeks.options) == 365 and weeks.value == "2013-01-09 calm"
+    assert weeks.options[0][:4] == "2013" and weeks.options[-1][:4] == "2019"
+    next(b for b in at.button if b.label == "Solve").click().run()
+    assert not at.exception and not at.error
+    assert "Start: cash, because the study's own books are stored" in app.text_of(at)
+    choice = at.session_state[decision.CHOICE]
+    assert (choice.date, choice.start) == ("2013-01-09", CASH)
+    table = at.dataframe[0].value
+    assert list(table.method) == ["B2", "SP"] and "distance" not in table and not at.success

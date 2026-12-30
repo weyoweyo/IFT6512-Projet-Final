@@ -425,6 +425,9 @@ anything the author has not allowed.
 - The browser paints nothing while Python is busy, and a plain `st.rerun()` starts the next run
   before the paint. A message before a slow call needs `frame.announce` (a timed fragment brings the
   next run). Long work must be cut into steps driven the same way.
+  Two waits in a row need fragments with different names (`frame.after_the_paint`): otherwise calls of the first timer,
+  still in the queue, end the second wait before its message is painted. A widget that is not drawn during a wait
+  forgets its value in the browser, not in `streamlit.testing`.
 - After `st.stop()` or a rerun request Streamlit draws nothing more, not even in a `finally` block:
   the stamp is drawn first and placed last (`frame.run`).
 - `streamlit.testing` drives `st.navigation`, `st.switch_page` and reruns, but has no timer: page
@@ -453,5 +456,12 @@ anything the author has not allowed.
 - The variants with λ = 0.1 and 0.2 hold an empty book every week (`always_empty` in `runs`): their saved Sharpe
   ratio is rounding noise and is never printed. The interval of SP-CVaR in the test excludes zero (P12): sentences
   about significance are computed, never typed.
+- The decision lab solves inside the form's click, keeps the answers in the session by request key, and asks each method
+  only for the settings it reads (`OWN` in `services/lab.py`, checked by a test on every method and control): a setting that
+  a method ignores must not make its book look like a new one. Every solved book is judged by one rule, the study's
+  recourse problem with the fund's own forecast (`engine/judge.py`); it gives back the stored losses and the numbers of E2b and E2d.
+- A message shown only in the run of a click is lost when the page draws itself again (`st.rerun`): what the visitor must
+  know goes into the head of the answer.
+- In `streamlit.testing`, set the widgets of a form and click its button without a `.run()` in between.
 - `gh` is not installed on the author's machine. The state of a workflow run and of the Pages site
   can be read from GitHub's public API without a token.

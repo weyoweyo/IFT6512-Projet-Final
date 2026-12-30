@@ -5,6 +5,7 @@ Everything is read from the decision store (``lab/`` in the bundle): 24 validati
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -40,6 +41,10 @@ class Explained:
     broken: np.ndarray  # (100,) whether that scenario breaks a limit before any forced trade
     advice: pd.DataFrame | None  # SP-MS: sleeve, money (share of wealth), weight in the forecast
     cap: float | None  # SP-MS: the leverage that the tree allows
+
+    @property
+    def kind(self) -> str:
+        return "stress" if self.stressed else "calm"
 
     @property
     def leverage(self) -> tuple[float, float]:
@@ -104,10 +109,14 @@ def explain(results: Results, date: str, method: str) -> Explained:
 def _worth(results: Results, date: str, method: str) -> pd.DataFrame:
     """The objective with its sign turned: gains up, costs and risk down, and what remains."""
     terms = results.table("lab/terms")
-    row = terms[(terms.date == date) & (terms.method == method)].iloc[0]
+    return bridge(terms[(terms.date == date) & (terms.method == method)].iloc[0])
+
+
+def bridge(terms: Mapping[str, float]) -> pd.DataFrame:
+    """The parts of an objective (``TERMS``, in basis points) as the steps of a figure."""
     rows = []
     for column, (name, sign) in TERMS.items():
-        value = sign * float(row[column])
+        value = sign * float(terms[column])
         if np.isfinite(value) and (abs(value) >= 5e-3 or column in ("gain_bp", "cost_bp")):
             rows.append((name, value, "change"))
     rows.append(("what remains", sum(v for _, v, _ in rows), "total"))
@@ -118,11 +127,15 @@ def _advice(results: Results, date: str) -> tuple[pd.DataFrame, float]:
     """The first decision of the tree on that date: money per sleeve, and the weights that follow from it."""
     w = saved.weekly(results, "validation", ["SP-MS"])
     row = w[w.date == date].iloc[0]
-    money = np.array([float(row[f"m_ms_a{k}"]) for k in range(5)])
+    money = np.array([float(row[f"m_ms_a{k}"]) for k in range(len(SLEEVES))])
+    return advised(money), float(row.m_leverage_cap)
+
+
+def advised(money: np.ndarray) -> pd.DataFrame:
+    """Money that the tree gives to each sleeve, and the weight of the sleeve in the forecast."""
     mean = money.mean()
-    weight = money / mean if mean > 1e-9 else np.zeros(5)
-    table = pd.DataFrame({"sleeve": SLEEVES, "money": money, "weight": weight})
-    return table, float(row.m_leverage_cap)
+    weight = money / mean if mean > 1e-9 else np.zeros(len(money))
+    return pd.DataFrame({"sleeve": SLEEVES, "money": money, "weight": weight})
 
 
 def most_used(e: Explained, count: int = 6) -> pd.DataFrame:

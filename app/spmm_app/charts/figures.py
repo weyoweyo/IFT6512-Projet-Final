@@ -315,6 +315,7 @@ def heat(
         x=alt.X(
             f"{column}:N",
             sort=list(columns),
+            scale=alt.Scale(domain=list(columns)),  # a column without any cell keeps its place
             title=None,
             axis=alt.Axis(
                 orient="top",

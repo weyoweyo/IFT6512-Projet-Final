@@ -3,7 +3,7 @@
 Read `memory.md` first, then this file; `CODE_STRUCTURE.md` maps the code. Update this file at
 the end of every work session.
 
-Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment path, M1, the results bundle, M2 and M3, the eight results pages, M4, the engine and its 24 stored weeks, and M5, the thirteen pages that explain the study; the study and its report are unchanged since commit d1d0622).
+Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment path, M1, the results bundle, M2 and M3, the eight results pages, M4, the engine and its 24 stored weeks, M5, the thirteen pages that explain the study, and M6, the decision lab and the saved variants; the study and its report are unchanged since commit d1d0622).
 
 ## 1. Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-29, late night (demo app: milestones M0, the deployment pa
 | Results | Full validation results in `results/` (tables and figures in `results/tables/`, `results/figures/`; logs in `results/logs/`). `results/selected.json` frozen, `test_run_done` set. Test outputs in `results/e4/*_test/`; first attempt kept in `results/e4/test_attempt1/`. Three checks added after the test run, on validation dates only: `results/e3a_lambda0/`, `results/draws/` and `results/e3a_published_rule/`. Findings in §5 |
 | Git | Commits 8a29945 and 2b97603 on `main`, both pushed to `origin`. 2b97603 holds all of 2026-12-29 (I21–I22, `results/` tables, figures and frozen `selected.json`, `reports/`, scripts 91–92, records); its code version is the frozen 8f17b30aafa2. `docs/` stays ignored. Then, all pushed: 835869e (names of the methods), 1e897bd (repository link), c1193ec (report sections 2.2, 4.1 and 5.7, `CODE_STRUCTURE.md`, the new notebook and its two helpers), 8af6dec (commit hash and AI declaration in the report). Then the final check of all the files: 81b0e02 (scripts 22, 23 and 93, report, documentation) and 8be3bea (its hash in the report). Then the second final check: b0e881e (script 24, corrections of the scripts, the tests, the notebook, the report and the documentation; the commit cited in the report) and the commit that puts this hash in the report |
 | Deadline | End of December 2026 |
-| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M6 (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
+| Next step | (1) The author merges their own edits of `reports/main.tex` into the new version (they were never saved in this folder) and fills the placeholders: name, student ID, the line of the AI declaration on personal checks. (2) Compile the final PDF from the merged file. (3) Submit: the archive should include `data/raw/` and the raw `results/` (§2 item 4). (4) Demo app, separate from the submission: the author switches GitHub Pages on (§2 item 7); the build goes on with M7 (§3, Phase 4); the app can already be started on a laptop (`README.md` §13) |
 
 ## 2. Waiting on the author
 
@@ -126,7 +126,8 @@ milestone (M0–M9) and the rules for building: `docs/plan-app.md`. Read them be
       (2026-12-29; acceptance list in §5)
 - [x] M5 Section 1: thirteen pages, the seven method cards in twelve parts, every formula compared with the report
       (2026-12-29; acceptance list in §5)
-- [ ] M6 Decision lab and saved variants
+- [x] M6 Decision lab and saved variants: a week solved with the visitor's settings, 18 saved backtests compared
+      (2026-12-29; acceptance list in §5)
 - [ ] M7 Backtest lab (local run and the visitor's own files)
 - [ ] M8 Adversarial review with the seeded-flaw drill
 - [ ] M9 Records and release: `README.md`, `CODE_STRUCTURE.md`, `memory.md`, this file
@@ -211,6 +212,10 @@ differs from them. The author can revert each one.
 | P25 | The store also holds what the Methods page says about the 24 saved weeks: use of the limits, loss by scenario, limits broken by scenario, and the parts of the objective (`lab/explained.npz`, `lab/terms.parquet`) | The page opens without a solver. Nothing new is given away: every number follows from arrays already in the store and the public code, and a test finds them again |
 | P26 | Section 1 differs from memo 18 in five small things. The kernel figure shows the four candidates for b together, with a slider for today's VIX. The stages of a method are boxes in the order of time, not a drawn time line. The page on the algorithms is called "Solving the tree", because the results section has a page Algorithms. Long tables are boxes that stack on a phone. Nine values that the bundle cannot give are in `quoted.FROM_REPORT`, each with the words of the report that hold it | The four curves answer "how narrow is 0.15?" at a glance; the rest makes the pages readable on a phone. A test looks up the nine values in `reports/main.tex` |
 | P27 | The rule of memo 18 §7 against "best" and "beats" is now a test on every text of the app, and the results pages of M3 were changed where they broke it. "Beats luck" (reliability) became "Above luck", explained as 1 minus a p-value and no longer as a probability | The rule existed on paper only, and four texts of M3 broke it. A p-value is not the probability that a method has skill |
+| P28 | The decision lab starts from the study's own book of the week; cash is the other choice (memo 20 §4 said cash first) | From cash SP-CVaR holds nothing on all 24 dates and SP-MS on 21, so the first click of a visitor would show empty books. A week without a stored book starts from cash and says so |
+| P29 | Each method receives only the settings it reads, and the page names the settings that no chosen method reads | Otherwise a change of λ would present the unchanged book of B2 as a new answer. A test tries every method with every control |
+| P30 | Every book of the lab, SP-MS included, is judged with the fund's forecast and the study's recourse problem. The Methods page keeps the view of each method's own model | Two books can only be compared on the same losses. SP-MS plans with a forecast of its own (sleeves weighted by the tree), so its loss differs between the two pages; both say which view they show |
+| P31 | Not offered: the bandwidth b, the half-life τ and new draws of the scenarios (memo 20 listed the first two for a machine with the history). Added: four examples that fill the form and solve with one click, and all settings in the address, so a link reproduces an answer | b and τ change which days are drawn, which the store cannot follow; the examples show in one click what the sliders are for |
 
 ## 5. Log
 
@@ -682,6 +687,27 @@ written with claude-fable-5-2).
   wider than a phone, and a link that opens the card of a method on a given week.
 - **GitHub.** Run 52668706698 of the commit `f3c03e3` (the last repair of M4) passed; the publishing job waits for the Pages switch.
 
+### 2026-12-29 (late night) — demo app, milestone M6: decision lab and saved variants
+
+- **Written.** `engine/judge.py` (a solved book in every scenario; the value of information), `services/lab.py`,
+  `services/variants.py`, `charts/lab.py`, `content/lab.py`, and the pages Decision lab and Saved variants. Decisions P28 to P31.
+- **Acceptance list of M6, as run:**
+  - With the frozen settings the lab shows the stored book, and says so; each of the sixteen controls changes the request of
+    a method that reads it, and only of such a method; the cost multiplier starts at 0.5.
+  - In the browser the seven methods solve a calm week (2014-01-08, CC with Form A; 28.8 s from the click to the last book on
+    a laptop busy with the other tests) and a stress week (2015-08-26, CC with Form B, 5.1 s), and give the books of the study.
+  - The 18 saved variants equal `e2c/summary.csv`, `grids/b3.csv` and `grids/cc.csv`; the rule of the study, applied again,
+    picks the frozen settings.
+- **The judging was checked against the study:** the losses of the stored books on 24 dates for B1, B2, B3, SP and SP-CVaR
+  (no difference), VSS and EVPI on the 72 cases of experiment E2d and the 24 dates of E2b (no difference).
+- **Faults found by the tests and repaired.**
+  - The message before a second slow solve never appeared: calls of the first timer, still in the queue, ended the second
+    wait before the browser had painted. Each wait now has a name of its own (`frame.after_the_paint`).
+  - An example lost its view when an answer was already on the page; the note "this week starts from cash" left with the redraw.
+  - Three sentences said more than the numbers: with triple costs "every method trades less" (not B2 on 2015-08-26, which
+    starts above a limit); an example compared SP and SP-CVaR from two different starting books; "each with one setting changed".
+- **GitHub.** Run 52673348374 of the commit `ff97703` (M5) passed.
+
 ## 6. Verification record
 
 | What | How | Result |
@@ -732,6 +758,8 @@ written with claude-fable-5-2).
 | Demo app M3: the pages in a browser | `node app/tools/e2e.mjs` on the built site: the eight pages, one experiment opened by a link and another by its control | 37 checks pass |
 | Demo app M5: texts against the study | `test_app_formulas.py`, `test_app_cards.py`, `test_app_lessons.py`: formulas and constraints against `reports/main.tex`; settings against `config.yaml` and `selected.json`; numbers against Table 8; model sizes counted; links to the code; the claims of the texts computed again | All agree, after five sentences were corrected (§5) |
 | Demo app M5: the pages in a browser | `node app/tools/e2e.mjs` on the built site: the eleven new pages, their figures, tables and formulas at the width of a phone, a link to one card on one week | 50 checks pass |
+| Demo app M6: judging against the study | `test_app_lab.py`: losses and objective terms of the stored books; VSS and EVPI against the files of E2b and E2d; the settings that each method reads, tried one by one; the variants against the saved tables | Differences 0 (SP-MS terms 4 × 10⁻¹³) |
+| Demo app M6: the lab in a browser | `node app/tools/e2e.mjs` on the built site: seven methods on two weeks, six views, an example, the four families of variants, the message before a slow solve | 60 checks pass, after two faults of the page were repaired (§5) |
 
 ## 7. AI-use log (source for the declaration)
 
@@ -757,6 +785,7 @@ written with claude-fable-5-2).
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M3: the pages on books, stochastic programming, algorithms and reliability, and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 367 tests of the app, 116 tests of the study, code version unchanged, 37 checks in headless Chrome; the sentences of the pages looked up in the report; screenshots looked at. **Not yet read by the author** |
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M4: the decision store and its builder, the engine adapter, the self-check of the About page, and their tests; not part of the graded report | `app/`, `memory.md`, this file | `bash app/tools/check.sh`: 458 tests of the app, 116 tests of the study, code version unchanged, 38 checks in headless Chrome; the study's saved books found again from the store, on the laptop and in the browser. **Not yet read by the author** |
 | 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M5: the thirteen pages that explain the study, the seven method cards, the teaching figures and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 752 tests of the app, 116 tests of the study, code version unchanged, 50 checks in headless Chrome; formulas, settings and numbers compared with the report by tests; screenshots looked at. **Not yet read by the author** |
+| 2026-12-29 | Claude Code in Visual Studio Code (extension 2.1.358), model claude-opus-5-6 | Demo app, milestone M6: the decision lab, the saved variants and their tests; not part of the graded report | `app/`, `README.md` (§13), `memory.md`, this file | `bash app/tools/check.sh`: 852 tests of the app, 116 tests of the study, code version unchanged, 60 checks in headless Chrome; judged losses, VSS and EVPI compared with the saved experiments; screenshots looked at. **Not yet read by the author** |
 
 Add one row for each later session: code written, tests it had to pass, and what the author
 checked personally.

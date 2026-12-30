@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from lab import DATES, RESULTS, SAME, STORE, largest_difference
+from lab import CONTROLS, DATES, RESULTS, SAME, STORE, largest_difference
 
 import build_store
 from spmm_app.content.methods import METHODS
@@ -140,27 +140,6 @@ def test_the_sleeve_weights_are_those_of_the_study() -> None:
     assert (solve("SP", CALM, sleeve_weights=(0.0,) * 5).book == 0).all()  # no forecast, no position
     b1 = solve("B1", CALM).book
     assert (solve("B1", CALM, sleeve_weights=q).book == b1).all()  # B1 uses no forecast
-
-
-# Each control with a value to try, a method that uses it, and a stored week on which it matters.
-CONTROLS = {
-    "theta": (1.0, "SP", "2013-01-02"),
-    "sleeve_weights": ((1.0, 1.0, 0.0, 1.0, 1.0), "SP", "2013-01-02"),
-    "lam": (0.02, "SP-CVaR", "2016-02-10"),
-    "lam_mv": (10.0, "B3", "2017-01-04"),
-    "lam_ms": (0.0, "SP-MS", "2016-02-10"),
-    "beta": (0.9, "SP-CVaR", "2016-02-10"),
-    "eps": (0.05, "CC", "2016-01-06"),
-    "cc_form": ("B", "CC", "2016-01-06"),
-    "n": (250, "SP", "2015-09-09"),
-    "n_chance": (100, "CC", "2016-01-06"),
-    "H": (2, "SP-MS", "2016-02-10"),
-    "tree_no": (7, "SP-MS", "2016-02-10"),
-    "cap_from_tree": (False, "SP-MS", "2016-02-10"),
-    "leverage": (2.0, "SP", "2013-01-02"),
-    "trade_share": (0.2, "SP", "2013-01-02"),
-    "cost_multiplier": (2.0, "SP", "2013-01-02"),
-}
 
 
 @pytest.mark.parametrize("name", list(KNOBS))

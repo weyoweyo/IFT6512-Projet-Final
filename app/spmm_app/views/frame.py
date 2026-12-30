@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import streamlit as st
 
 from .. import content, wiring
@@ -37,6 +39,7 @@ def footer() -> None:
 
 SHOWN = "shown"
 TICK = 0.15  # seconds before the run that does the slow work
+WAITS = "waits"  # how many waits this session has had
 
 
 def announce(key: str, message: str) -> None:
@@ -52,12 +55,27 @@ def announce(key: str, message: str) -> None:
         return
     st.info(message)
 
-    @st.fragment(run_every=TICK)
-    def next_run() -> None:
-        if state.get(key) == "drawn":  # called by the timer: the message has been painted
-            state[key] = SHOWN
-            st.rerun()
-        state[key] = "drawn"  # called once by the run that drew the message
-
-    next_run()
+    after_the_paint(lambda: state.update({key: SHOWN}))
     st.stop()
+
+
+def after_the_paint(work: Callable[[], None]) -> None:
+    """Let the browser paint what this run has drawn, then do ``work`` and draw the page again.
+
+    Streamlit names a fragment by its function and its place on the page, so two waits in a row would
+    share a name, and calls of the first timer that are still in the queue would end the second wait
+    before anything is painted. The number in the name makes each wait a fragment of its own: only a
+    timer that the browser started after it received this run can end it.
+    """
+    state = st.session_state
+    state[WAITS] = state.get(WAITS, 0) + 1
+    calls = []
+
+    def next_run() -> None:
+        calls.append(1)
+        if len(calls) > 1:  # the first call is made by the run that draws the page
+            work()
+            st.rerun()
+
+    next_run.__qualname__ += str(state[WAITS])
+    st.fragment(next_run, run_every=TICK)()

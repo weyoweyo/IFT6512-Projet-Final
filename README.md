@@ -496,7 +496,7 @@ The browser opens at `http://localhost:8501`; Ctrl+C in the terminal stops the a
 packages of `app/requirements.txt` in a separate environment and takes longer. With plain `pip` (Python 3.12), in a
 new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run app/streamlit_app.py`.
 
-**Built so far:** two of the three sections.
+**Built so far:** two sections and the first two tools of the third.
 
 1. *The study*, thirteen pages: the problem, the data and the 30 instruments, the forecast, the limits and costs, the
    scenarios, each of the seven methods in twelve parts (objective, constraints, scenarios, how it is solved, a real
@@ -505,7 +505,10 @@ new environment: `pip install -r app/requirements.txt -e .`, then `streamlit run
 2. *Results*, eight pages: Scoreboard, Performance, Costs and trading, Risk and limits, Books and attribution,
    Stochastic programming, Algorithms, Reliability.
 
-The third section, the *lab* where visitors run the methods with their own settings, comes next.
+3. *Lab*. The decision lab solves one week of 2013 to 2019 with the study's own models and the visitor's settings (24
+   weeks are stored with the app; with the prepared data on the machine, all 365 can be chosen). It shows the books, the
+   use of the limits, the trades, the loss in every scenario and the value of information. Saved variants compares the
+   18 backtests that the study ran to choose three settings. Next: a backtest lab.
 
 **On the web.** The same code runs inside the browser of the visitor (stlite), without a server, so that GitHub
 Pages can host it. `.github/workflows/app.yml` tests and builds it at each push. It publishes the site once Pages is

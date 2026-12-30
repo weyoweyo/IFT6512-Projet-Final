@@ -86,7 +86,7 @@ async function measure(page) {
     return last < 0 ? 0 : ((last - first + 1) * canvas.getBoundingClientRect().width) / canvas.width;
   }));
   const narrow = widths.filter((w) => w < 150).length;
-  const wrong = (await page.getByTestId("stException").count()) + (await page.getByTestId("stAlert").count());
+  const wrong = (await page.getByTestId("stException").count()) + (await page.getByTestId("stAlertContentError").count());
   const fault = (narrow ? `, ${narrow} too narrow` : "") + (wrong ? `, ${wrong} message(s) of an error` : "");
   return { count: widths.length, widths, fault };
 }

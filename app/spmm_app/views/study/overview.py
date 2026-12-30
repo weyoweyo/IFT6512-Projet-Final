@@ -71,9 +71,13 @@ SECTIONS = (
     ),
     (
         "Lab",
-        "Under construction: the models of the study solved where you are, with your own settings. The "
-        "About page already solves seven saved decisions again.",
-        (("about", "About and self-check"),),
+        "The models of the study, solved where you are with your own settings: one real week at a time. "
+        "And the 18 backtests that the study ran with other settings.",
+        (
+            ("decision", "Decision lab"),
+            ("variants", "Saved variants"),
+            ("about", "About and self-check"),
+        ),
     ),
 )
 COLUMNS = {

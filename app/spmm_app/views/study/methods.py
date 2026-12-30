@@ -14,7 +14,7 @@ from ...content.methods import METHODS, NAMES, full_name
 from ...services import cards, decisions
 from ...services import results as saved
 from ...services.words import number, percent
-from .. import show
+from .. import links, show
 from . import parts
 
 QUESTION = """
@@ -252,9 +252,8 @@ def _decision(page: parts.Page, method: str, date: str, look: str, key: str) -> 
     e = decisions.explain(page.results, date, method)
     before, after = e.leverage
     day = pd.Timestamp(date)
-    kind = "stress" if e.stressed else "calm"
     st.markdown(
-        f"**{day.day} {day:%B %Y}**, a {kind} date (VIX {e.vix:.1f}). The fund held "
+        f"**{day.day} {day:%B %Y}**, a {e.kind} date (VIX {e.vix:.1f}). The fund held "
         f"\\${e.nav / 1e6:,.1f} million. Leverage: {number(before, 2)} before the decision, "
         f"{number(after, 2)} after it; the limit is 4. {look}"
     )
@@ -307,6 +306,7 @@ def _decision(page: parts.Page, method: str, date: str, look: str, key: str) -> 
         f"The loss of the new book in each scenario of that week, today's costs included; {many} a limit "
         "before any forced trade.",
     )
+    links.to("decision", "Solve this week yourself", {"week": f"{date} {e.kind}", "solve": method})
 
 
 def _advice(e: decisions.Explained) -> None:

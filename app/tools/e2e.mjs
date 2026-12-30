@@ -95,7 +95,7 @@ try {
     record(page);
     return page;
   };
-  // Four tabs that do not depend on each other. The first starts with an empty cache; the others
+  // Five tabs that do not depend on each other. The first starts with an empty cache; the others
   // open once everything has been downloaded, so nothing is downloaded twice.
   let opened;
   const downloaded = new Promise((resolve) => { opened = resolve; });
@@ -104,6 +104,7 @@ try {
     downloaded.then(tab).then(comeBack),
     downloaded.then(tab).then(followLinks),
     downloaded.then(tab).then(readTheStudy),
+    downloaded.then(tab).then(solveAWeek),
   ]);
   for (const v of visits) if (v.status === "rejected") check("a visit ran to its end", false, String(v.reason).slice(0, 500));
 
@@ -341,6 +342,102 @@ async function readTheStudy(page) {
   const day = await page.getByText("7 February 2018").count();
   const card = await page.getByRole("heading", { name: "SP-CVaR", exact: false }).count();
   check("a link opens the card of a method on a week", day === 1 && card >= 1, page.url());
+}
+
+// ------------------------------------------------------------------ the fifth tab uses the lab
+async function choose(page, name) {
+  const button = page.getByRole("button", { name, exact: true });
+  await button.or(page.getByRole("radio", { name, exact: true })).first().click();
+}
+
+async function solved(page) {
+  // the message of a solve leaves with the answer
+  await page.locator("#answer").waitFor({ timeout: 120000 });
+  await page.getByText(/^Solving (B1|CC|SP|one)/).first().waitFor({ state: "hidden", timeout: 180000 });
+  await quiet(page);
+}
+
+async function solveAWeek(page) {
+  // 11. the seven methods on a calm week, with the settings of the study: its own books come out
+  const all = ["B1", "B2", "B3", "CC", "SP", "SP-CVaR", "SP-MS"].map((m) => `solve=${m}`).join("&");
+  const calm = `${base}decision?week=2014-01-08+calm&${all}`;
+  seen.expected404.add(calm);
+  await page.goto(calm);
+  await heading(page, "Decision lab").waitFor({ timeout: START });
+  await quiet(page);
+  let start = Date.now();
+  await choose(page, "Solve");
+  const quick = await page.getByText("Solving B1, B2, B3, SP, SP-CVaR, SP-MS").waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const slow = await page.getByText("Solving CC with Form A, an integer program").waitFor({ timeout: 90000 }).then(() => true, () => false);
+  check("the lab says what it is solving, and announces the slow method", quick && slow);
+  await solved(page);
+  const same = await page.getByText("These are the books that the study saved").count();
+  const near = await page.getByText("The book of CC differs a little").count(); // another processor, see the page
+  const books = await chartsOf(page);
+  check(
+    "seven methods solve a calm week in the browser and give the books of the study",
+    same + near === 1 && books.count === 1 && !books.fault,
+    `${((Date.now() - start) / 1000).toFixed(1)} s, CC included${books.fault}`,
+  );
+
+  // 12. the other views of the answer
+  const views = [["Limits", 1], ["Trades", 1], ["Scenarios", 2], ["Model", 1], ["Value of information", 0]];
+  for (const [view, figures] of views) {
+    await choose(page, view);
+    await addressed(page, "show", view);
+    await quiet(page);
+    if (view === "Value of information") {
+      await page.getByRole("button", { name: /^Compute/ }).click();
+      await page.getByText("EVPI", { exact: true }).first().waitFor({ timeout: 120000 });
+      await quiet(page);
+    }
+    const { count, fault } = await chartsOf(page);
+    const cut = await cutOnAPhone(page);
+    check(
+      `the lab shows ${view}, and nothing is cut on a phone`,
+      count === figures && !fault && cut.length === 0,
+      `${count} figures${fault}${cut.length ? `; cut: ${cut.join(" | ")}` : ""}`,
+    );
+  }
+
+  // 13. a stress week with another setting: a link fills the form
+  const stress = `${base}decision?week=2015-08-26+stress&cc_form=B&${all}`;
+  seen.expected404.add(stress);
+  await page.goto(stress);
+  await heading(page, "Decision lab").waitFor({ timeout: START });
+  await quiet(page);
+  start = Date.now();
+  await choose(page, "Solve");
+  await solved(page);
+  const changed = await page.getByText("Changed: Form of CC").count();
+  const claimed = await page.getByText("These are the books that the study saved").count();
+  const stressed = await chartsOf(page);
+  check(
+    "seven methods solve a stress week with a changed setting",
+    changed === 1 && claimed === 0 && stressed.count === 1 && !stressed.fault,
+    `${((Date.now() - start) / 1000).toFixed(1)} s, CC with Form B`,
+  );
+  await choose(page, "A $5bn fund");
+  await addressed(page, "size", "$5bn");
+  await page.getByText("the fund holds $5bn").waitFor({ timeout: 60000 }).catch(() => {});
+  await solved(page);
+  await addressed(page, "show", "Trades"); // the view of the example
+  await quiet(page);
+  const orders = await chartsOf(page);
+  check("an example fills the form and solves it", asked(page).get("size") === "$5bn" && orders.count === 1 && !orders.fault, page.url());
+
+  // 14. the saved variants
+  await openFromMenu(page, "Saved variants");
+  await heading(page, "Saved variants").waitFor({ timeout: 60000 });
+  const drawn = [];
+  for (const name of ["λ of SP-CVaR", "λ without forced trades", "λ_mv of B3", "ε of CC"]) {
+    await choose(page, name);
+    await page.waitForTimeout(300);
+    await quiet(page);
+    const { count, fault } = await chartsOf(page);
+    drawn.push(count === 1 && !fault);
+  }
+  check("the four families of saved variants are drawn", drawn.every(Boolean), drawn.join(", "));
 }
 
 // Tables and formulas that reach beyond the right edge at the width of a phone. A formula may scroll.
