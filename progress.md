@@ -790,7 +790,7 @@ written with claude-fable-5-2).
 - **A failed run on GitHub.** In run 52745767187 one check of the browser test failed: the page Workflow, at the width of a
   phone. That page had not changed, and it passed in the two runs before. The check looked once, 0.4 s after the change of
   width. It now looks for up to 5 s, and what is still cut then is a failure. The fault could not be produced here, so
-  this cause is likely, not proven; the run of this milestone's commit is the test of it.
+  this cause is likely, not proven. Run 52758908311 (`69b3998`, this milestone) passed, this check included.
 - **Two more browsers.** The browser test passes in Chrome (66 of 66), in WebKit, the engine of Safari (66 of 66), and in
   Firefox (66 of 66, three times in a row). The app needed no change; the test did. It waits until the expected charts are
   there. In WebKit it presses buttons without the mouse of the test program.
